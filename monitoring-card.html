@@ -88,6 +88,12 @@ body.teacher .panel.closed .grid{display:none}
 .panel h2.dayh{margin:0 0 12px;color:var(--maroon);font-size:20px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
 .pcard{border:1px solid var(--line);border-radius:10px;padding:12px;background:#fff}
+.pcard.notmine{opacity:.6;background:#f7f8fa}
+.pcard.notmine::before{content:'View only \2014  another teacher\2019s lesson';display:block;font-size:11px;font-weight:bold;color:#6b7280;margin-bottom:6px}
+.pcard.ismine{border:2px solid var(--ok)}
+.pcard.ismine::before{content:'\270F\FE0F  Your lesson';display:block;font-size:11px;font-weight:bold;color:var(--ok);margin-bottom:6px}
+.sharednote{display:none;background:#fff4e5;color:#8a4b00;border-radius:10px;padding:10px 14px;margin-bottom:10px;font-size:14px;font-weight:bold}
+body.shared .sharednote{display:block}
 .pcard.all{border-color:var(--ok);box-shadow:inset 4px 0 0 var(--ok)}
 .pcard.miss{border-color:var(--no);box-shadow:inset 4px 0 0 var(--no)}
 .phead{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
@@ -224,6 +230,7 @@ footer a{color:var(--grey);cursor:pointer;text-decoration:underline}
 <div class="modebar noprint" id="previewBar" style="display:none;background:var(--maroon)"><span><b>PREVIEW</b> — this is what teachers see</span><button id="backBtn">Back to GLC view</button></div>
 
 <div class="teachbar noprint" id="teachbar">✏️ Teacher link — tap ✓ or ✗ for each target in today's lesson. Everything saves to the school sheet automatically.</div>
+<div class="sharednote noprint">This general link is view only. To fill in your lesson, please use your personal link from Mr Ahmed.</div>
 <div class="viewbar noprint" id="viewbar">👁 View only — this card updates live as teachers fill it in.</div>
 <div class="nosave noprint" id="nosave"><b>⚠ This card cannot save here.</b> It is open inside the OneDrive preview, which blocks saving. Anything entered now will be lost when the page closes.<br>Please open the file directly in the browser instead: in OneDrive, tap <b>⋯ → Download</b> (or <b>Open → Open in browser</b>), then open the downloaded file in Chrome, Edge or Safari.</div>
 <header class="top">
@@ -319,7 +326,7 @@ footer a{color:var(--grey);cursor:pointer;text-decoration:underline}
 
 <section class="card adm noprint">
  <h2 id="attTitle">Needs attention</h2>
- <p class="hint" style="margin-top:-4px">Lessons not yet complete 5 minutes into the lesson, and toilet flags. Tap <b>✉ Remind … in Outlook</b> — the reminder opens in the Outlook app, addressed and written with a <b>Click here</b> button to the card. Just press <b>Send</b>. (If it lands in your downloads bar instead, click it once to open it.)</p>
+ <p class="hint" style="margin-top:-4px">Lessons not yet complete 5 minutes into the lesson, and toilet flags. Tap <b>✉ Remind … in Outlook</b> — a new Outlook app window pops up with the reminder addressed and written, including the lesson time and the teacher's own link. Just press <b>Send</b>.</p>
  <div id="attn"></div>
 </section>
 
@@ -380,7 +387,7 @@ var PW_VER=2;
 /* SISD 2026-27 non-school days (Eid dates tentative). The GLC can open or close any day. */
 var SCHOOL_OFF=(function(){var o={},r=[['2026-10-12','2026-10-16'],['2026-12-02','2026-12-04'],['2026-12-14','2027-01-01'],['2027-01-07','2027-01-07'],['2027-03-08','2027-03-12'],['2027-04-05','2027-04-09'],['2027-05-17','2027-05-18'],['2027-06-16','2027-06-16'],['2027-07-03','2027-08-31']];
  r.forEach(function(x){var a=x[0].split('-'),b=x[1].split('-'),d=new Date(+a[0],+a[1]-1,+a[2]),e=new Date(+b[0],+b[1]-1,+b[2]);while(d<=e){o[d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)]=1;d.setDate(d.getDate()+1);}});return o;})();
-var CARD_VERSION='2026-11-29h';                   /* bump on every update so open cards refresh themselves */
+var CARD_VERSION='2026-11-29j';                   /* bump on every update so open cards refresh themselves */
 var API_URL='https://script.google.com/macros/s/AKfycbzjtXrIUswR2UqPHj-eildRUCVEWteaXjDB4B0GhFOjoVGmQgtQQVjzrX9TohLG7dOf/exec';                                   /* school sheet web-app link (optional — can also come from the card link) */
 var PRESET=/*@@PRESET@@*/null;                    /* filled in automatically on teacher cards */
 
@@ -443,7 +450,8 @@ function openWeeks(){var n=+S.dur||1,o=[];for(var i=1;i<=n;i++)if(wkOpen(i))o.pu
 function teacherWeek(){var c=curWeek(),o=openWeeks();if(wkOpen(c))return c;if(!o.length)return c;var b=o.filter(function(x){return x<=c});return b.length?b[b.length-1]:o[0];}
 function dkey(w,i){return ymd(dayDate(w,i));}
 function dayClosed(w,i){var k=dkey(w,i);if(S.dayOff.hasOwnProperty(k))return !!S.dayOff[k];return !!SCHOOL_OFF[k];}
-function canEdit(w,i){if(!teacherMode())return true;if(ONLINE&&ROLE!=='teacher'&&ROLE!=='glc')return false;var t=todayWI();return !!t&&t.w===w&&t.i===i;}
+function mine(w,i,p){return !(ONLINE&&ROLE==='teacher'&&ME&&p!==undefined&&teacherFor(w,DAYS[i][0],+p)!==ME);}
+function canEdit(w,i,p){if(!teacherMode())return true;if(ONLINE&&ROLE!=='teacher'&&ROLE!=='glc')return false;var t=todayWI();return !!t&&t.w===w&&t.i===i&&mine(w,i,p);}
 /* Teachers and viewers see open days up to and including today; future days stay hidden. */
 function todayStr(){return ymd(new Date());}
 function dayVis(w,i){if(!teacherMode())return true;return w>=1&&w<=(+S.dur||1)&&wkOpen(w)&&dkey(w,i)<=todayStr();}
@@ -647,7 +655,8 @@ function showWeek(){
  document.querySelectorAll('.pcard').forEach(function(c){
   var v=cell('w'+w+'-'+c.dataset.k);
   c.querySelectorAll('[data-f]').forEach(function(el){if(el===document.activeElement)return;if(el.type==='checkbox')el.checked=!!v[el.dataset.f];else el.value=v[el.dataset.f]||'';});
-  var ed=canEdit(w,dayIdx(c.dataset.k.split('-')[0]));c.querySelectorAll('input,button,textarea').forEach(function(el){el.disabled=!ed;});
+  var kk=c.dataset.k.split('-'),di=dayIdx(kk[0]),ed=canEdit(w,di,kk[1]);c.querySelectorAll('input,button,textarea').forEach(function(el){el.disabled=!ed;});
+  c.classList.toggle('notmine',!mine(w,di,kk[1]));c.classList.toggle('ismine',ONLINE&&ROLE==='teacher'&&!!ME&&mine(w,di,kk[1]));
   refreshCard(c.dataset.k);
  });
  var r=rev(w);document.querySelectorAll('[data-r]').forEach(function(el){el.value=r[el.dataset.r]||'';});
@@ -849,7 +858,8 @@ function overdue(w){
 function reminderHtml(t,list){
  var fn=firstName();
  var lines=list.map(function(u){return '<li>'+esc(DAYS[u.i][1]+' '+short(dayDate(u.w,u.i))+' — '+(u.p?'Period '+u.p:'Homeroom')+(u.subj?' ('+u.subj+')':'')+' — '+u.why)+'</li>';}).join('');
- var btn=TLINK?'<p><a href="'+esc(TLINK)+'" style="display:inline-block;background:#DC2B3E;color:#ffffff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold">Click here to complete '+esc(fn)+'\u2019s card</a></p>':'';
+ var L=TLINKS[t]||TLINK;
+ var btn=L?'<p><a href="'+esc(L)+'" style="display:inline-block;background:#DC2B3E;color:#ffffff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold">Click here to complete '+esc(fn)+'\u2019s card</a></p>':'';
  return '<div style="font-family:Calibri,Arial,sans-serif;font-size:11pt;color:#1d2433">'+
   '<p>Dear '+esc(t||'colleague')+',</p><p>Thank you for all your support with '+esc(fn)+' on the monitoring card. I\'d appreciate it if you could quickly complete the card for the lesson'+(list.length>1?'s':'')+' below, so that I can support '+esc(fn)+' with the four targets.</p>'+
   '<ul>'+lines+'</ul>'+btn+'<p>If there are any concerns, please speak to me.</p><p>Regards,<br>Abdul</p></div>';
@@ -867,9 +877,9 @@ function reminderText(t,list){
  var fn=firstName();
  var lines=list.map(function(u){return '• '+DAYS[u.i][1]+' '+short(dayDate(u.w,u.i))+' — '+(u.p?'Period '+u.p:'Homeroom')+(u.subj?' ('+u.subj+')':'')+' — '+u.why;}).join('\n');
  return {subject:fn+"'s monitoring card — please complete",
-  body:'Dear '+(t||'colleague')+',\n\nThank you for all your support with '+fn+' on the monitoring card. I\'d appreciate it if you could quickly complete the card for the lesson'+(list.length>1?'s':'')+' below, using '+(TLINK?'this link:\n\n'+TLINK+'\n\n':'the link I shared with you earlier, ')+'so that I can support '+fn+' with the four targets.\n\n'+lines+'\n\nIf there are any concerns, please speak to me.\n\nRegards,\n'+SIGN};
+  body:'Dear '+(t||'colleague')+',\n\nThank you for all your support with '+fn+' on the monitoring card. I\'d appreciate it if you could quickly complete the card for the lesson'+(list.length>1?'s':'')+' below, using '+((TLINKS[t]||TLINK)?'this link:\n\n'+(TLINKS[t]||TLINK)+'\n\n':'the link I shared with you earlier, ')+'so that I can support '+fn+' with the four targets.\n\n'+lines+'\n\nIf there are any concerns, please speak to me.\n\nRegards,\n'+SIGN};
 }
-var ATT={},TLINK='';
+var ATT={},TLINK='',TLINKS={},ME='';
 function outlookUrl(to,sub,body){return 'https://outlook.office.com/mail/deeplink/compose?to='+encodeURIComponent(to)+'&subject='+encodeURIComponent(sub)+'&body='+encodeURIComponent(body);}
 function refreshAttention(){
  var el=document.getElementById('attn');if(!el)return;
@@ -883,10 +893,12 @@ function refreshAttention(){
   var m=reminderText(t,groups[t]),em=(S.temail[t]||'').trim();m.teacher=t;m.html=reminderHtml(t,groups[t]);m.to=em;ATT[ix]=m;
   h+='<div class="att"><div class="atth"><b>'+esc(t||'Teacher not on timetable')+'</b> · '+groups[t].length+' lesson'+(groups[t].length>1?'s':'')+'</div><ul>'+
    groups[t].map(function(u){return '<li>'+DAYS[u.i][1]+' '+short(dayDate(u.w,u.i))+' — '+(u.p?'P'+u.p:'Homeroom')+(u.subj?' '+esc(u.subj):'')+' — <span class="why">'+u.why+'</span></li>';}).join('')+'</ul>'+
-   '<div class="actions" style="margin-top:6px">'+(em?'<button class="btn red" data-eml="'+ix+'">✉ Remind '+esc(t)+' in Outlook</button><a class="btn ghost" target="_blank" rel="noopener" href="'+esc(outlookUrl(em,m.subject,m.body))+'">Outlook on the web</a>':'<span class="hint">No email saved for this teacher.</span>')+
+   '<div class="actions" style="margin-top:6px">'+(em?'<a class="btn red" href="mailto:'+encodeURIComponent(em)+'?subject='+encodeURIComponent(m.subject)+'&body='+encodeURIComponent(m.body)+'">✉ Remind '+esc(t)+' in Outlook</a><button class="btn ghost" data-eml="'+ix+'">Version with Click here button</button>':'<span class="hint">No email saved for this teacher.</span>')+
    '<button class="btn ghost" data-copy="'+ix+'">Copy reminder message</button></div></div>';
  });
  if(tf.length)h+='<div class="att toil-att"><div class="atth"><b>🚻 Frequent toilet visits</b></div><ul>'+tf.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></div>';
+ var tn=Object.keys(TLINKS).sort();
+ if(tn.length)h+='<details class="att" style="margin-top:10px"><summary><b>🔗 Personal teacher links</b> — each teacher can fill in only their own lessons</summary><ul style="list-style:none;padding-left:0">'+tn.map(function(n){return '<li style="margin:6px 0">'+esc(n)+' <button class="btn ghost" style="padding:3px 8px" data-cp="'+esc(TLINKS[n])+'">Copy link</button></li>';}).join('')+'</ul></details>';
  el.innerHTML=h;
 }
 function mailStatus(){refreshAttention();}
@@ -920,7 +932,9 @@ function api(obj,cb){
 }
 function pending(k){return JSON.stringify(S.cells[k])!==SENT[k];}
 function applyServer(r,first){
- ROLE=r.role;glc=(ROLE==='glc');TLINK=r.links&&r.links.teacher||'';
+ ROLE=r.role;glc=(ROLE==='glc');TLINK=r.links&&r.links.teacher||'';TLINKS=r.links&&r.links.teachers||{};ME=r.me||'';
+ document.body.classList.toggle('shared',!!r.shared);
+ var tb=document.getElementById('teachbar');if(tb&&ME)tb.textContent='✏️ '+ME+' — you can fill in your own lessons today (marked “Your lesson”). Other lessons are view only. Everything saves automatically.';
  var hb=JSON.stringify(started?homeDay():null);
  var keepLocal=(ROLE==='glc'&&SENT_SETUP!==null&&setupJSON()!==SENT_SETUP);
  if(!keepLocal){var cells=S.cells,tab=S.tab,wk=S.wk;load(Object.assign({},r.setup,{cells:cells,tab:tab,wk:wk}));SENT_SETUP=setupJSON();}
@@ -984,7 +998,7 @@ function liveList(){
   if(!r||!r.ok){out.innerHTML='<p class="hint" style="color:var(--no)">'+esc(r&&r.error?r.error:'Could not reach the school sheet.')+'</p>';return;}
   if(!r.cards.length){out.innerHTML='<p class="hint">No live cards yet.</p>';return;}
   out.innerHTML='<table class="lc"><tr><th>Student</th><th>Class</th><th>Week commencing</th><th>Links</th></tr>'+r.cards.map(function(c){var L=cardLinks(c.card,c.teacherKey,c.viewKey);
-   return '<tr><td>'+esc(c.name)+'</td><td>'+esc(c.cls)+'</td><td>'+esc(String(c.week).slice(0,10))+'</td><td><a href="'+esc(L.glc)+'" target="_blank">Open (GLC)</a> · <button class="btn ghost" style="padding:4px 8px" data-cp="'+esc(L.teacher)+'">Copy teacher link</button> <button class="btn ghost" style="padding:4px 8px" data-cp="'+esc(L.view)+'">Copy parent link</button></td></tr>';}).join('')+'</table>';
+   return '<tr><td>'+esc(c.name)+'</td><td>'+esc(c.cls)+'</td><td>'+esc(String(c.week).slice(0,10))+'</td><td><a href="'+esc(L.glc)+'" target="_blank">Open (GLC)</a> · <button class="btn ghost" style="padding:4px 8px" data-cp="'+esc(Object.keys(c.tlinks||{}).sort().map(function(n){return n+': '+c.tlinks[n];}).join('\n'))+'">Copy teacher links</button> <button class="btn ghost" style="padding:4px 8px" data-cp="'+esc(L.view)+'">Copy parent link</button></td></tr>';}).join('')+'</table>';
  });
 }
 
@@ -1008,7 +1022,7 @@ function handle(e){
  else if(el.id==='grace'){S.grace=+el.value||0;showWeek();}
  else if(el.id==='friEnd'){S.set.friEnd=el.value;mailStatus();}
  else if(/^b[12][ab]$/.test(el.id)){var b=el.id[1]==='1'?'b1':'b2';S.set[b][el.id[2]==='a'?0:1]=+el.value||1;refreshAll();}
- else if(el.dataset.f){var k=el.closest('.pcard').dataset.k;if(!canEdit(w,dayIdx(k.split('-')[0]))){showWeek();return;}var k2=k,v=cell('w'+w+'-'+k);v[el.dataset.f]=el.type==='checkbox'?el.checked:el.value;refreshCard(k);refreshAll();queueChecks();}
+ else if(el.dataset.f){var k=el.closest('.pcard').dataset.k;if(!canEdit(w,dayIdx(k.split('-')[0]),k.split('-')[1])){showWeek();return;}var k2=k,v=cell('w'+w+'-'+k);v[el.dataset.f]=el.type==='checkbox'?el.checked:el.value;refreshCard(k);refreshAll();queueChecks();}
  else return;
  save();
 }
@@ -1024,7 +1038,7 @@ document.addEventListener('click',function(e){
  if(b.dataset.allwk!==undefined){if(teacherMode())return;var on=b.dataset.allwk==='1';for(var q=1;q<=(+S.dur||1);q++)S.enabled[q]=on;showWeek();save();return;}
  if(b.dataset.daytog){if(teacherMode())return;var di=dayIdx(b.dataset.daytog),k=dkey(W(),di),now=dayClosed(W(),di);S.dayOff[k]=!now;showWeek();save();return;}
  var pc=b.closest('.pcard');
- if(pc&&!canEdit(W(),dayIdx(pc.dataset.k.split('-')[0])))return;
+ if(pc&&!canEdit(W(),dayIdx(pc.dataset.k.split('-')[0]),pc.dataset.k.split('-')[1]))return;
  if(pc&&b.classList.contains('tb')){var v=cell('w'+W()+'-'+pc.dataset.k),i=+b.dataset.t,val=+b.dataset.v;v.t[i]=v.t[i]===val?0:val;refreshCard(pc.dataset.k);refreshAll();save();queueChecks();return;}
  if(pc&&b.dataset.now){var f=b.dataset.now,inp=pc.querySelector('[data-f="'+f+'"]');inp.value=nowStr();cell('w'+W()+'-'+pc.dataset.k)[f]=inp.value;refreshCard(pc.dataset.k);refreshAll();save();queueChecks();return;}
 });
