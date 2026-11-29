@@ -399,7 +399,7 @@ var PW_VER=2;
 /* SISD 2026-27 non-school days (Eid dates tentative). The GLC can open or close any day. */
 var SCHOOL_OFF=(function(){var o={},r=[['2026-10-12','2026-10-16'],['2026-12-02','2026-12-04'],['2026-12-14','2027-01-01'],['2027-01-07','2027-01-07'],['2027-03-08','2027-03-12'],['2027-04-05','2027-04-09'],['2027-05-17','2027-05-18'],['2027-06-16','2027-06-16'],['2027-07-03','2027-08-31']];
  r.forEach(function(x){var a=x[0].split('-'),b=x[1].split('-'),d=new Date(+a[0],+a[1]-1,+a[2]),e=new Date(+b[0],+b[1]-1,+b[2]);while(d<=e){o[d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)]=1;d.setDate(d.getDate()+1);}});return o;})();
-var CARD_VERSION='2026-11-29k';                   /* bump on every update so open cards refresh themselves */
+var CARD_VERSION='2026-11-29l';                   /* bump on every update so open cards refresh themselves */
 var API_URL='https://script.google.com/macros/s/AKfycbzjtXrIUswR2UqPHj-eildRUCVEWteaXjDB4B0GhFOjoVGmQgtQQVjzrX9TohLG7dOf/exec';                                   /* school sheet web-app link (optional — can also come from the card link) */
 var PRESET=/*@@PRESET@@*/null;                    /* filled in automatically on teacher cards */
 
@@ -872,14 +872,17 @@ function overdue(w){
  });
  return out;
 }
+function rmWhy(w){if(!w)return '';if(w.indexOf('nothing')===0)return 'nothing has been filled in yet';var m=/only (\d) of/.exec(w);if(m)return 'only '+m[1]+' of the 4 targets '+(m[1]==='1'?'has':'have')+' been marked';if(w.indexOf('effort')===0)return 'Effort has been marked as not met, so a short comment is needed';return w;}
+function rmLine(u){var d=DAYS[u.i][1].replace(' (test)','');return d+' '+short(dayDate(u.w,u.i))+', '+(u.p?'Period '+u.p+(u.subj?' '+u.subj:''):'Homeroom')+': '+rmWhy(u.why);}
+var RM_NOTE1='Please keep in mind that the card is a live document that parents can see, so it is really important that everything entered is accurate.';
+function rmNote2(fn){return 'Thank you so much for your support with this. The card gives all staff a live view of where '+fn+' is, which really helps everyone make decisions about water and toilet breaks.';}
+function rmIntro(fn,n){return 'Thank you for all your support with '+fn+' on the monitoring card. I would be grateful if you could quickly complete the card for the lesson'+(n>1?'s':'')+' below, so that I can support '+fn+' with the four targets.';}
 function reminderHtml(t,list){
- var fn=firstName();
- var lines=list.map(function(u){return '<li>'+esc(DAYS[u.i][1]+' '+short(dayDate(u.w,u.i))+' — '+(u.p?'Period '+u.p:'Homeroom')+(u.subj?' ('+u.subj+')':'')+' — '+u.why)+'</li>';}).join('');
- var L=TLINKS[t]||TLINK;
- var btn=L?'<p><a href="'+esc(L)+'" style="display:inline-block;background:#DC2B3E;color:#ffffff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold">Click here to complete '+esc(fn)+'\u2019s card</a></p>':'';
- return '<div style="font-family:Calibri,Arial,sans-serif;font-size:11pt;color:#1d2433">'+
-  '<p>Dear '+esc(t||'colleague')+',</p><p>Thank you for all your support with '+esc(fn)+' on the monitoring card. I\'d appreciate it if you could quickly complete the card for the lesson'+(list.length>1?'s':'')+' below, so that I can support '+esc(fn)+' with the four targets.</p>'+
-  '<ul>'+lines+'</ul>'+btn+'<p>If there are any concerns, please speak to me.</p><p>Regards,<br>Abdul</p></div>';
+ var fn=firstName(),L=TLINKS[t]||TLINK,F="font-family:'Times New Roman',Times,serif;font-size:12pt";
+ var btn=L?'<p><a href="'+esc(L)+'" style="display:inline-block;background:#DC2B3E;color:#ffffff;padding:9px 18px;border-radius:6px;text-decoration:none;font-weight:bold;'+F+'">Complete '+esc(fn)+'’s card</a></p>':'';
+ return '<div style="'+F+';color:#000000;line-height:1.4"><p>Dear '+esc(t||'colleague')+',</p><p>'+esc(rmIntro(fn,list.length))+'</p>'+
+  '<ul>'+list.map(function(u){return '<li>'+esc(rmLine(u))+'</li>';}).join('')+'</ul>'+btn+'<p>'+esc(RM_NOTE1)+'</p><p>'+esc(rmNote2(fn))+'</p>'+
+  '<p>If you have any concerns, please come and speak to me.</p><p>Regards,<br>Abdul</p></div>';
 }
 function b64u(str){var b=btoa(unescape(encodeURIComponent(str)));return b.replace(/(.{76})/g,'$1\r\n');}
 function emlFile(to,subject,html){
@@ -891,10 +894,9 @@ function openInOutlook(m,t){
  document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},4000);
 }
 function reminderText(t,list){
- var fn=firstName();
- var lines=list.map(function(u){return '• '+DAYS[u.i][1]+' '+short(dayDate(u.w,u.i))+' — '+(u.p?'Period '+u.p:'Homeroom')+(u.subj?' ('+u.subj+')':'')+' — '+u.why;}).join('\n');
- return {subject:fn+"'s monitoring card — please complete",
-  body:'Dear '+(t||'colleague')+',\n\nThank you for all your support with '+fn+' on the monitoring card. I\'d appreciate it if you could quickly complete the card for the lesson'+(list.length>1?'s':'')+' below, using '+((TLINKS[t]||TLINK)?'this link:\n\n'+(TLINKS[t]||TLINK)+'\n\n':'the link I shared with you earlier, ')+'so that I can support '+fn+' with the four targets.\n\n'+lines+'\n\nIf there are any concerns, please speak to me.\n\nRegards,\n'+SIGN};
+ var fn=firstName(),L=TLINKS[t]||TLINK;
+ return {subject:'Please complete '+fn+'’s monitoring card',
+  body:'Dear '+(t||'colleague')+',\n\n'+rmIntro(fn,list.length)+'\n\n'+list.map(function(u){return '• '+rmLine(u);}).join('\n')+'\n\n'+(L?L+'\n\n':'')+RM_NOTE1+'\n\n'+rmNote2(fn)+'\n\nIf you have any concerns, please come and speak to me.\n\nRegards,\n'+SIGN};
 }
 var ATT={},TLINK='',TLINKS={},ME='';
 function outlookUrl(to,sub,body){return 'https://outlook.office.com/mail/deeplink/compose?to='+encodeURIComponent(to)+'&subject='+encodeURIComponent(sub)+'&body='+encodeURIComponent(body);}
