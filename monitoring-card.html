@@ -114,6 +114,21 @@ body.teacher .panel.closed .grid{display:none}
 .toil input{width:20px;height:20px;accent-color:var(--red);margin:0}
 .viewbar{display:none;background:#e8eef8;color:var(--navy);border-radius:10px;padding:9px 14px;margin-bottom:10px;font-size:14px;font-weight:bold}
 body.viewer .viewbar{display:block}
+.vres,.vline{display:none}
+body.viewer,body.viewer *{cursor:default!important}
+body.viewer #tabs,body.viewer #weeks,body.viewer .tb,body.viewer .now,body.viewer .row input,body.viewer .pcmt,body.viewer .toil,body.viewer .tdet,body.viewer .cmtreq,body.viewer .daytog,body.viewer .tonly-link{display:none!important}
+body.viewer .panel{pointer-events:none;display:none!important;border-radius:12px;margin-top:14px}
+body.viewer .panel.vshow{display:block!important}
+body.viewer #panels{display:flex!important;flex-direction:column}
+body.viewer .vres{display:inline-block;font-size:13px;font-weight:bold;padding:4px 10px;border-radius:20px;background:#eef0f4;color:var(--grey);min-width:96px;text-align:center}
+body.viewer .vres.ok{background:var(--okbg);color:var(--ok)}
+body.viewer .vres.no{background:var(--nobg);color:var(--no)}
+body.viewer .vline{display:block;font-size:14px;margin:6px 0;color:#1d2433}
+body.viewer .vline b{color:var(--navy)}
+body.viewer .vline:empty{display:none}
+body.viewer .pcard .row,body.viewer .dayalert{display:none!important}
+body.viewer .info select,body.viewer .info input{-webkit-appearance:none;appearance:none;background-image:none;pointer-events:none}
+body.viewer .info input::-webkit-calendar-picker-indicator{display:none}
 .teachbar{display:none;background:#e3f5ea;color:var(--ok);border-radius:10px;padding:9px 14px;margin-bottom:10px;font-size:14px;font-weight:bold}
 body.role-teacher .teachbar{display:block}
 body.viewer .now,body.viewer .cmtreq{display:none!important}
@@ -355,7 +370,7 @@ var PW_VER=2;
 /* SISD 2026-27 non-school days (Eid dates tentative). The GLC can open or close any day. */
 var SCHOOL_OFF=(function(){var o={},r=[['2026-10-12','2026-10-16'],['2026-12-02','2026-12-04'],['2026-12-14','2027-01-01'],['2027-01-07','2027-01-07'],['2027-03-08','2027-03-12'],['2027-04-05','2027-04-09'],['2027-05-17','2027-05-18'],['2027-06-16','2027-06-16'],['2027-07-03','2027-08-31']];
  r.forEach(function(x){var a=x[0].split('-'),b=x[1].split('-'),d=new Date(+a[0],+a[1]-1,+a[2]),e=new Date(+b[0],+b[1]-1,+b[2]);while(d<=e){o[d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)]=1;d.setDate(d.getDate()+1);}});return o;})();
-var CARD_VERSION='2026-11-29d';                   /* bump on every update so open cards refresh themselves */
+var CARD_VERSION='2026-11-29e';                   /* bump on every update so open cards refresh themselves */
 var API_URL='https://script.google.com/macros/s/AKfycbzjtXrIUswR2UqPHj-eildRUCVEWteaXjDB4B0GhFOjoVGmQgtQQVjzrX9TohLG7dOf/exec';                                   /* school sheet web-app link (optional — can also come from the card link) */
 var PRESET=/*@@PRESET@@*/null;                    /* filled in automatically on teacher cards */
 
@@ -516,13 +531,15 @@ function build(){
   var g='';
   for(var p=0;p<=d[2];p++){
    var k=d[0]+'-'+p;
-   var tr='';for(var i=0;i<NT;i++)tr+='<div class="trow"><span class="tname">'+TN[i]+'</span><button class="tb ok" data-t="'+i+'" data-v="1" aria-label="'+TFULL[i]+' met">✓</button><button class="tb no" data-t="'+i+'" data-v="-1" aria-label="'+TFULL[i]+' not met">✗</button></div>';
+   var tr='';for(var i=0;i<NT;i++)tr+='<div class="trow"><span class="tname">'+TN[i]+'</span><button class="tb ok" data-t="'+i+'" data-v="1" aria-label="'+TFULL[i]+' met">✓</button><button class="tb no" data-t="'+i+'" data-v="-1" aria-label="'+TFULL[i]+' not met">✗</button><span class="vres" id="vr-'+k+'-'+i+'"></span></div>';
    g+='<div class="pcard" data-k="'+k+'">'+
     '<div class="phead"><b>'+(p?'Period '+p:'Homeroom')+'<span class="tnm" id="tn-'+k+'"></span></b><span class="chip" id="chip-'+k+'">Not marked</span></div>'+
     '<div class="pteach" id="pt-'+k+'"></div>'+
+    '<div class="vline" id="va-'+k+'"></div>'+
     '<div class="row"><span class="lbl">Arrival</span><input type="time" data-f="arr"><button class="now" data-now="arr">Now</button><span id="late-'+k+'"></span></div>'+
     tr+
     '<textarea class="pcmt" data-f="cmt" rows="2" maxlength="300" placeholder="Comment (optional, short)"></textarea><div class="cmtreq">✍ Effort not met — please add a comment</div>'+
+    '<div class="vline" id="vc-'+k+'"></div><div class="vline" id="vt-'+k+'"></div>'+
     '<label class="toil"><input type="checkbox" data-f="toilet"> Toilet visit</label>'+
     '<div class="tdet" id="tdet-'+k+'">'+
      '<div class="row"><span class="lbl">Time out</span><input type="time" data-f="out"><button class="now" data-now="out">Now</button></div>'+
@@ -602,7 +619,7 @@ function showWeek(){
  else note.style.display='none';
  DAYS.forEach(function(d,i){
   var cl=dayClosed(w,i),hol=!!SCHOOL_OFF[dkey(w,i)];
-  var tab=document.querySelector('.tab[data-tab="'+d[0]+'"]');tab.classList.toggle('off',cl);var dv=dayVis(w,i);tab.disabled=tm&&!dv;tab.style.display=(tm&&!dv)?'none':'';
+  var tab=document.querySelector('.tab[data-tab="'+d[0]+'"]');tab.classList.toggle('off',cl);var dv=dayVis(w,i);var pn2=document.querySelector('.panel[data-panel="'+d[0]+'"]');pn2.classList.toggle('vshow',dv);pn2.style.order=String(-Math.round(dayDate(w,i).getTime()/864e5));tab.disabled=tm&&!dv;tab.style.display=(tm&&!dv)?'none':'';
   document.querySelector('.panel[data-panel="'+d[0]+'"]').classList.toggle('closed',cl);
   document.getElementById('cm-'+d[0]).textContent=cl?(tm?'No lessons to record — this day is closed'+(hol?' (school holiday)':'')+'.':'This day is closed to teachers'+(hol?' (SISD calendar: school holiday)':'')+' and is not counted in the weekly total.'):'';
   var tg=document.querySelector('[data-daytog="'+d[0]+'"]');tg.textContent=cl?'Open this day for teachers':'Close this day (no school)';
@@ -647,6 +664,10 @@ function refreshCard(k){
  document.getElementById('tdet-'+k).classList.toggle('on',!!v.toilet);
  var tmn=toiletMins(v),de=document.getElementById('dur-'+k);
  de.innerHTML=tmn!==null?'<span class="tag info">'+tmn+' min out</span>':'';
+ for(var i=0;i<NT;i++){var vr=document.getElementById('vr-'+k+'-'+i);vr.className='vres'+(v.t[i]===1?' ok':v.t[i]===-1?' no':'');vr.textContent=v.t[i]===1?'✓ Met':v.t[i]===-1?'✗ Not met':'Not marked';}
+ document.getElementById('va-'+k).innerHTML=v.arr?'<b>Arrived:</b> '+esc(v.arr)+(li&&li.txt?' ('+li.txt+')':''):'';
+ document.getElementById('vc-'+k).innerHTML=(v.cmt||'').trim()?'<b>Comment:</b> '+esc(v.cmt):'';
+ document.getElementById('vt-'+k).innerHTML=v.toilet?'<b>🚻 Toilet visit:</b> '+(v.out?esc(v.out):'?')+' – '+(v.back?esc(v.back):'?')+(tmn!==null?' ('+tmn+' min)':''):'';
 }
 
 /* ---------- calculations ---------- */
