@@ -110,6 +110,9 @@ body.teacher .panel.closed .grid{display:none}
 .tb.no.on{background:var(--no);border-color:var(--no);color:#fff}
 .toil{display:flex;align-items:center;gap:8px;margin-top:8px;padding:8px 10px;border-radius:8px;background:#f2f4f8;cursor:pointer;font-weight:bold;color:var(--navy);font-size:14px}
 .toil input{width:20px;height:20px;accent-color:var(--red);margin:0}
+.cmtreq{display:none;margin-top:4px;font-size:12px;font-weight:bold;color:var(--no)}
+.pcard.needc .cmtreq{display:block}
+.pcard.needc .pcmt{border-color:var(--no);background:#fff5f6}
 .pcmt{width:100%;min-height:0;margin-top:6px;padding:7px 9px;border:1px solid var(--line);border-radius:7px;font:inherit;font-size:13px;resize:vertical}
 .cmtlist{margin-top:14px}
 .cmtlist ul{margin:6px 0 0;padding-left:18px;font-size:14px;line-height:1.5}
@@ -188,7 +191,7 @@ footer a{color:var(--grey);cursor:pointer;text-decoration:underline}
   </g>
  </svg>
  <div style="flex:1;min-width:220px">
-  <h1>Secondary Progress Monitoring<small>Daily lesson card — Ready · Responsible · Respectful</small></h1>
+  <h1>Secondary Progress Monitoring<small>Daily lesson card — Ready · Responsible · Respectful · Effort</small></h1>
   <div class="info">
    <div><label>Name</label><input type="text" data-i="name"></div>
    <div><label>Class</label><select data-i="cls"><option value="">— Select class —</option><option>10Z1</option><option>10Z2</option><option>10B1</option><option>10B2</option><option>10L1</option><option>10L2</option><option>10G1</option><option>10G2</option></select></div>
@@ -206,12 +209,13 @@ footer a{color:var(--grey);cursor:pointer;text-decoration:underline}
   <div class="tdef"><b>1. READY</b> — Arrive to all lessons on time with the correct equipment.</div>
   <div class="tdef"><b>2. RESPONSIBLE</b> — Engaged in learning with all tasks completed.</div>
   <div class="tdef"><b>3. RESPECTFUL</b> — Respectful communication to teachers and peers and not disturbing the learning.</div>
+  <div class="tdef"><b>4. EFFORT</b> — Tried their best in the lesson. If not met, the teacher must add a comment.</div>
  </div>
  <div class="instr">
   <div><h3>Instructions to students</h3><ul>
    <li>This progress monitoring card is your responsibility.</li>
    <li>This card <b>must</b> be handed to each subject teacher at the beginning of each lesson and collected at the end.</li>
-   <li>Your target is <b>30 or more</b> lessons each week with all three targets met.</li>
+   <li>Your target is <b>30 or more</b> lessons each week with all four targets met.</li>
    <li>Bring the card to homeroom every morning (7:50–8:10).</li>
    <li>Your Grade Coordinator reviews the card at the end of each week.</li></ul></div>
   <div><h3>Instructions to teachers</h3><ul>
@@ -328,8 +332,9 @@ var PRESET=/*@@PRESET@@*/null;                    /* filled in automatically on 
 
 var SOURCE='<!DOCTYPE html>\n'+document.documentElement.outerHTML;  /* pristine copy for "Create teacher card" */
 var DAYS=[['Mon','Monday',7],['Tue','Tuesday',7],['Wed','Wednesday',7],['Thu','Thursday',7],['Fri','Friday',4]];
-var TN=['<b>T1</b> Ready','<b>T2</b> Responsible','<b>T3</b> Respectful'];
-var TFULL=['Ready','Responsible','Respectful'];
+var TN=['<b>T1</b> Ready','<b>T2</b> Responsible','<b>T3</b> Respectful','<b>T4</b> Effort <span style="font-size:12px;color:var(--grey)">(tried their best)</span>'];
+var TFULL=['Ready','Responsible','Respectful','Effort'];
+var NT=TFULL.length, EFF=3;  /* EFF = index of the Effort target */
 var IS_TEACHER_CARD=!!PRESET;
 var KEY=IS_TEACHER_CARD?'sisd_pmc_'+PRESET.id:'sisd_progress_card_v1';
 var TOTAL=DAYS.reduce(function(a,d){return a+d[2]},0);  /* lessons in a full week */
@@ -376,7 +381,8 @@ function todayWI(){var t=new Date();t.setHours(0,0,0,0);var dow=t.getDay();if(do
  var w=Math.floor((t-baseMonday())/(7*864e5))+1;if(w<1||w>(+S.dur||1))return null;
  var i=dow-1;if(!wkOpen(w)||dayClosed(w,i))return null;return {w:w,i:i};}
 function dayIdx(day){for(var i=0;i<DAYS.length;i++)if(DAYS[i][0]===day)return i;return 0;}
-function cell(k){return S.cells[k]||(S.cells[k]={t:[0,0,0],init:'',arr:'',toilet:false,out:'',back:''});}
+function cell(k){var c=S.cells[k]||(S.cells[k]={t:[0,0,0,0],init:'',arr:'',toilet:false,out:'',back:''});while(c.t.length<NT)c.t.push(0);return c;}
+function needsCmt(v){return v.t[EFF]===-1&&!(v.cmt||'').trim();}
 function ck(w,day,p){return 'w'+w+'-'+day+'-'+p;}
 function rev(w){return S.review[w]||(S.review[w]={});}
 function mins(t){if(!t)return null;var p=String(t).split(':');return (+p[0])*60+(+p[1]);}
@@ -460,14 +466,14 @@ function build(){
   var g='';
   for(var p=0;p<=d[2];p++){
    var k=d[0]+'-'+p;
-   var tr='';for(var i=0;i<3;i++)tr+='<div class="trow"><span class="tname">'+TN[i]+'</span><button class="tb ok" data-t="'+i+'" data-v="1" aria-label="'+TFULL[i]+' met">✓</button><button class="tb no" data-t="'+i+'" data-v="-1" aria-label="'+TFULL[i]+' not met">✗</button></div>';
+   var tr='';for(var i=0;i<NT;i++)tr+='<div class="trow"><span class="tname">'+TN[i]+'</span><button class="tb ok" data-t="'+i+'" data-v="1" aria-label="'+TFULL[i]+' met">✓</button><button class="tb no" data-t="'+i+'" data-v="-1" aria-label="'+TFULL[i]+' not met">✗</button></div>';
    g+='<div class="pcard" data-k="'+k+'">'+
     '<div class="phead"><b>'+(p?'Period '+p:'Homeroom')+'<span class="tnm" id="tn-'+k+'"></span></b><span class="chip" id="chip-'+k+'">Not marked</span></div>'+
     '<div class="pteach" id="pt-'+k+'"></div>'+
     '<div class="row"><span class="lbl">Arrival</span><input type="time" data-f="arr"><button class="now" data-now="arr">Now</button><span id="late-'+k+'"></span></div>'+
     tr+
     '<div class="row"><span class="lbl">Initials</span><input type="text" maxlength="6" data-f="init" placeholder="Teacher initials"></div>'+
-    '<textarea class="pcmt" data-f="cmt" rows="2" maxlength="200" placeholder="Comment (optional, short)"></textarea>'+
+    '<textarea class="pcmt" data-f="cmt" rows="2" maxlength="300" placeholder="Comment (optional, short)"></textarea><div class="cmtreq">✍ Effort not met — please add a comment</div>'+
     '<label class="toil"><input type="checkbox" data-f="toilet"> Toilet visit</label>'+
     '<div class="tdet" id="tdet-'+k+'">'+
      '<div class="row"><span class="lbl">Time out</span><input type="time" data-f="out"><button class="now" data-now="out">Now</button></div>'+
@@ -577,8 +583,9 @@ function refreshCard(k){
  var chip=document.getElementById('chip-'+k);
  chip.className='chip';
  if(met+no===0){chip.textContent='Not marked';}
- else{chip.textContent=met+'/3 met';chip.classList.add(no?'no':'ok');}
- c.classList.toggle('all',met===3);c.classList.toggle('miss',no>0);
+ else{chip.textContent=met+'/'+NT+' met';chip.classList.add(no?'no':'ok');}
+ c.classList.toggle('all',met===NT);
+ var nc=needsCmt(v);c.classList.toggle('needc',nc);var ta=c.querySelector('.pcmt');ta.placeholder=v.t[EFF]===-1?'Comment required — why was effort not met?':'Comment (optional, short)';if(nc){chip.textContent='Comment needed';chip.className='chip no';}c.classList.toggle('miss',no>0);
  var kp=k.split('-'),tn=teacherFor(w,kp[0],kp[1]),sj=subjFor(w,kp[0],kp[1]),pn=kp[1];document.getElementById('tn-'+k).textContent=tn?' · '+tn:'';var tt2=(S.times[pn]&&S.ends[pn])?S.times[pn]+'–'+S.ends[pn]:'';document.getElementById('pt-'+k).textContent=[sj,tt2].filter(Boolean).join(' · ');
  var li=lateInfo(w,k),le=document.getElementById('late-'+k);
  le.innerHTML=li&&li.txt?'<span class="tag '+(li.late?'late':'ok')+'">'+li.txt+'</span>':'';
@@ -589,18 +596,18 @@ function refreshCard(k){
 
 /* ---------- calculations ---------- */
 function calc(w){
- var r={met:0,no:0,per:[0,0,0],full:0,late:0,toil:0,tmins:0,marked:0,dayMet:{},cells:{},total:0,closed:{}};
+ var r={met:0,no:0,per:[0,0,0,0],full:0,late:0,toil:0,tmins:0,marked:0,dayMet:{},cells:{},total:0,closed:{}};
  DAYS.forEach(function(d,di){var cl=dayClosed(w,di);r.closed[d[0]]=cl;if(!cl)r.total+=d[2];for(var p=0;p<=d[2];p++){
   var k=d[0]+'-'+p,v=cell('w'+w+'-'+k),m=0,n=0;
   v.t.forEach(function(x){if(x===1)m++;if(x===-1)n++;});
   if(cl){r.cells[k]={m:0,n:0,late:false,toilet:false,tm:null,closed:true};continue;}
-  if(p>0){v.t.forEach(function(x,i){if(x===1)r.per[i]++;});r.met+=m;r.no+=n;if(m===3)r.full++;if(m+n>0)r.marked++;r.dayMet[d[0]]=(r.dayMet[d[0]]||0)+m;}
+  if(p>0){v.t.forEach(function(x,i){if(x===1)r.per[i]++;});r.met+=m;r.no+=n;if(m===NT)r.full++;if(m+n>0)r.marked++;r.dayMet[d[0]]=(r.dayMet[d[0]]||0)+m;}
   var li=lateInfo(w,k);if(li&&li.late)r.late++;
   var tm=toiletMins(v);if(v.toilet){r.toil++;if(tm)r.tmins+=tm;}
   r.cells[k]={m:m,n:n,late:!!(li&&li.late),toilet:!!v.toilet,tm:tm};
  }});
  r.target=r.total===TOTAL?TARGET:Math.round(TARGET*r.total/TOTAL);   /* target scaled down when days are closed */
- r.pct=r.total?Math.round(r.met/(r.total*3)*100):0;
+ r.pct=r.total?Math.round(r.met/(r.total*NT)*100):0;
  r.ok=r.total>0&&r.full>=r.target;
  return r;
 }
@@ -617,7 +624,7 @@ function unfilled(w,i){
  var d=DAYS[i],out=[];
  for(var p=1;p<=d[2];p++){
   var v=cell(ck(w,d[0],p)),marked=v.t.filter(function(x){return x!==0}).length;
-  var why=marked===0?'nothing filled in':(marked<3?'only '+marked+' of 3 targets marked':(!v.init?'no initials':''));
+  var why=marked===0?'nothing filled in':(marked<NT?'only '+marked+' of '+NT+' targets marked':(needsCmt(v)?'effort not met — comment missing':(!v.init?'no initials':'')));
   if(why)out.push({p:p,teacher:teacherFor(w,d[0],p),why:why});
  }
  return out;
@@ -630,8 +637,8 @@ function refreshAll(){
   ov+='<tr><td class="p">'+(p?'P'+p:'HR')+'</td>';
   DAYS.forEach(function(d){
    if(p>d[2]){ov+='<td class="na">—</td>';return;}
-   var c=r.cells[d[0]+'-'+p];if(c.closed){ov+='<td class="na">Closed</td>';return;}var cls=c.m===3?'c3':(c.n>0?'cx':'');
-   ov+='<td class="'+cls+'">'+(c.m+c.n?c.m+'/3':'')+(c.late?' ⏰':'')+(c.toilet?' 🚻'+(c.tm!==null?c.tm+'m':''):'')+(cell('w'+w+'-'+d[0]+'-'+p).cmt?' 💬':'')+'</td>';
+   var c=r.cells[d[0]+'-'+p];if(c.closed){ov+='<td class="na">Closed</td>';return;}var cls=c.m===NT?'c3':(c.n>0?'cx':'');
+   ov+='<td class="'+cls+'">'+(c.m+c.n?c.m+'/'+NT:'')+(c.late?' ⏰':'')+(c.toilet?' 🚻'+(c.tm!==null?c.tm+'m':''):'')+(cell('w'+w+'-'+d[0]+'-'+p).cmt?' 💬':'')+'</td>';
   });
   ov+='</tr>';
  }
@@ -639,18 +646,18 @@ function refreshAll(){
  var cl=[];DAYS.forEach(function(d,i){for(var p=0;p<=d[2];p++){var v=cell('w'+w+'-'+d[0]+'-'+p),t=(v.cmt||'').trim();if(t)cl.push('<li><b>'+d[1]+' '+(p?'P'+p:'Homeroom')+'</b> <span class="who">'+esc([subjFor(w,d[0],p),teacherFor(w,d[0],p)].filter(Boolean).join(' · '))+'</span><br>'+esc(t)+'</li>');}});
  document.getElementById('cmts').innerHTML='<b style="color:var(--navy)">Lesson comments</b>'+(cl.length?'<ul>'+cl.join('')+'</ul>':'<p class="hint">No comments this week yet.</p>');
  DAYS.forEach(function(d){
-  document.getElementById('mini-'+d[0]).textContent=r.closed[d[0]]?'closed':(r.dayMet[d[0]]||0)+'/'+(d[2]*3);
+  document.getElementById('mini-'+d[0]).textContent=r.closed[d[0]]?'closed':(r.dayMet[d[0]]||0)+'/'+(d[2]*NT);
   var f=toiletFlags(w,d[0]),al=document.getElementById('alert-'+d[0]);
   al.classList.toggle('on',f.length>0);
   al.textContent=f.length?'🚻 Frequent toilet visits: '+f.map(function(x){return 'periods '+x.periods.join(', ')}).join(' · ')+' — please let the Grade Coordinator know.':'';
  });
  document.getElementById('stats').innerHTML=
-  st(r.total,'Total lessons')+st(r.marked,'Lessons marked')+st(r.full+'/'+r.total,'Lessons all 3 met',r.ok?'good':'bad')+st(r.met,'Targets met','good')+st(r.no,'Targets not met','bad')+
-  st(r.pct+'%','Percentage (of '+r.total*3+')')+st(r.late,'Late arrivals',r.late?'bad':'')+st(r.toil+(r.toil?' · '+r.tmins+'m':''),'Toilet visits · mins out');
+  st(r.total,'Total lessons')+st(r.marked,'Lessons marked')+st(r.full+'/'+r.total,'Lessons all '+NT+' met',r.ok?'good':'bad')+st(r.met,'Targets met','good')+st(r.no,'Targets not met','bad')+
+  st(r.pct+'%','Percentage (of '+r.total*NT+')')+st(r.late,'Late arrivals',r.late?'bad':'')+st(r.toil+(r.toil?' · '+r.tmins+'m':''),'Toilet visits · mins out');
  document.getElementById('bars').innerHTML='<b style="color:var(--navy)">Target percentages</b>'+r.per.map(function(c,i){var x=r.total?Math.round(c/r.total*100):0;return '<div class="bar"><span class="bn">'+(i+1)+'. '+TFULL[i]+'</span><span class="bt"><span class="bf" style="width:'+x+'%"></span></span><span class="bp">'+x+'%</span></div>';}).join('');
  var ex=document.getElementById('expect');
  ex.className='expect '+(r.ok?'ok':'no');
- ex.textContent=(r.ok?'TARGET MET':'TARGET NOT MET')+' — '+r.full+' of '+r.total+' lessons with all 3 targets met (target: '+r.target+' or more'+(r.total<TOTAL?', adjusted for closed days':'')+')';
+ ex.textContent=(r.ok?'TARGET MET':'TARGET NOT MET')+' — '+r.full+' of '+r.total+' lessons with all '+NT+' targets met (target: '+r.target+' or more'+(r.total<TOTAL?', adjusted for closed days':'')+')';
  document.getElementById('suggest').innerHTML='Suggested from the card: <b class="'+(r.ok?'ok':'no')+'">'+(r.ok?'Target met':'Target not met')+'</b> ('+r.full+'/'+r.total+' lessons)';
  mailStatus();
 }
@@ -688,18 +695,18 @@ function snapshot(w){
    if(p>d[2]){R(cx,yy,ww,rh-4,'#eceef2',4);T('—',cx+ww/2,yy+31,'16px Arial','#9aa1ad','center');cx+=cw[i+1];return;}
    var cc=r.cells[d[0]+'-'+p];
    if(cc.closed){R(cx,yy,ww,rh-4,'#eceef2',4);T('Closed',cx+ww/2,yy+31,'15px Arial','#9aa1ad','center');cx+=cw[i+1];return;}
-   R(cx,yy,ww,rh-4,cc.m===3?'#e3f5ea':(cc.n>0?'#fde6e8':'#f5f7fb'),4);
-   var txt=(cc.m+cc.n?cc.m+'/3 met':'Not marked')+(cc.late?'  · Late':'')+(cc.toilet?'  · Toilet'+(cc.tm!==null?' '+cc.tm+'m':''):'');
-   T(txt,cx+ww/2,yy+31,(cc.m+cc.n?'bold ':'')+'15px Arial',cc.m===3?'#1f8a4c':(cc.n>0?'#c62836':'#9aa1ad'),'center');
+   R(cx,yy,ww,rh-4,cc.m===NT?'#e3f5ea':(cc.n>0?'#fde6e8':'#f5f7fb'),4);
+   var txt=(cc.m+cc.n?cc.m+'/'+NT+' met':'Not marked')+(cc.late?'  · Late':'')+(cc.toilet?'  · Toilet'+(cc.tm!==null?' '+cc.tm+'m':''):'');
+   T(txt,cx+ww/2,yy+31,(cc.m+cc.n?'bold ':'')+'15px Arial',cc.m===NT?'#1f8a4c':(cc.n>0?'#c62836':'#9aa1ad'),'center');
    cx+=cw[i+1];
   });
  }
  var sy=712;R(20,sy,Wd-40,150,'#fff',12);
- var sts=[[r.full+'/'+r.total,'Lessons all 3 met',r.ok?'#1f8a4c':'#c62836'],[r.marked+'/'+r.total,'Lessons marked','#1B2D4E'],[r.pct+'%','Targets met %','#1B2D4E'],[String(r.late),'Late arrivals',r.late?'#c62836':'#1B2D4E'],[r.toil+(r.toil?' ('+r.tmins+'m)':''),'Toilet visits','#1B2D4E']];
+ var sts=[[r.full+'/'+r.total,'Lessons all '+NT+' met',r.ok?'#1f8a4c':'#c62836'],[r.marked+'/'+r.total,'Lessons marked','#1B2D4E'],[r.pct+'%','Targets met %','#1B2D4E'],[String(r.late),'Late arrivals',r.late?'#c62836':'#1B2D4E'],[r.toil+(r.toil?' ('+r.tmins+'m)':''),'Toilet visits','#1B2D4E']];
  sts.forEach(function(s,i){var bx=40+i*268;R(bx,sy+18,250,78,'#f5f7fb',10);T(s[0],bx+125,sy+60,'bold 30px Arial',s[2],'center');T(s[1].toUpperCase(),bx+125,sy+84,'12px Arial','#6b7280','center');});
- var tt3=r.total||1;T('Ready '+Math.round(r.per[0]/tt3*100)+'%     Responsible '+Math.round(r.per[1]/tt3*100)+'%     Respectful '+Math.round(r.per[2]/tt3*100)+'%',Wd/2,sy+130,'bold 17px Arial','#1B2D4E','center');
+ var tt3=r.total||1;T(TFULL.map(function(n,i){return n+' '+Math.round(r.per[i]/tt3*100)+'%';}).join('     '),Wd/2,sy+130,'bold 17px Arial','#1B2D4E','center');
  var oy=882;R(20,oy,Wd-40,60,r.ok?'#e3f5ea':'#fde6e8',12);
- T((r.ok?'TARGET MET':'TARGET NOT MET')+' — '+r.full+' of '+r.total+' lessons with all 3 targets met (target: '+r.target+' or more)',Wd/2,oy+38,'bold 20px Arial',r.ok?'#1f8a4c':'#c62836','center');
+ T((r.ok?'TARGET MET':'TARGET NOT MET')+' — '+r.full+' of '+r.total+' lessons with all '+NT+' targets met (target: '+r.target+' or more)',Wd/2,oy+38,'bold 20px Arial',r.ok?'#1f8a4c':'#c62836','center');
  var cy=962;R(20,cy,Wd-40,150,'#fff',12);
  T('Grade Coordinator review',40,cy+32,'bold 18px Arial','#8E1B2E');
  T('Outcome: '+(rv.decision||'Not yet selected')+'     Reviewed by: '+(rv.by||'—')+'     Date: '+(rv.date||'—'),40,cy+62,'16px Arial','#1B2D4E');
@@ -715,7 +722,7 @@ function download(blob,name){var a=document.createElement('a');a.href=URL.create
 /* ---------- needs attention (on-screen only, nothing is sent) ---------- */
 function lessonGap(w,i,p){
  var v=cell(ck(w,DAYS[i][0],p)),marked=v.t.filter(function(x){return x!==0}).length;
- return marked===0?'nothing filled in':(marked<3?'only '+marked+' of 3 targets marked':(!v.init?'no initials':''));
+ return marked===0?'nothing filled in':(marked<NT?'only '+marked+' of '+NT+' targets marked':(needsCmt(v)?'effort not met — comment missing':(!v.init?'no initials':'')));
 }
 function firstName(){return (S.info.name||'the student').trim().split(/\s+/)[0];}
 function anyDataBefore(w,i){
@@ -740,7 +747,7 @@ function reminderText(t,list){
  var fn=firstName();
  var lines=list.map(function(u){return '• '+DAYS[u.i][1]+' '+short(dayDate(u.w,u.i))+' — '+(u.p?'Period '+u.p:'Homeroom')+(u.subj?' ('+u.subj+')':'')+' — '+u.why;}).join('\n');
  return {subject:fn+"'s monitoring card — please complete",
-  body:'Dear '+(t||'colleague')+',\n\nThank you for all your support with '+fn+' on the monitoring card. I\'d appreciate it if you could quickly complete the card for the lesson'+(list.length>1?'s':'')+' below, using the link I shared with you earlier, so that I can support '+fn+' with the three targets.\n\n'+lines+'\n\nIf there are any concerns, please speak to me.\n\nRegards,\n'+SIGN};
+  body:'Dear '+(t||'colleague')+',\n\nThank you for all your support with '+fn+' on the monitoring card. I\'d appreciate it if you could quickly complete the card for the lesson'+(list.length>1?'s':'')+' below, using the link I shared with you earlier, so that I can support '+fn+' with the four targets.\n\n'+lines+'\n\nIf there are any concerns, please speak to me.\n\nRegards,\n'+SIGN};
 }
 var ATT={};
 function refreshAttention(){
