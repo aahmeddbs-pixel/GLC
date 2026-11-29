@@ -236,7 +236,7 @@ footer a{color:var(--grey);cursor:pointer;text-decoration:underline}
    <li>Ensure the student gives you their card at the beginning of each lesson and return it at the end.</li>
    <li>You can fill in <b>today's</b> lessons only — find your period. Earlier days are shown for reference (view only). Homeroom teachers complete the <b>Homeroom</b> box (7:50–8:10) at the top of each day.</li>
    <li>Record the arrival time (tap <b>Now</b>).</li>
-   <li>Mark each target achieved with ✓ and not achieved with ✗, then add your initials.</li>
+   <li>Mark each target achieved with ✓ and not achieved with ✗.</li>
    <li>If the student leaves for the toilet, tick <b>Toilet visit</b> and record the time out and back in.</li>
    <li>Everything saves automatically — look for <b>Saved ✓</b> at the top.</li></ul></div>
  </div>
@@ -510,7 +510,6 @@ function build(){
     '<div class="pteach" id="pt-'+k+'"></div>'+
     '<div class="row"><span class="lbl">Arrival</span><input type="time" data-f="arr"><button class="now" data-now="arr">Now</button><span id="late-'+k+'"></span></div>'+
     tr+
-    '<div class="row"><span class="lbl">Initials</span><input type="text" maxlength="6" data-f="init" placeholder="Teacher initials"></div>'+
     '<textarea class="pcmt" data-f="cmt" rows="2" maxlength="300" placeholder="Comment (optional, short)"></textarea><div class="cmtreq">✍ Effort not met — please add a comment</div>'+
     '<label class="toil"><input type="checkbox" data-f="toilet"> Toilet visit</label>'+
     '<div class="tdet" id="tdet-'+k+'">'+
@@ -667,7 +666,7 @@ function unfilled(w,i){
  var d=DAYS[i],out=[];
  for(var p=1;p<=d[2];p++){
   var v=cell(ck(w,d[0],p)),marked=v.t.filter(function(x){return x!==0}).length;
-  var why=marked===0?'nothing filled in':(marked<NT?'only '+marked+' of '+NT+' targets marked':(needsCmt(v)?'effort not met — comment missing':(!v.init?'no initials':'')));
+  var why=marked===0?'nothing filled in':(marked<NT?'only '+marked+' of '+NT+' targets marked':(needsCmt(v)?'effort not met — comment missing':''));
   if(why)out.push({p:p,teacher:teacherFor(w,d[0],p),why:why});
  }
  return out;
@@ -765,7 +764,7 @@ function download(blob,name){var a=document.createElement('a');a.href=URL.create
 /* ---------- needs attention (on-screen only, nothing is sent) ---------- */
 function lessonGap(w,i,p){
  var v=cell(ck(w,DAYS[i][0],p)),marked=v.t.filter(function(x){return x!==0}).length;
- return marked===0?'nothing filled in':(marked<NT?'only '+marked+' of '+NT+' targets marked':(needsCmt(v)?'effort not met — comment missing':(!v.init?'no initials':'')));
+ return marked===0?'nothing filled in':(marked<NT?'only '+marked+' of '+NT+' targets marked':(needsCmt(v)?'effort not met — comment missing':''));
 }
 function firstName(){return (S.info.name||'the student').trim().split(/\s+/)[0];}
 function anyDataBefore(w,i){
