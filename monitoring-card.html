@@ -337,7 +337,7 @@ footer a{color:var(--grey);cursor:pointer;text-decoration:underline}
 
 <section class="card adm noprint">
  <h2 id="attTitle">Needs attention</h2>
- <p class="hint" style="margin-top:-4px">Lessons not yet complete 5 minutes into the lesson, and toilet flags. Tap <b>✉ Remind … in Outlook</b> and a ready to send Outlook window opens, addressed to the teacher, in Times New Roman 12 with the important note highlighted in yellow. Just press <b>Send</b>. The first time, Chrome shows the file in its downloads bar: click the small arrow next to it and choose <b>Always open files of this type</b>, and from then on it opens in Outlook straight away.</p>
+ <p class="hint" style="margin-top:-4px">Lessons not yet complete 5 minutes into the lesson, and toilet flags. Tap <b>✉ Remind … in Outlook</b> and a new Outlook window opens with the reminder already written and addressed to the teacher. Just press <b>Send</b>.</p>
  <div id="attn"></div>
 </section>
 
@@ -399,7 +399,7 @@ var PW_VER=2;
 /* SISD 2026-27 non-school days (Eid dates tentative). The GLC can open or close any day. */
 var SCHOOL_OFF=(function(){var o={},r=[['2026-10-12','2026-10-16'],['2026-12-02','2026-12-04'],['2026-12-14','2027-01-01'],['2027-01-07','2027-01-07'],['2027-03-08','2027-03-12'],['2027-04-05','2027-04-09'],['2027-05-17','2027-05-18'],['2027-06-16','2027-06-16'],['2027-07-03','2027-08-31']];
  r.forEach(function(x){var a=x[0].split('-'),b=x[1].split('-'),d=new Date(+a[0],+a[1]-1,+a[2]),e=new Date(+b[0],+b[1]-1,+b[2]);while(d<=e){o[d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)]=1;d.setDate(d.getDate()+1);}});return o;})();
-var CARD_VERSION='2026-11-29m';                   /* bump on every update so open cards refresh themselves */
+var CARD_VERSION='2026-11-29n';                   /* bump on every update so open cards refresh themselves */
 var API_URL='https://script.google.com/macros/s/AKfycbzjtXrIUswR2UqPHj-eildRUCVEWteaXjDB4B0GhFOjoVGmQgtQQVjzrX9TohLG7dOf/exec';                                   /* school sheet web-app link (optional — can also come from the card link) */
 var PRESET=/*@@PRESET@@*/null;                    /* filled in automatically on teacher cards */
 
@@ -912,7 +912,7 @@ function refreshAttention(){
   var m=reminderText(t,groups[t]),em=(S.temail[t]||'').trim();m.teacher=t;m.html=reminderHtml(t,groups[t]);m.to=em;ATT[ix]=m;
   h+='<div class="att"><div class="atth"><b>'+esc(t||'Teacher not on timetable')+'</b> · '+groups[t].length+' lesson'+(groups[t].length>1?'s':'')+'</div><ul>'+
    groups[t].map(function(u){return '<li>'+DAYS[u.i][1]+' '+short(dayDate(u.w,u.i))+' — '+(u.p?'P'+u.p:'Homeroom')+(u.subj?' '+esc(u.subj):'')+' — <span class="why">'+u.why+'</span></li>';}).join('')+'</ul>'+
-   '<div class="actions" style="margin-top:6px">'+(em?'<button class="btn red" data-eml="'+ix+'">✉ Remind '+esc(t)+' in Outlook</button><a class="btn ghost" href="mailto:'+encodeURIComponent(em)+'?subject='+encodeURIComponent(m.subject)+'&body='+encodeURIComponent(m.body)+'">Quick plain version</a>':'<span class="hint">No email saved for this teacher.</span>')+
+   '<div class="actions" style="margin-top:6px">'+(em?'<a class="btn red" href="mailto:'+encodeURIComponent(em)+'?subject='+encodeURIComponent(m.subject)+'&body='+encodeURIComponent(m.body)+'">✉ Remind '+esc(t)+' in Outlook</a>':'<span class="hint">No email saved for this teacher.</span>')+
    '<button class="btn ghost" data-copy="'+ix+'">Copy reminder message</button></div></div>';
  });
  if(tf.length)h+='<div class="att toil-att"><div class="atth"><b>🚻 Frequent toilet visits</b></div><ul>'+tf.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></div>';
