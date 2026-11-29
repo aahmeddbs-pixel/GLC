@@ -110,6 +110,10 @@ body.teacher .panel.closed .grid{display:none}
 .tb.no.on{background:var(--no);border-color:var(--no);color:#fff}
 .toil{display:flex;align-items:center;gap:8px;margin-top:8px;padding:8px 10px;border-radius:8px;background:#f2f4f8;cursor:pointer;font-weight:bold;color:var(--navy);font-size:14px}
 .toil input{width:20px;height:20px;accent-color:var(--red);margin:0}
+.pcmt{width:100%;min-height:0;margin-top:6px;padding:7px 9px;border:1px solid var(--line);border-radius:7px;font:inherit;font-size:13px;resize:vertical}
+.cmtlist{margin-top:14px}
+.cmtlist ul{margin:6px 0 0;padding-left:18px;font-size:14px;line-height:1.5}
+.cmtlist .who{color:var(--grey);font-size:12px}
 .tdet{display:none;background:var(--warnbg);border-radius:8px;padding:6px 10px;margin-top:6px}
 .tdet.on{display:block}
 .dayalert{display:none;margin-top:14px;padding:10px 12px;border-radius:8px;background:var(--warnbg);color:var(--warn);font-weight:bold;font-size:14px}
@@ -212,7 +216,7 @@ footer a{color:var(--grey);cursor:pointer;text-decoration:underline}
    <li>Your Grade Coordinator reviews the card at the end of each week.</li></ul></div>
   <div><h3>Instructions to teachers</h3><ul>
    <li>Ensure the student gives you their card at the beginning of each lesson and return it at the end.</li>
-   <li>Open today's tab and find your period. Homeroom teachers complete the <b>Homeroom</b> box (7:50–8:10) at the top of each day.</li>
+   <li>The card only shows <b>today</b> — find your period. Homeroom teachers complete the <b>Homeroom</b> box (7:50–8:10) at the top of each day.</li>
    <li>Record the arrival time (tap <b>Now</b>).</li>
    <li>Mark each target achieved with ✓ and not achieved with ✗, then add your initials.</li>
    <li>If the student leaves for the toilet, tick <b>Toilet visit</b> and record the time out and back in.</li>
@@ -268,6 +272,7 @@ footer a{color:var(--grey);cursor:pointer;text-decoration:underline}
  <div class="stats" id="stats"></div>
  <div class="bars" id="bars"></div>
  <div class="expect" id="expect"></div>
+ <div class="cmtlist" id="cmts"></div>
 </section>
 
 <section class="card adm">
@@ -365,7 +370,11 @@ function openWeeks(){var n=+S.dur||1,o=[];for(var i=1;i<=n;i++)if(wkOpen(i))o.pu
 function teacherWeek(){var c=curWeek(),o=openWeeks();if(wkOpen(c))return c;if(!o.length)return c;var b=o.filter(function(x){return x<=c});return b.length?b[b.length-1]:o[0];}
 function dkey(w,i){return ymd(dayDate(w,i));}
 function dayClosed(w,i){var k=dkey(w,i);if(S.dayOff.hasOwnProperty(k))return !!S.dayOff[k];return !!SCHOOL_OFF[k];}
-function canEdit(w,i){if(!teacherMode())return true;return wkOpen(w)&&!dayClosed(w,i);}
+function canEdit(w,i){if(!teacherMode())return true;var t=todayWI();return !!t&&t.w===w&&t.i===i;}
+/* Teachers only ever see and fill in today's lessons. Returns {w,i} for today, or null if today is not an open school day on this card. */
+function todayWI(){var t=new Date();t.setHours(0,0,0,0);var dow=t.getDay();if(dow<1||dow>5)return null;
+ var w=Math.floor((t-baseMonday())/(7*864e5))+1;if(w<1||w>(+S.dur||1))return null;
+ var i=dow-1;if(!wkOpen(w)||dayClosed(w,i))return null;return {w:w,i:i};}
 function dayIdx(day){for(var i=0;i<DAYS.length;i++)if(DAYS[i][0]===day)return i;return 0;}
 function cell(k){return S.cells[k]||(S.cells[k]={t:[0,0,0],init:'',arr:'',toilet:false,out:'',back:''});}
 function ck(w,day,p){return 'w'+w+'-'+day+'-'+p;}
@@ -458,6 +467,7 @@ function build(){
     '<div class="row"><span class="lbl">Arrival</span><input type="time" data-f="arr"><button class="now" data-now="arr">Now</button><span id="late-'+k+'"></span></div>'+
     tr+
     '<div class="row"><span class="lbl">Initials</span><input type="text" maxlength="6" data-f="init" placeholder="Teacher initials"></div>'+
+    '<textarea class="pcmt" data-f="cmt" rows="2" maxlength="200" placeholder="Comment (optional, short)"></textarea>'+
     '<label class="toil"><input type="checkbox" data-f="toilet"> Toilet visit</label>'+
     '<div class="tdet" id="tdet-'+k+'">'+
      '<div class="row"><span class="lbl">Time out</span><input type="time" data-f="out"><button class="now" data-now="out">Now</button></div>'+
@@ -467,7 +477,7 @@ function build(){
   panels+='<section class="panel" data-panel="'+d[0]+'"><div class="dayhead"><h2 class="dayh" id="dh-'+d[0]+'">'+d[1]+'</h2><button class="btn ghost adm daytog" data-daytog="'+d[0]+'"></button></div><div class="closedmsg" id="cm-'+d[0]+'"></div><div class="grid">'+g+'</div><div class="dayalert" id="alert-'+d[0]+'"></div></section>';
  });
  tabs+='<button class="tab adm" data-tab="ov">Week overview</button>';
- panels+='<section class="panel adm" data-panel="ov"><h2 class="dayh" id="ovh">Week overview</h2><div class="ovwrap"><table class="ov" id="ovt"></table></div><p class="hint">Each cell shows targets met out of 3. ⏰ = late arrival · 🚻 = toilet visit (minutes out).</p></section>';
+ panels+='<section class="panel adm" data-panel="ov"><h2 class="dayh" id="ovh">Week overview</h2><div class="ovwrap"><table class="ov" id="ovt"></table></div><p class="hint">Each cell shows targets met out of 3. ⏰ = late arrival · 🚻 = toilet visit (minutes out) · 💬 = teacher comment.</p></section>';
  document.getElementById('tabs').innerHTML=tabs;
  document.getElementById('panels').innerHTML=panels;
 }
@@ -485,9 +495,7 @@ function applyMode(){
  document.getElementById('createWrap').style.display=IS_TEACHER_CARD?'none':'';
  document.getElementById('createHint').style.display=IS_TEACHER_CARD?'none':'';
  document.getElementById('modeTxt').textContent=IS_TEACHER_CARD?'teacher card for '+(S.info.name||'student'):'master card (keep this file private)';
- if(t&&S.tab==='ov')S.tab=todayTab();
- if(t&&!wkOpen(W()))S.wk=teacherWeek();
- if(t){var ti=dayIdx(S.tab);if(S.tab!=='ov'&&dayClosed(W(),ti))S.tab=todayTab();}
+ if(t){var td=todayWI();if(td){S.wk=td.w;S.tab=DAYS[td.i][0];}}
  showTab(S.tab);
  if(document.querySelector('.pcard'))showWeek();
 }
@@ -516,7 +524,7 @@ function hydrate(){
 function showWeek(){
  var w=W(),n=+S.dur||1,h='';
  var tm=teacherMode();
- if(n>1||!tm)for(var i=1;i<=n;i++){
+ if(!tm)for(var i=1;i<=n;i++){
   var op=wkOpen(i),lbl='Week '+i+' · '+short(weekStart(i));
   if(tm){h+='<button class="wk'+(i===w?' on':'')+(op?'':' off')+'" data-wk="'+i+'"'+(op?'':' disabled')+'>'+lbl+(op?'':' 🔒')+'</button>';}
   else{h+='<span class="wkgrp"><button class="wk'+(i===w?' on':'')+'" data-wk="'+i+'">'+lbl+'</button><button class="vis '+(op?'open':'shut')+'" data-vis="'+i+'" title="Tap to '+(op?'close':'open')+' this week for teachers">'+(op?'Open':'Closed')+'</button></span>';}
@@ -525,18 +533,20 @@ function showWeek(){
  document.getElementById('weeks').innerHTML=h;
  document.getElementById('wkhint').style.display=(!tm)?'':'none';
  var note=document.getElementById('wknote'),calW=(function(){var t=new Date();t.setHours(0,0,0,0);return Math.floor((t-baseMonday())/(7*864e5))+1;})();
- if(tm&&!wkOpen(w)){note.style.display='block';note.textContent='This week is not open yet — please ask the Grade Coordinator to open it before filling in lessons.';}
- else if(tm&&calW>=1&&calW<=n&&!wkOpen(calW)){note.style.display='block';note.textContent='Week '+calW+' has not been opened yet — please ask the Grade Coordinator to open it before filling in this week’s lessons.';}
+ var tdy=tm?todayWI():null;
+ document.getElementById('panels').style.display=(tm&&!tdy)?'none':'';
+ document.getElementById('tabs').style.display=(tm&&!tdy)?'none':'';
+ if(tm&&!tdy){note.style.display='block';note.textContent='There are no lessons to fill in today. This card only opens on school days during the monitoring period — please come back on the day of the lesson, or speak to the Grade Coordinator.';}
  else if(!tm&&!wkOpen(w)){note.style.display='block';note.textContent='Week '+w+' is closed — teachers cannot see or fill it in. Tap “Closed” next to the week to open it.';}
  else note.style.display='none';
  DAYS.forEach(function(d,i){
   var cl=dayClosed(w,i),hol=!!SCHOOL_OFF[dkey(w,i)];
-  var tab=document.querySelector('.tab[data-tab="'+d[0]+'"]');tab.classList.toggle('off',cl);tab.disabled=tm&&(cl||!wkOpen(w));
+  var tab=document.querySelector('.tab[data-tab="'+d[0]+'"]');tab.classList.toggle('off',cl);tab.disabled=tm&&!(tdy&&tdy.w===w&&tdy.i===i);tab.style.display=(tm&&!(tdy&&tdy.w===w&&tdy.i===i))?'none':'';
   document.querySelector('.panel[data-panel="'+d[0]+'"]').classList.toggle('closed',cl);
   document.getElementById('cm-'+d[0]).textContent=cl?(tm?'No lessons to record — this day is closed'+(hol?' (school holiday)':'')+'.':'This day is closed to teachers'+(hol?' (SISD calendar: school holiday)':'')+' and is not counted in the weekly total.'):'';
   var tg=document.querySelector('[data-daytog="'+d[0]+'"]');tg.textContent=cl?'Open this day for teachers':'Close this day (no school)';
  });
- if(tm&&S.tab!=='ov'&&dayClosed(w,dayIdx(S.tab))){showTab(todayTab());}
+ if(tm&&tdy){showTab(DAYS[tdy.i][0]);}
  DAYS.forEach(function(d,i){document.getElementById('dh-'+d[0]).textContent=d[1]+' '+fmtDate(dayDate(w,i)).replace(/^\w+, /,'')+(n>1?' · Week '+w+' of '+n:'')+(wkType(w)?' · Timetable week '+wkType(w):'');});
  document.getElementById('ovh').textContent='Week overview'+(n>1?' — Week '+w+' of '+n:'');
  document.getElementById('revTitle').textContent='GLC Lesson Review'+(n>1?' — Week '+w+' of '+n:'');
@@ -544,7 +554,7 @@ function showWeek(){
  document.querySelectorAll('.pcard').forEach(function(c){
   var v=cell('w'+w+'-'+c.dataset.k);
   c.querySelectorAll('[data-f]').forEach(function(el){if(el.type==='checkbox')el.checked=!!v[el.dataset.f];else el.value=v[el.dataset.f]||'';});
-  var ed=canEdit(w,dayIdx(c.dataset.k.split('-')[0]));c.querySelectorAll('input,button').forEach(function(el){el.disabled=!ed;});
+  var ed=canEdit(w,dayIdx(c.dataset.k.split('-')[0]));c.querySelectorAll('input,button,textarea').forEach(function(el){el.disabled=!ed;});
   refreshCard(c.dataset.k);
  });
  var r=rev(w);document.querySelectorAll('[data-r]').forEach(function(el){el.value=r[el.dataset.r]||'';});
@@ -621,11 +631,13 @@ function refreshAll(){
   DAYS.forEach(function(d){
    if(p>d[2]){ov+='<td class="na">—</td>';return;}
    var c=r.cells[d[0]+'-'+p];if(c.closed){ov+='<td class="na">Closed</td>';return;}var cls=c.m===3?'c3':(c.n>0?'cx':'');
-   ov+='<td class="'+cls+'">'+(c.m+c.n?c.m+'/3':'')+(c.late?' ⏰':'')+(c.toilet?' 🚻'+(c.tm!==null?c.tm+'m':''):'')+'</td>';
+   ov+='<td class="'+cls+'">'+(c.m+c.n?c.m+'/3':'')+(c.late?' ⏰':'')+(c.toilet?' 🚻'+(c.tm!==null?c.tm+'m':''):'')+(cell('w'+w+'-'+d[0]+'-'+p).cmt?' 💬':'')+'</td>';
   });
   ov+='</tr>';
  }
  document.getElementById('ovt').innerHTML=ov;
+ var cl=[];DAYS.forEach(function(d,i){for(var p=0;p<=d[2];p++){var v=cell('w'+w+'-'+d[0]+'-'+p),t=(v.cmt||'').trim();if(t)cl.push('<li><b>'+d[1]+' '+(p?'P'+p:'Homeroom')+'</b> <span class="who">'+esc([subjFor(w,d[0],p),teacherFor(w,d[0],p)].filter(Boolean).join(' · '))+'</span><br>'+esc(t)+'</li>');}});
+ document.getElementById('cmts').innerHTML='<b style="color:var(--navy)">Lesson comments</b>'+(cl.length?'<ul>'+cl.join('')+'</ul>':'<p class="hint">No comments this week yet.</p>');
  DAYS.forEach(function(d){
   document.getElementById('mini-'+d[0]).textContent=r.closed[d[0]]?'closed':(r.dayMet[d[0]]||0)+'/'+(d[2]*3);
   var f=toiletFlags(w,d[0]),al=document.getElementById('alert-'+d[0]);
@@ -645,7 +657,8 @@ function refreshAll(){
 function st(n,l,c){return '<div class="stat '+(c||'')+'"><div class="n">'+n+'</div><div class="l">'+l+'</div></div>';}
 
 function showTab(t){
- if(!t||(t==='ov'&&teacherMode()))t=todayTab();
+ if(teacherMode()){var td=todayWI();if(td)t=DAYS[td.i][0];else if(!t||t==='ov')t=todayTab();}
+ else if(!t)t=todayTab();
  S.tab=t;
  document.querySelectorAll('.tab').forEach(function(b){b.classList.toggle('on',b.dataset.tab===t);});
  document.querySelectorAll('.panel').forEach(function(p){p.classList.toggle('on',p.dataset.panel===t);});
@@ -825,11 +838,12 @@ document.getElementById('clearBtn').onclick=function(){
  var keep={times:S.times,ends:S.ends,grace:S.grace,set:S.set,tt:S.tt,subj:S.subj,temail:S.temail,ttMode:S.ttMode,firstWk:S.firstWk,pin:S.pin};if(IS_TEACHER_CARD){keep.info=S.info;keep.dur=S.dur;}load(keep);hydrate();save();
 };
 
-if(teacherMode()){S.wk=teacherWeek();S.tab=todayTab();}
+if(teacherMode()){var td0=todayWI();if(td0){S.wk=td0.w;S.tab=DAYS[td0.i][0];}}
 if(!CAN_SAVE)document.getElementById('nosave').classList.add('on');
 build();hydrate();writeNow();
 window.__snap=snapshot;window.__calc=calc;window.__S=function(){return S};
-setInterval(refreshAttention,60000);
+var lastDay=ymd(new Date());
+setInterval(function(){refreshAttention();var d=ymd(new Date());if(d!==lastDay){lastDay=d;if(teacherMode())applyMode();}},60000);
 })();
 </script>
 </body>
