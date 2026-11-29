@@ -160,6 +160,17 @@ table.lc th{background:var(--navy);color:#fff}
 .pcard.absent{background:#f7f7f9;border-color:#b8bfcc;box-shadow:inset 4px 0 0 #9aa1ad}
 .pcard.absent .trow,.pcard.absent .row,.pcard.absent .toils,.pcard.absent .tdet,.pcard.absent .wdet,.pcard.absent .cmtreq{display:none!important}
 .pcard.absent .absrow{background:var(--nobg);color:var(--no)}
+.absout{display:none;margin:-2px 0 8px;font-size:14px}
+.pcard.absent .absout{display:block}
+.absout select{display:none;width:100%;padding:7px 8px;border-radius:8px;border:1px solid var(--line);font-weight:bold;color:var(--navy);background:#fff}
+body.glcmode .absout select{display:block}
+body.glcmode .absout .aotxt{display:none}
+.aotxt{display:block;padding:6px 10px;border-radius:8px;background:#fff4e5;color:#8a4b00;font-weight:bold}
+.aotxt.done{background:#eef0f4;color:var(--navy)}
+.aobtns{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.aobtns button{padding:11px;border-radius:8px;border:1px solid var(--line);background:#f2f4f8;font-weight:bold;font-size:15px;color:var(--navy);cursor:pointer}
+.aobtns button.trn{background:var(--nobg);color:var(--no)}
+.toil.clin{background:#eaf6f8;color:#0f5f6e}
 .toils{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .toils .toil{margin-top:0;flex:1 1 130px}
 .wdet{display:none;background:#e6f1fb;border-radius:8px;padding:6px 10px;margin-top:6px}
@@ -229,9 +240,9 @@ footer a{color:var(--grey);cursor:pointer;text-decoration:underline}
 <div class="modebar adm noprint"><span><b>GLC VIEW</b> — <span id="modeTxt">master card</span></span><span><button id="previewBtn">Preview teacher view</button> <button id="lockBtn" class="tonly-glc">Lock (back to teacher view)</button></span></div>
 <div class="modebar noprint" id="previewBar" style="display:none;background:var(--maroon)"><span><b>PREVIEW</b> — this is what teachers see</span><button id="backBtn">Back to GLC view</button></div>
 
-<div class="teachbar noprint" id="teachbar">✏️ Teacher link — tap ✓ or ✗ for each target in today's lesson. Everything saves to the school sheet automatically.</div>
+<div class="teachbar noprint" id="teachbar">✏️ Teacher link — tap ✓ or ✗ for each target in today's lesson. Everything saves to the school sheet automatically.<br><span style="font-weight:normal">This card is a live document shared with parents, so all entries must be accurate.</span></div>
 <div class="sharednote noprint">This general link is view only. To fill in your lesson, please use your personal link from Mr Ahmed.</div>
-<div class="viewbar noprint" id="viewbar">👁 View only — this card updates live as teachers fill it in.</div>
+<div class="viewbar noprint" id="viewbar">👁 View only — this card updates live as teachers fill it in.<br><span style="font-weight:normal">Any reported absence is investigated by the Grade Level Coordinator, and the outcome (at clinic, in the office or truanting) is shown on that lesson.</span></div>
 <div class="nosave noprint" id="nosave"><b>⚠ This card cannot save here.</b> It is open inside the OneDrive preview, which blocks saving. Anything entered now will be lost when the page closes.<br>Please open the file directly in the browser instead: in OneDrive, tap <b>⋯ → Download</b> (or <b>Open → Open in browser</b>), then open the downloaded file in Chrome, Edge or Safari.</div>
 <header class="top">
  <span class="savebadge" id="savebadge">Saved ✓</span>
@@ -369,6 +380,7 @@ footer a{color:var(--grey);cursor:pointer;text-decoration:underline}
  <p class="hint">Every change saves instantly in this browser on this device. Use <b>Download backup</b> to move the card to another device.</p>
 </section>
 
+<div class="pwbg" id="aobg"><div class="pwbox"><h3>Absence outcome</h3><p class="hint" id="aowhat">Where was the student?</p><div class="aobtns"><button data-ao="clinic">🩺 At clinic</button><button data-ao="office">🏢 In office</button><button data-ao="truant" class="trn">⚠ Truanting</button><button data-ao="">Decide later (still investigating)</button></div></div></div>
 <div class="pwbg" id="pwbg"><div class="pwbox"><h3>GLC view</h3><label style="font-size:12px;font-weight:bold;color:var(--navy)">Password</label><input type="password" id="pwIn" autocomplete="off"><div class="pwerr" id="pwErr"></div><div class="actions"><button class="btn" id="pwOk">Open GLC view</button><button class="btn ghost" id="pwCancel">Cancel</button></div></div></div>
 <footer>Swiss International Scientific School Dubai · Secondary Progress Monitoring<span class="tonly-link"> · <a id="glcLink">GLC view</a></span></footer>
 </div>
@@ -387,7 +399,7 @@ var PW_VER=2;
 /* SISD 2026-27 non-school days (Eid dates tentative). The GLC can open or close any day. */
 var SCHOOL_OFF=(function(){var o={},r=[['2026-10-12','2026-10-16'],['2026-12-02','2026-12-04'],['2026-12-14','2027-01-01'],['2027-01-07','2027-01-07'],['2027-03-08','2027-03-12'],['2027-04-05','2027-04-09'],['2027-05-17','2027-05-18'],['2027-06-16','2027-06-16'],['2027-07-03','2027-08-31']];
  r.forEach(function(x){var a=x[0].split('-'),b=x[1].split('-'),d=new Date(+a[0],+a[1]-1,+a[2]),e=new Date(+b[0],+b[1]-1,+b[2]);while(d<=e){o[d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)]=1;d.setDate(d.getDate()+1);}});return o;})();
-var CARD_VERSION='2026-11-29j';                   /* bump on every update so open cards refresh themselves */
+var CARD_VERSION='2026-11-29k';                   /* bump on every update so open cards refresh themselves */
 var API_URL='https://script.google.com/macros/s/AKfycbzjtXrIUswR2UqPHj-eildRUCVEWteaXjDB4B0GhFOjoVGmQgtQQVjzrX9TohLG7dOf/exec';                                   /* school sheet web-app link (optional — can also come from the card link) */
 var PRESET=/*@@PRESET@@*/null;                    /* filled in automatically on teacher cards */
 
@@ -463,6 +475,7 @@ function todayWI(){var t=new Date();t.setHours(0,0,0,0);var dow=t.getDay();var s
  var t2=new Date(t);if(dow===0)t2.setDate(t2.getDate()+1);var w=Math.floor((t2-baseMonday())/(7*864e5))+1;if(w<1||w>(+S.dur||1))return null;
  var i=dow===0?si:dow-1;if(!wkOpen(w)||dayClosed(w,i))return null;return {w:w,i:i};}
 function dayIdx(day){for(var i=0;i<DAYS.length;i++)if(DAYS[i][0]===day)return i;return 0;}
+var AOL={clinic:'At clinic',office:'In office',truant:'Truanting'};
 function cell(k){var c=S.cells[k]||(S.cells[k]={t:[0,0,0,0],init:'',arr:'',toilet:false,out:'',back:''});while(c.t.length<NT)c.t.push(0);return c;}
 function needsCmt(v){return !v.absent&&v.t[EFF]===-1&&!(v.cmt||'').trim();}
 function ck(w,day,p){return 'w'+w+'-'+day+'-'+p;}
@@ -554,12 +567,13 @@ function build(){
     '<div class="phead"><b>'+(p?'Period '+p:'Homeroom')+'<span class="tnm" id="tn-'+k+'"></span></b><span class="chip" id="chip-'+k+'">Not marked</span></div>'+
     '<div class="pteach" id="pt-'+k+'"></div>'+
     '<label class="absrow"><input type="checkbox" data-f="absent"> Absent — missed this lesson</label>'+
+    '<div class="absout"><select data-f="absOut" aria-label="Absence outcome"><option value="">Absence outcome — still investigating</option><option value="clinic">At clinic</option><option value="office">In office</option><option value="truant">Truanting</option></select><span class="aotxt" id="ao-'+k+'"></span></div>'+
     '<div class="vline" id="va-'+k+'"></div>'+
     '<div class="row"><span class="lbl">Arrival</span><input type="time" data-f="arr"><button class="now" data-now="arr">Now</button><span id="late-'+k+'"></span></div>'+
     tr+
     '<textarea class="pcmt" data-f="cmt" rows="2" maxlength="300" placeholder="Comment (optional, short)"></textarea><div class="cmtreq">✍ Effort not met — please add a comment</div>'+
-    '<div class="vline" id="vc-'+k+'"></div><div class="vline" id="vt-'+k+'"></div><div class="vline" id="vw-'+k+'"></div>'+
-    '<div class="toils"><label class="toil"><input type="checkbox" data-f="toilet"> Toilet visit</label><label class="toil"><input type="checkbox" data-f="water"> Water (out of class)</label></div>'+
+    '<div class="vline" id="vc-'+k+'"></div><div class="vline" id="vt-'+k+'"></div><div class="vline" id="vw-'+k+'"></div><div class="vline" id="vk-'+k+'"></div>'+
+    '<div class="toils"><label class="toil"><input type="checkbox" data-f="toilet"> Toilet visit</label><label class="toil"><input type="checkbox" data-f="water"> Water (out of class)</label><label class="toil clin"><input type="checkbox" data-f="clinic"> Clinic visit request</label></div>'+
     '<div class="tdet" id="tdet-'+k+'"><b style="font-size:13px;color:var(--warn)">🚻 Toilet</b>'+
      '<div class="row"><span class="lbl">Time out</span><input type="time" data-f="out"><button class="now" data-now="out">Now</button></div>'+
      '<div class="row"><span class="lbl">Back in</span><input type="time" data-f="back"><button class="now" data-now="back">Now</button><span id="dur-'+k+'"></span></div>'+
@@ -591,7 +605,7 @@ function applyMode(){
  document.getElementById('createHint').style.display=IS_TEACHER_CARD?'none':'';
  document.getElementById('modeTxt').textContent=IS_TEACHER_CARD?'teacher card for '+(S.info.name||'student'):'master card (keep this file private)';
  document.body.classList.toggle('viewer',isViewer());
- document.body.classList.toggle('role-teacher',ONLINE&&ROLE==='teacher'&&!glc);
+ document.body.classList.toggle('role-teacher',ONLINE&&ROLE==='teacher'&&!glc);document.body.classList.toggle('glcmode',!teacherMode());
  if(ONLINE){document.getElementById('createWrap').style.display='none';document.getElementById('createHint').style.display='none';document.getElementById('liveBox').style.display='none';document.getElementById('clearBtn').style.display='none';document.getElementById('modeTxt').textContent='live card for '+(S.info.name||'student')+' — changes save to the school sheet';}
  if(t){var td=homeDay();if(td){S.wk=td.w;S.tab=DAYS[td.i][0];}}
  showTab(S.tab);
@@ -697,6 +711,9 @@ function refreshCard(k){
  document.getElementById('wdet-'+k).classList.toggle('on',!!v.water);var wm=waterMins(v);document.getElementById('wdur-'+k).innerHTML=wm!==null?'<span class="tag info">'+wm+' min out</span>':'';
  document.getElementById('vw-'+k).innerHTML=v.water?'<b>💧 Water (out of class):</b> '+(v.wout?esc(v.wout):'?')+' – '+(v.wback?esc(v.wback):'?')+(wm!==null?' ('+wm+' min)':''):'';
  if(v.absent){document.getElementById('va-'+k).innerHTML='<b style="color:var(--no)">Absent — missed this lesson</b>';for(var j=0;j<NT;j++)document.getElementById('vr-'+k+'-'+j).style.display='none';}else{for(var j2=0;j2<NT;j2++)document.getElementById('vr-'+k+'-'+j2).style.display='';}
+ var aot=document.getElementById('ao-'+k);aot.textContent=v.absOut?'Absence outcome: '+AOL[v.absOut]:'Absence reported — the Grade Level Coordinator is investigating';aot.className='aotxt'+(v.absOut?' done':'');
+ document.getElementById('vk-'+k).innerHTML=v.clinic&&!v.absent?'<b>🩺 Clinic visit requested</b>':'';
+ if(v.absent)document.getElementById('va-'+k).innerHTML='<b style="color:var(--no)">Absent — missed this lesson</b><br><span style="color:#8a4b00;font-weight:bold">'+(v.absOut?'Outcome: '+AOL[v.absOut]:'Being investigated by the Grade Level Coordinator')+'</span>';
  document.getElementById('vt-'+k).innerHTML=v.toilet?'<b>🚻 Toilet visit:</b> '+(v.out?esc(v.out):'?')+' – '+(v.back?esc(v.back):'?')+(tmn!==null?' ('+tmn+' min)':''):'';
 }
 
@@ -713,7 +730,7 @@ function calc(w){
   var li=lateInfo(w,k);if(li&&li.late)r.late++;
   var tm=toiletMins(v);if(v.toilet){r.toil++;if(tm)r.tmins+=tm;}
   var wm=waterMins(v);if(v.water){r.water++;if(wm)r.wmins+=wm;}
-  r.cells[k]={m:m,n:n,late:!!(li&&li.late),toilet:!!v.toilet,tm:tm,water:!!v.water,abs:false};
+  r.cells[k]={m:m,n:n,late:!!(li&&li.late),toilet:!!v.toilet,tm:tm,water:!!v.water,clinic:!!v.clinic,abs:false};
  }});
  r.target=r.total===TOTAL?TARGET:Math.round(TARGET*r.total/TOTAL);   /* target scaled down when days are closed */
  r.pct=r.total?Math.round(r.met/(r.total*NT)*100):0;
@@ -747,7 +764,7 @@ function refreshAll(){
   DAYS.forEach(function(d){
    if(p>d[2]){ov+='<td class="na">—</td>';return;}
    var c=r.cells[d[0]+'-'+p];if(c.closed){ov+='<td class="na">Closed</td>';return;}var cls=c.m===NT?'c3':(c.n>0?'cx':'');
-   ov+='<td class="'+(c.abs?'cx':cls)+'">'+(c.abs?'Absent':'')+(c.m+c.n?c.m+'/'+NT:'')+(c.water?' 💧':'')+(c.late?' ⏰':'')+(c.toilet?' 🚻'+(c.tm!==null?c.tm+'m':''):'')+(cell('w'+w+'-'+d[0]+'-'+p).cmt?' 💬':'')+'</td>';
+   ov+='<td class="'+(c.abs?'cx':cls)+'">'+(c.abs?'Absent':'')+(c.m+c.n?c.m+'/'+NT:'')+(c.water?' 💧':'')+(c.late?' ⏰':'')+(c.clinic?' 🩺':'')+(c.toilet?' 🚻'+(c.tm!==null?c.tm+'m':''):'')+(cell('w'+w+'-'+d[0]+'-'+p).cmt?' 💬':'')+'</td>';
   });
   ov+='</tr>';
  }
@@ -897,11 +914,16 @@ function refreshAttention(){
    '<button class="btn ghost" data-copy="'+ix+'">Copy reminder message</button></div></div>';
  });
  if(tf.length)h+='<div class="att toil-att"><div class="atth"><b>🚻 Frequent toilet visits</b></div><ul>'+tf.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></div>';
+ var ab=[];DAYS.forEach(function(d,i){if(dayClosed(w,i))return;for(var p=0;p<=d[2];p++){var kk='w'+w+'-'+d[0]+'-'+p,vv=S.cells[kk];if(vv&&vv.absent&&!vv.absOut)ab.push({k:kk,t:d[1]+' '+short(dayDate(w,i))+' — '+(p?'P'+p:'Homeroom')});}});
+ if(ab.length)h+='<div class="att"><div class="atth"><b>🔎 Absences to investigate</b> — set the outcome (parents see it)</div><ul>'+ab.map(function(a){return '<li>'+esc(a.t)+' <button class="btn ghost" style="padding:3px 8px" data-aoset="'+a.k+'">Set outcome</button></li>';}).join('')+'</ul></div>';
  var tn=Object.keys(TLINKS).sort();
  if(tn.length)h+='<details class="att" style="margin-top:10px"><summary><b>🔗 Personal teacher links</b> — each teacher can fill in only their own lessons</summary><ul style="list-style:none;padding-left:0">'+tn.map(function(n){return '<li style="margin:6px 0">'+esc(n)+' <button class="btn ghost" style="padding:3px 8px" data-cp="'+esc(TLINKS[n])+'">Copy link</button></li>';}).join('')+'</ul></details>';
  el.innerHTML=h;
 }
 function mailStatus(){refreshAttention();}
+var AOK=null;
+function aoAsk(key){AOK=key;var kk=key.split('-');document.getElementById('aowhat').textContent=DAYS[dayIdx(kk[1])][1]+' — '+(+kk[2]?'Period '+kk[2]:'Homeroom')+': where was the student?';document.getElementById('aobg').classList.add('on');}
+function aoPick(val){document.getElementById('aobg').classList.remove('on');if(!AOK)return;var v=cell(AOK);if(val)v.absOut=val;else delete v.absOut;AOK=null;showWeek();refreshAll();save();}
 
 /* ---------- create teacher card ---------- */
 function createTeacherCard(){
@@ -934,7 +956,7 @@ function pending(k){return JSON.stringify(S.cells[k])!==SENT[k];}
 function applyServer(r,first){
  ROLE=r.role;glc=(ROLE==='glc');TLINK=r.links&&r.links.teacher||'';TLINKS=r.links&&r.links.teachers||{};ME=r.me||'';
  document.body.classList.toggle('shared',!!r.shared);
- var tb=document.getElementById('teachbar');if(tb&&ME)tb.textContent='✏️ '+ME+' — you can fill in your own lessons today (marked “Your lesson”). Other lessons are view only. Everything saves automatically.';
+ var tb=document.getElementById('teachbar');if(tb&&ME)tb.innerHTML='✏️ '+esc(ME)+' — you can fill in your own lessons today (marked “Your lesson”). Other lessons are view only. Everything saves automatically.<br><span style="font-weight:normal">This card is a live document shared with parents, so all entries must be accurate.</span>';
  var hb=JSON.stringify(started?homeDay():null);
  var keepLocal=(ROLE==='glc'&&SENT_SETUP!==null&&setupJSON()!==SENT_SETUP);
  if(!keepLocal){var cells=S.cells,tab=S.tab,wk=S.wk;load(Object.assign({},r.setup,{cells:cells,tab:tab,wk:wk}));SENT_SETUP=setupJSON();}
@@ -946,7 +968,7 @@ function applyServer(r,first){
  Object.keys(S.cells).forEach(function(k){if(SENT[k]===undefined)SENT[k]=JSON.stringify(S.cells[k]);});
  lsSet(KEY,JSON.stringify(S));
  document.getElementById('gate').classList.remove('on');
- if(first)hydrate();else{document.body.classList.toggle('viewer',isViewer());document.body.classList.toggle('role-teacher',ROLE==='teacher'&&!glc);var ha=homeDay();if(teacherMode()&&ha&&JSON.stringify(ha)!==hb){S.wk=ha.w;S.tab=DAYS[ha.i][0];showTab(S.tab);}showWeek();}
+ if(first)hydrate();else{document.body.classList.toggle('viewer',isViewer());document.body.classList.toggle('role-teacher',ROLE==='teacher'&&!glc);document.body.classList.toggle('glcmode',!teacherMode());var ha=homeDay();if(teacherMode()&&ha&&JSON.stringify(ha)!==hb){S.wk=ha.w;S.tab=DAYS[ha.i][0];showTab(S.tab);}showWeek();}
 }
 function pull(first,cb){
  if(!ONLINE)return;
@@ -1022,7 +1044,7 @@ function handle(e){
  else if(el.id==='grace'){S.grace=+el.value||0;showWeek();}
  else if(el.id==='friEnd'){S.set.friEnd=el.value;mailStatus();}
  else if(/^b[12][ab]$/.test(el.id)){var b=el.id[1]==='1'?'b1':'b2';S.set[b][el.id[2]==='a'?0:1]=+el.value||1;refreshAll();}
- else if(el.dataset.f){var k=el.closest('.pcard').dataset.k;if(!canEdit(w,dayIdx(k.split('-')[0]),k.split('-')[1])){showWeek();return;}var k2=k,v=cell('w'+w+'-'+k);v[el.dataset.f]=el.type==='checkbox'?el.checked:el.value;refreshCard(k);refreshAll();queueChecks();}
+ else if(el.dataset.f){var k=el.closest('.pcard').dataset.k;if(!canEdit(w,dayIdx(k.split('-')[0]),k.split('-')[1])){showWeek();return;}var k2=k,v=cell('w'+w+'-'+k);v[el.dataset.f]=el.type==='checkbox'?el.checked:el.value;refreshCard(k);refreshAll();queueChecks();if(el.dataset.f==='absent'&&el.checked&&!teacherMode()&&!v.absOut)aoAsk('w'+w+'-'+k);}
  else return;
  save();
 }
@@ -1031,6 +1053,8 @@ document.addEventListener('click',function(e){
  var b=e.target.closest('button');if(!b)return;
  if(b.dataset.tab){showTab(b.dataset.tab);save();return;}
  if(b.dataset.cp!==undefined){var u=b.dataset.cp;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){b.textContent='Copied ✓';},function(){prompt('Copy this link:',u);});return;}
+ if(b.dataset.ao!==undefined){aoPick(b.dataset.ao);return;}
+ if(b.dataset.aoset!==undefined){aoAsk(b.dataset.aoset);return;}
  if(b.dataset.eml!==undefined){openInOutlook(ATT[b.dataset.eml],ATT[b.dataset.eml].teacher);b.textContent='✓ Opened — press Send in Outlook';return;}
  if(b.dataset.copy!==undefined){var m=ATT[b.dataset.copy];var txt=m.body;(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(function(){b.textContent='Copied ✓';},function(){prompt('Copy this message:',txt);});return;}
  if(b.dataset.wk){var wn=+b.dataset.wk;if(teacherMode()&&!weekVis(wn))return;S.wk=wn;showWeek();save();return;}
