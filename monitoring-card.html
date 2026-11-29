@@ -149,6 +149,16 @@ table.lc th{background:var(--navy);color:#fff}
 .cmtlist{margin-top:14px}
 .cmtlist ul{margin:6px 0 0;padding-left:18px;font-size:14px;line-height:1.5}
 .cmtlist .who{color:var(--grey);font-size:12px}
+.absrow{display:flex;align-items:center;gap:8px;margin:2px 0 8px;padding:7px 10px;border-radius:8px;background:#f2f4f8;cursor:pointer;font-weight:bold;color:var(--navy);font-size:14px}
+.absrow input{width:20px;height:20px;accent-color:var(--no);margin:0}
+.pcard.absent{background:#f7f7f9;border-color:#b8bfcc;box-shadow:inset 4px 0 0 #9aa1ad}
+.pcard.absent .trow,.pcard.absent .row,.pcard.absent .toils,.pcard.absent .tdet,.pcard.absent .wdet,.pcard.absent .cmtreq{display:none!important}
+.pcard.absent .absrow{background:var(--nobg);color:var(--no)}
+.toils{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.toils .toil{margin-top:0;flex:1 1 130px}
+.wdet{display:none;background:#e6f1fb;border-radius:8px;padding:6px 10px;margin-top:6px}
+.wdet.on{display:block}
+body.viewer .absrow,body.viewer .toils,body.viewer .wdet{display:none!important}
 .tdet{display:none;background:var(--warnbg);border-radius:8px;padding:6px 10px;margin-top:6px}
 .tdet.on{display:block}
 .dayalert{display:none;margin-top:14px;padding:10px 12px;border-radius:8px;background:var(--warnbg);color:var(--warn);font-weight:bold;font-size:14px}
@@ -370,7 +380,7 @@ var PW_VER=2;
 /* SISD 2026-27 non-school days (Eid dates tentative). The GLC can open or close any day. */
 var SCHOOL_OFF=(function(){var o={},r=[['2026-10-12','2026-10-16'],['2026-12-02','2026-12-04'],['2026-12-14','2027-01-01'],['2027-01-07','2027-01-07'],['2027-03-08','2027-03-12'],['2027-04-05','2027-04-09'],['2027-05-17','2027-05-18'],['2027-06-16','2027-06-16'],['2027-07-03','2027-08-31']];
  r.forEach(function(x){var a=x[0].split('-'),b=x[1].split('-'),d=new Date(+a[0],+a[1]-1,+a[2]),e=new Date(+b[0],+b[1]-1,+b[2]);while(d<=e){o[d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)]=1;d.setDate(d.getDate()+1);}});return o;})();
-var CARD_VERSION='2026-11-29e';                   /* bump on every update so open cards refresh themselves */
+var CARD_VERSION='2026-11-29f';                   /* bump on every update so open cards refresh themselves */
 var API_URL='https://script.google.com/macros/s/AKfycbzjtXrIUswR2UqPHj-eildRUCVEWteaXjDB4B0GhFOjoVGmQgtQQVjzrX9TohLG7dOf/exec';                                   /* school sheet web-app link (optional — can also come from the card link) */
 var PRESET=/*@@PRESET@@*/null;                    /* filled in automatically on teacher cards */
 
@@ -446,7 +456,7 @@ function todayWI(){var t=new Date();t.setHours(0,0,0,0);var dow=t.getDay();var s
  var i=dow===0?si:dow-1;if(!wkOpen(w)||dayClosed(w,i))return null;return {w:w,i:i};}
 function dayIdx(day){for(var i=0;i<DAYS.length;i++)if(DAYS[i][0]===day)return i;return 0;}
 function cell(k){var c=S.cells[k]||(S.cells[k]={t:[0,0,0,0],init:'',arr:'',toilet:false,out:'',back:''});while(c.t.length<NT)c.t.push(0);return c;}
-function needsCmt(v){return v.t[EFF]===-1&&!(v.cmt||'').trim();}
+function needsCmt(v){return !v.absent&&v.t[EFF]===-1&&!(v.cmt||'').trim();}
 function ck(w,day,p){return 'w'+w+'-'+day+'-'+p;}
 function rev(w){return S.review[w]||(S.review[w]={});}
 function mins(t){if(!t)return null;var p=String(t).split(':');return (+p[0])*60+(+p[1]);}
@@ -535,21 +545,26 @@ function build(){
    g+='<div class="pcard" data-k="'+k+'">'+
     '<div class="phead"><b>'+(p?'Period '+p:'Homeroom')+'<span class="tnm" id="tn-'+k+'"></span></b><span class="chip" id="chip-'+k+'">Not marked</span></div>'+
     '<div class="pteach" id="pt-'+k+'"></div>'+
+    '<label class="absrow"><input type="checkbox" data-f="absent"> Absent — missed this lesson</label>'+
     '<div class="vline" id="va-'+k+'"></div>'+
     '<div class="row"><span class="lbl">Arrival</span><input type="time" data-f="arr"><button class="now" data-now="arr">Now</button><span id="late-'+k+'"></span></div>'+
     tr+
     '<textarea class="pcmt" data-f="cmt" rows="2" maxlength="300" placeholder="Comment (optional, short)"></textarea><div class="cmtreq">✍ Effort not met — please add a comment</div>'+
-    '<div class="vline" id="vc-'+k+'"></div><div class="vline" id="vt-'+k+'"></div>'+
-    '<label class="toil"><input type="checkbox" data-f="toilet"> Toilet visit</label>'+
-    '<div class="tdet" id="tdet-'+k+'">'+
+    '<div class="vline" id="vc-'+k+'"></div><div class="vline" id="vt-'+k+'"></div><div class="vline" id="vw-'+k+'"></div>'+
+    '<div class="toils"><label class="toil"><input type="checkbox" data-f="toilet"> Toilet visit</label><label class="toil"><input type="checkbox" data-f="water"> Water (out of class)</label></div>'+
+    '<div class="tdet" id="tdet-'+k+'"><b style="font-size:13px;color:var(--warn)">🚻 Toilet</b>'+
      '<div class="row"><span class="lbl">Time out</span><input type="time" data-f="out"><button class="now" data-now="out">Now</button></div>'+
      '<div class="row"><span class="lbl">Back in</span><input type="time" data-f="back"><button class="now" data-now="back">Now</button><span id="dur-'+k+'"></span></div>'+
+    '</div>'+
+    '<div class="wdet" id="wdet-'+k+'"><b style="font-size:13px;color:var(--navy)">💧 Water</b>'+
+     '<div class="row"><span class="lbl">Time out</span><input type="time" data-f="wout"><button class="now" data-now="wout">Now</button></div>'+
+     '<div class="row"><span class="lbl">Back in</span><input type="time" data-f="wback"><button class="now" data-now="wback">Now</button><span id="wdur-'+k+'"></span></div>'+
     '</div></div>';
   }
   panels+='<section class="panel" data-panel="'+d[0]+'"><div class="dayhead"><h2 class="dayh" id="dh-'+d[0]+'">'+d[1]+'</h2><button class="btn ghost adm daytog" data-daytog="'+d[0]+'"></button></div><div class="closedmsg" id="cm-'+d[0]+'"></div><div class="grid">'+g+'</div><div class="dayalert" id="alert-'+d[0]+'"></div></section>';
  });
  tabs+='<button class="tab adm" data-tab="ov">Week overview</button>';
- panels+='<section class="panel adm" data-panel="ov"><h2 class="dayh" id="ovh">Week overview</h2><div class="ovwrap"><table class="ov" id="ovt"></table></div><p class="hint">Each cell shows targets met out of 3. ⏰ = late arrival · 🚻 = toilet visit (minutes out) · 💬 = teacher comment.</p></section>';
+ panels+='<section class="panel adm" data-panel="ov"><h2 class="dayh" id="ovh">Week overview</h2><div class="ovwrap"><table class="ov" id="ovt"></table></div><p class="hint">Each cell shows targets met out of 3. ⏰ = late arrival · 🚻 = toilet visit (minutes out) · 💧 = out for water · 💬 = teacher comment.</p></section>';
  document.getElementById('tabs').innerHTML=tabs;
  document.getElementById('panels').innerHTML=panels;
 }
@@ -646,6 +661,7 @@ function lateInfo(w,k){
  var diff=a-st;
  return diff>(+S.grace||0)?{late:true,txt:'Late +'+diff+' min'}:{late:false,txt:'On time'};
 }
+function waterMins(v){var o=mins(v.wout),b=mins(v.wback);return (v.water&&o!==null&&b!==null&&b>=o)?b-o:null;}
 function toiletMins(v){var o=mins(v.out),b=mins(v.back);return (v.toilet&&o!==null&&b!==null&&b>=o)?b-o:null;}
 
 function refreshCard(k){
@@ -656,7 +672,9 @@ function refreshCard(k){
  chip.className='chip';
  if(met+no===0){chip.textContent='Not marked';}
  else{chip.textContent=met+'/'+NT+' met';chip.classList.add(no?'no':'ok');}
- c.classList.toggle('all',met===NT);
+ if(v.absent){chip.textContent='Absent';chip.className='chip no';}
+ c.classList.toggle('absent',!!v.absent);
+ c.classList.toggle('all',met===NT&&!v.absent);
  var nc=needsCmt(v);c.classList.toggle('needc',nc);var ta=c.querySelector('.pcmt');ta.placeholder=v.t[EFF]===-1?'Comment required — why was effort not met?':'Comment (optional, short)';if(nc){chip.textContent='Comment needed';chip.className='chip no';}c.classList.toggle('miss',no>0);
  var kp=k.split('-'),tn=teacherFor(w,kp[0],kp[1]),sj=subjFor(w,kp[0],kp[1]),pn=kp[1];document.getElementById('tn-'+k).textContent=tn?' · '+tn:'';var tt2=(S.times[pn]&&S.ends[pn])?S.times[pn]+'–'+S.ends[pn]:'';document.getElementById('pt-'+k).textContent=[sj,tt2].filter(Boolean).join(' · ');
  var li=lateInfo(w,k),le=document.getElementById('late-'+k);
@@ -667,21 +685,26 @@ function refreshCard(k){
  for(var i=0;i<NT;i++){var vr=document.getElementById('vr-'+k+'-'+i);vr.className='vres'+(v.t[i]===1?' ok':v.t[i]===-1?' no':'');vr.textContent=v.t[i]===1?'✓ Met':v.t[i]===-1?'✗ Not met':'Not marked';}
  document.getElementById('va-'+k).innerHTML=v.arr?'<b>Arrived:</b> '+esc(v.arr)+(li&&li.txt?' ('+li.txt+')':''):'';
  document.getElementById('vc-'+k).innerHTML=(v.cmt||'').trim()?'<b>Comment:</b> '+esc(v.cmt):'';
+ document.getElementById('wdet-'+k).classList.toggle('on',!!v.water);var wm=waterMins(v);document.getElementById('wdur-'+k).innerHTML=wm!==null?'<span class="tag info">'+wm+' min out</span>':'';
+ document.getElementById('vw-'+k).innerHTML=v.water?'<b>💧 Water (out of class):</b> '+(v.wout?esc(v.wout):'?')+' – '+(v.wback?esc(v.wback):'?')+(wm!==null?' ('+wm+' min)':''):'';
+ if(v.absent){document.getElementById('va-'+k).innerHTML='<b style="color:var(--no)">Absent — missed this lesson</b>';for(var j=0;j<NT;j++)document.getElementById('vr-'+k+'-'+j).style.display='none';}else{for(var j2=0;j2<NT;j2++)document.getElementById('vr-'+k+'-'+j2).style.display='';}
  document.getElementById('vt-'+k).innerHTML=v.toilet?'<b>🚻 Toilet visit:</b> '+(v.out?esc(v.out):'?')+' – '+(v.back?esc(v.back):'?')+(tmn!==null?' ('+tmn+' min)':''):'';
 }
 
 /* ---------- calculations ---------- */
 function calc(w){
- var r={met:0,no:0,per:[0,0,0,0],full:0,late:0,toil:0,tmins:0,marked:0,dayMet:{},cells:{},total:0,closed:{}};
+ var r={met:0,no:0,per:[0,0,0,0],full:0,late:0,toil:0,tmins:0,water:0,wmins:0,absent:0,marked:0,dayMet:{},cells:{},total:0,closed:{}};
  DAYS.forEach(function(d,di){var cl=dayClosed(w,di),tst=isTest(d[0]);r.closed[d[0]]=cl;if(!cl&&!tst)r.total+=d[2];for(var p=0;p<=d[2];p++){
   var k=d[0]+'-'+p,v=cell('w'+w+'-'+k),m=0,n=0;
   v.t.forEach(function(x){if(x===1)m++;if(x===-1)n++;});
   if(cl){r.cells[k]={m:0,n:0,late:false,toilet:false,tm:null,closed:true};continue;}
-  if(tst){r.cells[k]={m:m,n:n,late:false,toilet:!!v.toilet,tm:toiletMins(v)};continue;}
+  if(tst){r.cells[k]={m:m,n:n,late:false,toilet:!!v.toilet,tm:toiletMins(v),water:!!v.water,abs:!!v.absent};continue;}
+  if(v.absent){if(p>0){r.absent++;r.marked++;}r.cells[k]={m:0,n:0,late:false,toilet:false,tm:null,water:false,abs:true};continue;}
   if(p>0){v.t.forEach(function(x,i){if(x===1)r.per[i]++;});r.met+=m;r.no+=n;if(m===NT)r.full++;if(m+n>0)r.marked++;r.dayMet[d[0]]=(r.dayMet[d[0]]||0)+m;}
   var li=lateInfo(w,k);if(li&&li.late)r.late++;
   var tm=toiletMins(v);if(v.toilet){r.toil++;if(tm)r.tmins+=tm;}
-  r.cells[k]={m:m,n:n,late:!!(li&&li.late),toilet:!!v.toilet,tm:tm};
+  var wm=waterMins(v);if(v.water){r.water++;if(wm)r.wmins+=wm;}
+  r.cells[k]={m:m,n:n,late:!!(li&&li.late),toilet:!!v.toilet,tm:tm,water:!!v.water,abs:false};
  }});
  r.target=r.total===TOTAL?TARGET:Math.round(TARGET*r.total/TOTAL);   /* target scaled down when days are closed */
  r.pct=r.total?Math.round(r.met/(r.total*NT)*100):0;
@@ -701,7 +724,7 @@ function unfilled(w,i){
  var d=DAYS[i],out=[];
  for(var p=1;p<=d[2];p++){
   var v=cell(ck(w,d[0],p)),marked=v.t.filter(function(x){return x!==0}).length;
-  var why=marked===0?'nothing filled in':(marked<NT?'only '+marked+' of '+NT+' targets marked':(needsCmt(v)?'effort not met — comment missing':''));
+  var why=v.absent?'':marked===0?'nothing filled in':(marked<NT?'only '+marked+' of '+NT+' targets marked':(needsCmt(v)?'effort not met — comment missing':''));
   if(why)out.push({p:p,teacher:teacherFor(w,d[0],p),why:why});
  }
  return out;
@@ -715,7 +738,7 @@ function refreshAll(){
   DAYS.forEach(function(d){
    if(p>d[2]){ov+='<td class="na">—</td>';return;}
    var c=r.cells[d[0]+'-'+p];if(c.closed){ov+='<td class="na">Closed</td>';return;}var cls=c.m===NT?'c3':(c.n>0?'cx':'');
-   ov+='<td class="'+cls+'">'+(c.m+c.n?c.m+'/'+NT:'')+(c.late?' ⏰':'')+(c.toilet?' 🚻'+(c.tm!==null?c.tm+'m':''):'')+(cell('w'+w+'-'+d[0]+'-'+p).cmt?' 💬':'')+'</td>';
+   ov+='<td class="'+(c.abs?'cx':cls)+'">'+(c.abs?'Absent':'')+(c.m+c.n?c.m+'/'+NT:'')+(c.water?' 💧':'')+(c.late?' ⏰':'')+(c.toilet?' 🚻'+(c.tm!==null?c.tm+'m':''):'')+(cell('w'+w+'-'+d[0]+'-'+p).cmt?' 💬':'')+'</td>';
   });
   ov+='</tr>';
  }
@@ -730,7 +753,7 @@ function refreshAll(){
  });
  document.getElementById('stats').innerHTML=
   st(r.total,'Total lessons')+st(r.marked,'Lessons marked')+st(r.full+'/'+r.total,'Lessons all '+NT+' met',r.ok?'good':'bad')+st(r.met,'Targets met','good')+st(r.no,'Targets not met','bad')+
-  st(r.pct+'%','Percentage (of '+r.total*NT+')')+st(r.late,'Late arrivals',r.late?'bad':'')+st(r.toil+(r.toil?' · '+r.tmins+'m':''),'Toilet visits · mins out');
+  st(r.pct+'%','Percentage (of '+r.total*NT+')')+st(r.late,'Late arrivals',r.late?'bad':'')+st(r.toil+(r.toil?' · '+r.tmins+'m':''),'Toilet visits · mins out')+st(r.water+(r.water?' · '+r.wmins+'m':''),'Water · mins out')+st(r.absent,'Lessons absent',r.absent?'bad':'');
  document.getElementById('bars').innerHTML='<b style="color:var(--navy)">Target percentages</b>'+r.per.map(function(c,i){var x=r.total?Math.round(c/r.total*100):0;return '<div class="bar"><span class="bn">'+(i+1)+'. '+TFULL[i]+'</span><span class="bt"><span class="bf" style="width:'+x+'%"></span></span><span class="bp">'+x+'%</span></div>';}).join('');
  var ex=document.getElementById('expect');
  ex.className='expect '+(r.ok?'ok':'no');
@@ -774,7 +797,7 @@ function snapshot(w){
    var cc=r.cells[d[0]+'-'+p];
    if(cc.closed){R(cx,yy,ww,rh-4,'#eceef2',4);T('Closed',cx+ww/2,yy+31,'15px Arial','#9aa1ad','center');cx+=cw[i+1];return;}
    R(cx,yy,ww,rh-4,cc.m===NT?'#e3f5ea':(cc.n>0?'#fde6e8':'#f5f7fb'),4);
-   var txt=(cc.m+cc.n?cc.m+'/'+NT+' met':'Not marked')+(cc.late?'  · Late':'')+(cc.toilet?'  · Toilet'+(cc.tm!==null?' '+cc.tm+'m':''):'');
+   var txt=cc.abs?'Absent':(cc.m+cc.n?cc.m+'/'+NT+' met':'Not marked')+(cc.late?'  · Late':'')+(cc.toilet?'  · Toilet'+(cc.tm!==null?' '+cc.tm+'m':''):'');
    T(txt,cx+ww/2,yy+31,(cc.m+cc.n?'bold ':'')+'15px Arial',cc.m===NT?'#1f8a4c':(cc.n>0?'#c62836':'#9aa1ad'),'center');
    cx+=cw[i+1];
   });
@@ -800,6 +823,7 @@ function download(blob,name){var a=document.createElement('a');a.href=URL.create
 /* ---------- needs attention (on-screen only, nothing is sent) ---------- */
 function lessonGap(w,i,p){
  var v=cell(ck(w,DAYS[i][0],p)),marked=v.t.filter(function(x){return x!==0}).length;
+ if(v.absent)return '';
  return marked===0?'nothing filled in':(marked<NT?'only '+marked+' of '+NT+' targets marked':(needsCmt(v)?'effort not met — comment missing':''));
 }
 function firstName(){return (S.info.name||'the student').trim().split(/\s+/)[0];}
