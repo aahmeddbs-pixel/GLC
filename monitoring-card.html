@@ -858,7 +858,7 @@ function applyServer(r,first){
 }
 function pull(first,cb){
  if(!ONLINE)return;
- api({action:'load',c:CARD,k:KK},function(r){
+ api({action:'load',card:CARD,k:KK},function(r){
   if(r&&r.ok){var f=first||!started;started=true;applyServer(r,f);if(!syncing&&!syncT)badge('',(ROLE==='viewer'?'Live ✓ ':'Saved to school sheet ✓ ')+nowStr());cb&&cb(true);}
   else if(r&&r.offline){badge('err','⚠ Offline — will retry');if(!started)gate('Could not reach the school sheet. Check the internet connection — the card will keep trying.');cb&&cb(false);}
   else{if(!started){ROLE=null;glc=false;gate(r&&r.needLogin&&!KK?'This is the GLC link — tap “GLC view” at the bottom of the page and enter your password.':(r&&r.error?r.error:'This link does not open a card.'));}cb&&cb(false);}
@@ -879,9 +879,9 @@ function sync(){
   else if(refused.length){badge('err','⚠ Only today’s lessons can be saved');}
   else badge('','Saved to school sheet ✓ '+nowStr());}
  if(n){var snap={};Object.keys(cells).forEach(function(k){snap[k]=JSON.stringify(cells[k]);});
-  api({action:'save',c:CARD,k:KK,cells:cells},function(r){
+  api({action:'save',card:CARD,k:KK,cells:cells},function(r){
    if(r&&r.ok){(r.saved||[]).concat(r.refused||[]).forEach(function(k){SENT[k]=snap[k];});refused=r.refused||[];}else fail=true;end();});}
- if(doSetup){api({action:'setup',c:CARD,k:KK,setup:setupBlob()},function(r){if(r&&r.ok)SENT_SETUP=sj;else fail=true;end();});}
+ if(doSetup){api({action:'setup',card:CARD,k:KK,setup:setupBlob()},function(r){if(r&&r.ok)SENT_SETUP=sj;else fail=true;end();});}
 }
 /* GLC: create live cards and list them (master card) */
 function glcPw(){return ssGet('pmc_pw')||'';}
