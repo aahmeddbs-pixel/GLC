@@ -45,7 +45,8 @@ details.card summary{cursor:pointer;font-weight:bold;color:var(--maroon);font-si
 .blk{display:flex;align-items:center;gap:6px;font-size:14px}
 .blk input{width:62px!important}
 table.tt{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}
-table.tt th,table.tt td{border:1px solid var(--line);padding:4px;text-align:center}
+table.tt th,table.tt td input.rm{margin-top:4px;font-size:12px;padding:4px 6px}
+.tt td{border:1px solid var(--line);padding:4px;text-align:center}
 table.tt th{background:var(--navy);color:#fff}
 table.tt td.p{font-weight:bold;color:var(--maroon);background:#faf3f4;width:46px}
 table.tt td.na{background:#eceef2}
@@ -400,7 +401,7 @@ var PW_VER=2;
 /* SISD 2026-27 non-school days (Eid dates tentative). The GLC can open or close any day. */
 var SCHOOL_OFF=(function(){var o={},r=[['2026-10-12','2026-10-16'],['2026-12-02','2026-12-04'],['2026-12-14','2027-01-01'],['2027-01-07','2027-01-07'],['2027-03-08','2027-03-12'],['2027-04-05','2027-04-09'],['2027-05-17','2027-05-18'],['2027-06-16','2027-06-16'],['2027-07-03','2027-08-31']];
  r.forEach(function(x){var a=x[0].split('-'),b=x[1].split('-'),d=new Date(+a[0],+a[1]-1,+a[2]),e=new Date(+b[0],+b[1]-1,+b[2]);while(d<=e){o[d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)]=1;d.setDate(d.getDate()+1);}});return o;})();
-var CARD_VERSION='2026-11-30e';                   /* bump on every update so open cards refresh themselves */
+var CARD_VERSION='2026-11-30f';                   /* bump on every update so open cards refresh themselves */
 var API_URL='https://script.google.com/macros/s/AKfycbzjtXrIUswR2UqPHj-eildRUCVEWteaXjDB4B0GhFOjoVGmQgtQQVjzrX9TohLG7dOf/exec';                                   /* school sheet web-app link (optional — can also come from the card link) */
 var PRESET=/*@@PRESET@@*/null;                    /* filled in automatically on teacher cards */
 
@@ -426,7 +427,7 @@ if(TEST_SUNDAY)DAYS.push(['Sun','Sunday (test)',7]);
 function isTest(d){return d==='Sun';}
 function dOff(i){return DAYS[i][0]==='Sun'?-1:i;}
 var S;
-function blank(){return {info:{},dur:1,times:{},grace:0,set:{friEnd:'',dayEnd:'',b1:[1,3],b2:[4,6]},tt:{},pin:'',pinV:0,enabled:{1:true},dayOff:{},active:1,ends:{},subj:{},temail:{},ttMode:'same',firstWk:'A',cells:{},review:{},sent:{},alerts:{},missing:{},tab:'Mon',wk:0}}
+function blank(){return {info:{},dur:1,times:{},grace:0,set:{friEnd:'',dayEnd:'',b1:[1,3],b2:[4,6]},tt:{},pin:'',pinV:0,enabled:{1:true},dayOff:{},active:1,ends:{},subj:{},room:{},temail:{},ttMode:'same',firstWk:'A',cells:{},review:{},sent:{},alerts:{},missing:{},tab:'Mon',wk:0}}
 function load(obj){
  var b=blank();obj=obj||{};S=Object.assign(b,obj);
  S.set=Object.assign(blank().set,obj.set||{});
@@ -546,12 +547,14 @@ function wkType(w){if(S.ttMode!=='AB')return '';var f=S.firstWk==='B'?'B':'A';re
 function ttKey(w,day,p){var t=wkType(w);return (t?t+'-':'')+day+'-'+p;}
 function teacherFor(w,day,p){return S.tt[ttKey(w,day,p)]||(isTest(day)?S.tt[ttKey(w,'Mon',p)]||'':'');}
 function subjFor(w,day,p){return S.subj[ttKey(w,day,p)]||(isTest(day)?S.subj[ttKey(w,'Mon',p)]||'':'');}
+function roomFor(w,day,p){var R=S.room||{};return R[ttKey(w,day,p)]||(isTest(day)?R[ttKey(w,'Mon',p)]||'':'');}
+function roomText(r){r=String(r||'').trim();if(!r)return '';var m=/^(\d{2,4})\s*(?:-\s*)?(.*)$/.exec(r);return m?'Room '+m[1]+(m[2]?' ('+m[2]+')':''):'Room '+r;}
 function renderTT(){
  var sets=S.ttMode==='AB'?[['A-','Week A'],['B-','Week B']]:[['','']],h='';
  sets.forEach(function(st){
   if(st[1])h+='<h3 class="tth">'+st[1]+'</h3>';
   h+='<div class="ovwrap"><table class="tt"><tr><th>Period</th>'+DAYS.map(function(d){return '<th>'+d[1]+'</th>'}).join('')+'</tr>';
-  for(var p=0;p<=7;p++){h+='<tr><td class="p">'+(p?'P'+p:'HR')+'</td>';DAYS.forEach(function(d){var k=st[0]+d[0]+'-'+p;h+=p>d[2]?'<td class="na"></td>':'<td><input type="text" data-tt="'+k+'" value="'+esc(S.tt[k]||'')+'" placeholder="'+(p?'Teacher':'Homeroom teacher')+'">'+(S.subj[k]?'<div class="sub">'+esc(S.subj[k])+'</div>':'')+'</td>';});h+='</tr>';}
+  for(var p=0;p<=7;p++){h+='<tr><td class="p">'+(p?'P'+p:'HR')+'</td>';DAYS.forEach(function(d){var k=st[0]+d[0]+'-'+p;h+=p>d[2]?'<td class="na"></td>':'<td><input type="text" data-tt="'+k+'" value="'+esc(S.tt[k]||'')+'" placeholder="'+(p?'Teacher':'Homeroom teacher')+'"><input type="text" class="rm" data-room="'+k+'" value="'+esc((S.room||{})[k]||'')+'" placeholder="Room">'+(S.subj[k]?'<div class="sub">'+esc(S.subj[k])+'</div>':'')+'</td>';});h+='</tr>';}
   h+='</table></div>';
  });
  document.getElementById('ttWrap').innerHTML=h;
@@ -714,7 +717,7 @@ function refreshCard(k){
  c.classList.toggle('absent',!!v.absent);
  c.classList.toggle('all',met===NT&&!v.absent);
  var nc=needsCmt(v);c.classList.toggle('needc',nc);var ta=c.querySelector('.pcmt');ta.placeholder=v.t[EFF]===-1?'Comment required — why was effort not met?':'Comment (optional, short)';if(nc){chip.textContent='Comment needed';chip.className='chip no';}c.classList.toggle('miss',no>0);
- var kp=k.split('-'),tn=teacherFor(w,kp[0],kp[1]),sj=subjFor(w,kp[0],kp[1]),pn=kp[1];document.getElementById('tn-'+k).textContent=tn?' · '+tn:'';var tt2=(S.times[pn]&&S.ends[pn])?S.times[pn]+'–'+S.ends[pn]:'';document.getElementById('pt-'+k).textContent=[sj,tt2].filter(Boolean).join(' · ');
+ var kp=k.split('-'),tn=teacherFor(w,kp[0],kp[1]),sj=subjFor(w,kp[0],kp[1]),pn=kp[1];document.getElementById('tn-'+k).textContent=tn?' · '+tn:'';var tt2=(S.times[pn]&&S.ends[pn])?S.times[pn]+'–'+S.ends[pn]:'';document.getElementById('pt-'+k).textContent=[sj,roomText(roomFor(w,kp[0],kp[1])),tt2].filter(Boolean).join(' · ');
  var li=lateInfo(w,k),le=document.getElementById('late-'+k);
  le.innerHTML=li&&li.txt?'<span class="tag '+(li.late?'late':'ok')+'">'+li.txt+'</span>':'';
  document.getElementById('tdet-'+k).classList.toggle('on',!!v.toilet);
@@ -945,7 +948,7 @@ function aoPick(val){document.getElementById('aobg').classList.remove('on');if(!
 function createTeacherCard(){
  if(!S.info.name||!S.info.week){alert('Please fill in at least the student name and week commencing first.');return;}
  writeNow();
- var data={active:1,enabled:S.enabled,dayOff:S.dayOff,pinV:S.pinV,info:S.info,dur:S.dur,times:S.times,ends:S.ends,grace:S.grace,set:S.set,tt:S.tt,subj:S.subj,temail:S.temail,ttMode:S.ttMode,firstWk:S.firstWk,pin:S.pin};
+ var data={active:1,enabled:S.enabled,dayOff:S.dayOff,pinV:S.pinV,info:S.info,dur:S.dur,times:S.times,ends:S.ends,grace:S.grace,set:S.set,tt:S.tt,subj:S.subj,room:S.room||{},temail:S.temail,ttMode:S.ttMode,firstWk:S.firstWk,pin:S.pin};
  var preset={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),data:data};
  var json=JSON.stringify(preset).replace(/</g,'\\u003c');
  var marker='/*@@PRE'+'SET@@*/';
@@ -1051,6 +1054,7 @@ function handle(e){
  else if(el.id==='dur'){if(teacherMode())return;S.dur=+el.value||1;if(S.active>S.dur)S.active=S.dur;if(S.wk>S.dur)S.wk=S.dur;Object.keys(S.enabled).forEach(function(k){if(+k>S.dur)delete S.enabled[k];});showWeek();}
  else if(el.id==='pin'){if(e.type!=='change')return;var v=el.value.trim();if(v.length<4){alert('The password must be at least 4 characters.');return;}S.pin=hash(v);S.pinV=PW_VER;el.value='';document.getElementById('pinHint').textContent='Password changed ✓ — teacher cards you create from now on will use it.';}
  else if(el.dataset.r!==undefined){rev(w)[el.dataset.r]=el.value;}
+ else if(el.dataset.room){S.room=S.room||{};S.room[el.dataset.room]=el.value;document.querySelectorAll('.pcard').forEach(function(c){refreshCard(c.dataset.k)});}
  else if(el.dataset.tt){S.tt[el.dataset.tt]=el.value;if(e.type==='change')renderEmails();document.querySelectorAll('.pcard').forEach(function(c){refreshCard(c.dataset.k)});}
  else if(el.dataset.em){S.temail[el.dataset.em]=el.value.trim();mailStatus();}
  else if(el.dataset.end){S.ends[el.dataset.end]=el.value;}
@@ -1109,7 +1113,7 @@ document.getElementById('fileIn').onchange=function(e){
 };
 document.getElementById('clearBtn').onclick=function(){
  if(!confirm('Start a new blank card? Download a backup or save as PDF first if you need this one. Lesson times, timetable, PIN and settings will be kept.'))return;
- var keep={times:S.times,ends:S.ends,grace:S.grace,set:S.set,tt:S.tt,subj:S.subj,temail:S.temail,ttMode:S.ttMode,firstWk:S.firstWk,pin:S.pin};if(IS_TEACHER_CARD){keep.info=S.info;keep.dur=S.dur;}load(keep);hydrate();save();
+ var keep={times:S.times,ends:S.ends,grace:S.grace,set:S.set,tt:S.tt,subj:S.subj,room:S.room||{},temail:S.temail,ttMode:S.ttMode,firstWk:S.firstWk,pin:S.pin};if(IS_TEACHER_CARD){keep.info=S.info;keep.dur=S.dur;}load(keep);hydrate();save();
 };
 
 if(teacherMode()){var td0=homeDay();if(td0){S.wk=td0.w;S.tab=DAYS[td0.i][0];}}
