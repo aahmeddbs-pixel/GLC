@@ -240,7 +240,7 @@ footer a{color:var(--grey);cursor:pointer;text-decoration:underline}
 <div class="modebar adm noprint"><span><b>GLC VIEW</b> — <span id="modeTxt">master card</span></span><span><button id="previewBtn">Preview teacher view</button> <button id="lockBtn" class="tonly-glc">Lock (back to teacher view)</button></span></div>
 <div class="modebar noprint" id="previewBar" style="display:none;background:var(--maroon)"><span><b>PREVIEW</b> — this is what teachers see</span><button id="backBtn">Back to GLC view</button></div>
 
-<div class="teachbar noprint" id="teachbar">✏️ Teacher link — each lesson opens for filling in 5 minutes before it starts and stays open for the rest of the day. Later lessons open when it is their turn. Everything saves automatically.<br><span style="font-weight:normal">This card is a live document shared with parents, so all entries must be accurate.</span></div>
+<div class="teachbar noprint" id="teachbar">✏️ Teacher link — each lesson opens for filling in 5 minutes before it starts and stays open for the rest of the day. Later lessons open when it is their turn. Everything saves automatically.<br><span style="font-weight:normal;background:#FFFF00;color:#000">This card is a live document, so all entries must be accurate.</span></div>
 
 <div class="viewbar noprint" id="viewbar">👁 View only — this card updates live as teachers fill it in.<br><span style="font-weight:normal">Any reported absence is investigated by the Grade Level Coordinator, and the outcome (at clinic, in the office or truanting) is shown on that lesson.</span></div>
 <div class="nosave noprint" id="nosave"><b>⚠ This card cannot save here.</b> It is open inside the OneDrive preview, which blocks saving. Anything entered now will be lost when the page closes.<br>Please open the file directly in the browser instead: in OneDrive, tap <b>⋯ → Download</b> (or <b>Open → Open in browser</b>), then open the downloaded file in Chrome, Edge or Safari.</div>
@@ -400,7 +400,7 @@ var PW_VER=2;
 /* SISD 2026-27 non-school days (Eid dates tentative). The GLC can open or close any day. */
 var SCHOOL_OFF=(function(){var o={},r=[['2026-10-12','2026-10-16'],['2026-12-02','2026-12-04'],['2026-12-14','2027-01-01'],['2027-01-07','2027-01-07'],['2027-03-08','2027-03-12'],['2027-04-05','2027-04-09'],['2027-05-17','2027-05-18'],['2027-06-16','2027-06-16'],['2027-07-03','2027-08-31']];
  r.forEach(function(x){var a=x[0].split('-'),b=x[1].split('-'),d=new Date(+a[0],+a[1]-1,+a[2]),e=new Date(+b[0],+b[1]-1,+b[2]);while(d<=e){o[d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)]=1;d.setDate(d.getDate()+1);}});return o;})();
-var CARD_VERSION='2026-11-30b';                   /* bump on every update so open cards refresh themselves */
+var CARD_VERSION='2026-11-30c';                   /* bump on every update so open cards refresh themselves */
 var API_URL='https://script.google.com/macros/s/AKfycbzjtXrIUswR2UqPHj-eildRUCVEWteaXjDB4B0GhFOjoVGmQgtQQVjzrX9TohLG7dOf/exec';                                   /* school sheet web-app link (optional — can also come from the card link) */
 var PRESET=/*@@PRESET@@*/null;                    /* filled in automatically on teacher cards */
 
@@ -886,7 +886,7 @@ function overdue(w){
 }
 function rmWhy(w){if(!w)return '';if(w.indexOf('nothing')===0)return 'nothing has been filled in yet';var m=/only (\d) of/.exec(w);if(m)return 'only '+m[1]+' of the 4 targets '+(m[1]==='1'?'has':'have')+' been marked';if(w.indexOf('effort')===0)return 'Effort has been marked as not met, so a short comment is needed';return w;}
 function rmLine(u){var d=DAYS[u.i][1].replace(' (test)','');return d+' '+short(dayDate(u.w,u.i))+', '+(u.p?'Period '+u.p+(u.subj?' '+u.subj:''):'Homeroom')+': '+rmWhy(u.why);}
-var RM_NOTE1='Please keep in mind that the card is a live document that parents can see, so it is really important that everything entered is accurate.';
+var RM_NOTE1='Please keep in mind that the card is a live document, so it is really important that everything entered is accurate.';
 function rmNote2(fn){return 'Thank you so much for your support with this. The card gives all staff a live view of where '+fn+' is, which really helps everyone make decisions about water and toilet breaks.';}
 function rmIntro(fn,n){return 'Thank you for all your support with '+fn+' on the monitoring card. I would be grateful if you could quickly complete the card for the lesson'+(n>1?'s':'')+' below, so that I can support '+fn+' with the four targets.';}
 function reminderHtml(t,list){
@@ -969,7 +969,7 @@ function pending(k){return JSON.stringify(S.cells[k])!==SENT[k];}
 function applyServer(r,first){
  ROLE=r.role;glc=(ROLE==='glc');TLINK=r.links&&r.links.teacher||'';TLINKS={};ME=r.me||'';
  document.body.classList.toggle('shared',!!r.shared);
- var tb=document.getElementById('teachbar');if(tb&&ME)tb.innerHTML='✏️ '+esc(ME)+' — you can fill in your own lessons today (marked “Your lesson”). Other lessons are view only. Everything saves automatically.<br><span style="font-weight:normal">This card is a live document shared with parents, so all entries must be accurate.</span>';
+ var tb=document.getElementById('teachbar');if(tb&&ME)tb.innerHTML='✏️ '+esc(ME)+' — you can fill in your own lessons today (marked “Your lesson”). Other lessons are view only. Everything saves automatically.<br><span style="font-weight:normal;background:#FFFF00;color:#000">This card is a live document, so all entries must be accurate.</span>';
  var hb=JSON.stringify(started?homeDay():null);
  var keepLocal=(ROLE==='glc'&&SENT_SETUP!==null&&setupJSON()!==SENT_SETUP);
  if(!keepLocal){var cells=S.cells,tab=S.tab,wk=S.wk;load(Object.assign({},r.setup,{cells:cells,tab:tab,wk:wk}));SENT_SETUP=setupJSON();}
