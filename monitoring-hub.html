@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>SISD Monitoring Hub</title>
+<style>
+:root{--maroon:#7A1F2B;--ink:#1d2430;--mut:#5f6b7a;--line:#d9dee6;--bg:#f4f6f9;--ok:#1f7a45;--no:#b3261e;--amber:#b26a00}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:var(--maroon);color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+header h1{font-size:19px;margin:0}
+header .who{font-size:14px;opacity:.95}
+.wrap{max-width:1050px;margin:0 auto;padding:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+.card h2{margin:0 0 10px;font-size:17px}
+label{display:block;font-size:13px;color:var(--mut);margin:0 0 4px}
+input,select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end}
+.btn{display:inline-block;border:0;border-radius:8px;padding:9px 14px;font:inherit;font-weight:600;cursor:pointer;background:var(--maroon);color:#fff;text-decoration:none}
+.btn.ghost{background:#fff;color:var(--maroon);border:1px solid var(--maroon)}
+.btn.sm{padding:5px 9px;font-size:13px}
+.btn.red{background:#fff;color:var(--no);border:1px solid var(--no)}
+.hint{color:var(--mut);font-size:13px;margin:6px 0 0}
+.err{color:var(--no);font-size:14px;min-height:1.2em;margin-top:6px}
+.okmsg{color:var(--ok);font-size:14px}
+.login{max-width:420px;margin:40px auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em}
+tr.stu{cursor:pointer}
+tr.stu:hover{background:#faf3f4}
+.pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600}
+.p-live{background:#e6f4ec;color:var(--ok)}.p-soon{background:#fff4e0;color:var(--amber)}.p-done{background:#eef0f3;color:var(--mut)}
+.links{display:none;background:#fbfbfd;border:1px dashed var(--line);border-radius:10px;padding:12px;margin-top:10px}
+.linkrow{display:flex;gap:6px;align-items:center;margin:6px 0;flex-wrap:wrap}
+.linkrow b{min-width:150px;font-size:13px}
+.linkrow input{flex:1;min-width:200px;font-size:12px}
+.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.tabs button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:7px 14px;font:inherit;cursor:pointer}
+.tabs button.on{background:var(--maroon);color:#fff;border-color:var(--maroon)}
+.hide{display:none!important}
+.empty{color:var(--mut);padding:14px 4px}
+.edit td{background:#fbfbfd}
+@media(max-width:640px){.hidem{display:none}}
+</style>
+</head>
+<body>
+<header><h1>SISD Monitoring Hub</h1><div class="who" id="who"></div></header>
+<div class="wrap">
+
+<!-- login -->
+<div class="card login" id="loginBox">
+ <h2>Sign in</h2>
+ <p class="hint" style="margin:0 0 12px">GLCs use the password the super admin gave them. Teachers and parents don't need this page: they use the link the GLC shares.</p>
+ <label for="pw">Password</label>
+ <input type="password" id="pw" autocomplete="current-password">
+ <div class="err" id="loginErr"></div>
+ <button class="btn" id="loginBtn" style="margin-top:8px">Sign in</button>
+</div>
+
+<div id="app" class="hide">
+ <div class="tabs" id="tabs">
+  <button data-tab="students" class="on">My students</button>
+  <button data-tab="glcs" class="superonly">GLCs</button>
+ </div>
+
+ <!-- students -->
+ <div id="tab-students">
+  <div class="card">
+   <h2>Add a student to monitor</h2>
+   <div class="grid">
+    <div style="grid-column:span 2"><label>Student name</label><input id="aName" maxlength="80" placeholder="First and last name"></div>
+    <div><label>Grade</label><select id="aGrade"><option value="">Choose</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></div>
+    <div><label>Class</label><input id="aCls" maxlength="20" placeholder="e.g. 10B1"></div>
+    <div><label>Start date</label><input type="date" id="aStart"></div>
+    <div><label>Monitoring for</label><select id="aDur"></select></div>
+    <div class="superonly"><label>GLC</label><select id="aOwner"></select></div>
+   </div>
+   <div class="err" id="addErr"></div>
+   <button class="btn" id="addBtn">Save and create links</button>
+   <div class="links" id="addOut"></div>
+  </div>
+
+  <div class="card">
+   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px">
+    <h2 style="margin:0" id="listTitle">Students I'm monitoring</h2>
+    <div style="display:flex;gap:6px;align-items:center">
+     <select id="fGlc" class="superonly" style="width:auto"></select>
+     <button class="btn ghost sm" id="refresh">Refresh</button>
+    </div>
+   </div>
+   <p class="hint" style="margin:0 0 8px">Click a student to open their card and see everything teachers have filled in so far. Use <b>Links</b> to copy the teacher and parent links again.</p>
+   <div id="list"><div class="empty">Loading…</div></div>
+  </div>
+ </div>
+
+ <!-- GLCs (super admin) -->
+ <div id="tab-glcs" class="hide">
+  <div class="card">
+   <h2>Add a GLC</h2>
+   <div class="grid">
+    <div style="grid-column:span 2"><label>GLC name</label><input id="gName" maxlength="60" placeholder="e.g. Ms Smith"></div>
+    <div><label>Grade</label><select id="gGrade"><option value="">Any</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></div>
+    <div><label>Their password</label><input id="gPw" maxlength="40" placeholder="At least 6 characters"></div>
+   </div>
+   <div class="err" id="gErr"></div>
+   <button class="btn" id="gAdd">Add GLC</button>
+   <p class="hint">Give each GLC this page link and their own password. They will only see their own students.</p>
+  </div>
+  <div class="card">
+   <h2>GLCs</h2>
+   <div id="glcList"><div class="empty">Loading…</div></div>
+  </div>
+ </div>
+</div>
+
+</div>
+<script>
+var API='https://script.google.com/macros/s/AKfycbzjtXrIUswR2UqPHj-eildRUCVEWteaXjDB4B0GhFOjoVGmQgtQQVjzrX9TohLG7dOf/exec';
+(function(){var q=new URLSearchParams(location.search);if(q.get('api'))API=q.get('api');})();
+var CARD_PAGE=new URL('monitoring-card.html',location.href).href.split('?')[0];
+var K='',ME=null,GLCS=[],STU=[];
+function ss(k,v){try{if(v===undefined)return sessionStorage.getItem(k);if(v===null)sessionStorage.removeItem(k);else sessionStorage.setItem(k,v);}catch(e){return null;}}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function $(id){return document.getElementById(id);}
+function api(obj,cb){
+ var t=setTimeout(function(){cb({ok:false,error:'The school sheet is taking too long. Please try again.'});cb=function(){};},25000);
+ fetch(API+'?n='+Date.now(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(obj)})
+  .then(function(r){return r.json();}).then(function(r){clearTimeout(t);cb(r);})
+  .catch(function(){clearTimeout(t);cb({ok:false,error:'Could not reach the school sheet. Please check the connection.'});});
+}
+/* dates */
+function iso(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+function todayIso(){return iso(new Date());}
+function addDays(s,n){var d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return iso(d);}
+function nice(s){if(!s)return '';var d=new Date(s+'T12:00:00');return d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});}
+function endOf(st){return addDays(st.week,7*st.dur-3);} /* Friday of last week */
+function status(st){var t=todayIso();if(t<st.week)return ['p-soon','Starts '+nice(st.week)];if(t>endOf(st))return ['p-done','Finished'];return ['p-live','Live now'];}
+/* login */
+function showApp(){
+ $('loginBox').classList.add('hide');$('app').classList.remove('hide');
+ $('who').innerHTML=esc(ME.name)+(ME.role==='super'?' (super admin)':' (GLC)')+' · <a href="#" id="out" style="color:#fff">Sign out</a>';
+ $('out').onclick=function(e){e.preventDefault();ss('hub_k',null);location.reload();};
+ document.querySelectorAll('.superonly').forEach(function(el){el.classList.toggle('hide',ME.role!=='super');});
+ $('listTitle').textContent=ME.role==='super'?'All monitored students':'Students I’m monitoring';
+ loadGlcs();loadStudents();
+}
+function login(pw,silent){
+ if(!silent){$('loginErr').textContent='';$('loginBtn').disabled=true;$('loginBtn').textContent='Checking…';}
+ api({action:'hubLogin',k:pw},function(r){
+  $('loginBtn').disabled=false;$('loginBtn').textContent='Sign in';
+  if(!r.ok){ss('hub_k',null);if(!silent)$('loginErr').textContent=r.error||'Incorrect password.';return;}
+  K=pw;ME=r;ss('hub_k',pw);showApp();
+ });
+}
+$('loginBtn').onclick=function(){var v=$('pw').value;if(!v){$('loginErr').textContent='Please type your password.';return;}login(v);};
+$('pw').addEventListener('keydown',function(e){if(e.key==='Enter')$('loginBtn').click();});
+/* tabs */
+$('tabs').onclick=function(e){var b=e.target.closest('button');if(!b)return;
+ document.querySelectorAll('#tabs button').forEach(function(x){x.classList.toggle('on',x===b);});
+ $('tab-students').classList.toggle('hide',b.dataset.tab!=='students');$('tab-glcs').classList.toggle('hide',b.dataset.tab!=='glcs');};
+/* add form */
+(function(){var h='';for(var i=1;i<=12;i++)h+='<option value="'+i+'">'+i+' week'+(i>1?'s':'')+'</option>';$('aDur').innerHTML=h;$('aDur').value='2';$('aStart').value=todayIso();})();
+function linkBox(name,L){
+ return '<p style="margin:0 0 6px"><b>Links for '+esc(name)+'</b></p>'+
+  row('Teachers (fill in)',L.teacher)+row('Student and parents (view)',L.parent)+
+  '<p class="hint">Share the teacher link with every teacher of this student. Each lesson opens 5 minutes before it starts and stays open until 15 minutes after it ends; teachers type their name in the lesson they fill in, and they can see what other teachers have entered. The parent link is view only.</p>';
+}
+function row(lbl,u){return '<div class="linkrow"><b>'+lbl+'</b><input readonly value="'+esc(u)+'"><button class="btn ghost sm" data-cp="'+esc(u)+'">Copy</button></div>';}
+document.addEventListener('click',function(e){var b=e.target.closest('[data-cp]');if(!b)return;e.stopPropagation();
+ var v=b.dataset.cp;function done(){var o=b.textContent;b.textContent='Copied ✓';setTimeout(function(){b.textContent=o;},1500);}
+ if(navigator.clipboard)navigator.clipboard.writeText(v).then(done,function(){fallback();});else fallback();
+ function fallback(){var i=document.createElement('textarea');i.value=v;document.body.appendChild(i);i.select();try{document.execCommand('copy');}catch(x){}i.remove();done();}
+});
+$('addBtn').onclick=function(){
+ var o={action:'hubAdd',k:K,name:$('aName').value.trim(),grade:$('aGrade').value,cls:$('aCls').value.trim(),start:$('aStart').value,dur:$('aDur').value};
+ if(ME.role==='super')o.owner=$('aOwner').value;
+ $('addErr').textContent='';
+ if(!o.name){$('addErr').textContent='Please type the student name.';return;}
+ if(!o.grade){$('addErr').textContent='Please choose the grade.';return;}
+ if(!o.start){$('addErr').textContent='Please choose the start date.';return;}
+ $('addBtn').disabled=true;$('addBtn').textContent='Saving…';
+ api(o,function(r){$('addBtn').disabled=false;$('addBtn').textContent='Save and create links';
+  if(!r.ok){$('addErr').textContent=r.error||'Could not save.';return;}
+  var out=$('addOut');out.style.display='block';out.innerHTML='<p class="okmsg" style="margin:0 0 8px">✓ Saved. The card is ready.</p>'+linkBox(o.name,r.links);
+  $('aName').value='';$('aCls').value='';loadStudents();
+ });
+};
+/* student list */
+function loadStudents(){
+ var o={action:'hubStudents',k:K};if(ME.role==='super'&&$('fGlc').value)o.glc=$('fGlc').value;
+ api(o,function(r){if(!r.ok){$('list').innerHTML='<div class="err">'+esc(r.error)+'</div>';return;}STU=r.students;drawStudents();});
+}
+$('refresh').onclick=loadStudents;$('fGlc').onchange=loadStudents;
+function drawStudents(){
+ if(!STU.length){$('list').innerHTML='<div class="empty">No students yet. Add one above.</div>';return;}
+ var h='<table><thead><tr><th>Student</th><th>Grade / class</th><th class="hidem">Monitoring</th>'+(ME.role==='super'?'<th class="hidem">GLC</th>':'')+'<th>Lessons logged</th><th></th></tr></thead><tbody>';
+ STU.forEach(function(s,i){var st=status(s);
+  h+='<tr class="stu" data-i="'+i+'"><td><b>'+esc(s.name)+'</b><br><span class="pill '+st[0]+'">'+st[1]+'</span></td>'+
+   '<td>'+esc(s.grade?'G'+s.grade:'')+(s.cls?' · '+esc(s.cls):'')+'</td>'+
+   '<td class="hidem">'+nice(s.week)+' to '+nice(endOf(s))+'<br><span class="hint">'+s.dur+' week'+(s.dur>1?'s':'')+'</span></td>'+
+   (ME.role==='super'?'<td class="hidem">'+esc(s.ownerName)+'</td>':'')+
+   '<td>'+s.lessons+(s.pct!==null?'<br><span class="hint">'+s.pct+'% targets met</span>':'')+(s.absent?'<br><span class="hint" style="color:var(--no)">'+s.absent+' absent</span>':'')+'</td>'+
+   '<td style="white-space:nowrap;text-align:right"><button class="btn sm" data-open="'+i+'">Open</button> <button class="btn ghost sm" data-links="'+i+'">Links</button> <button class="btn ghost sm" data-edit="'+i+'">Edit</button></td></tr>'+
+   '<tr class="hide" id="x'+i+'"><td colspan="'+(ME.role==='super'?6:5)+'"></td></tr>';
+ });
+ $('list').innerHTML=h+'</tbody></table>';
+}
+function openCard(s){ss('pmc_k_'+s.card,K);location.href=CARD_PAGE+'?c='+encodeURIComponent(s.card)+(API.indexOf('script.google.com')<0?'&api='+encodeURIComponent(API):'');}
+$('list').addEventListener('click',function(e){
+ var b=e.target.closest('button'),tr=e.target.closest('tr.stu');if(!tr)return;var i=+tr.dataset.i,s=STU[i],x=$('x'+i);
+ if(b&&b.dataset.links!==undefined){var c=x.firstChild;if(!x.classList.contains('hide')&&c.dataset.m==='l'){x.classList.add('hide');return;}c.dataset.m='l';c.innerHTML='<div class="links" style="display:block;margin:0">'+linkBox(s.name,s.links)+'</div>';x.classList.remove('hide');return;}
+ if(b&&b.dataset.edit!==undefined){var c2=x.firstChild;if(!x.classList.contains('hide')&&c2.dataset.m==='e'){x.classList.add('hide');return;}c2.dataset.m='e';c2.innerHTML=editForm(s);x.classList.remove('hide');return;}
+ if(e.target.closest('.links,.editf'))return;
+ openCard(s);
+});
+function editForm(s){
+ var d='';for(var i=1;i<=12;i++)d+='<option value="'+i+'"'+(i===s.dur?' selected':'')+'>'+i+' week'+(i>1?'s':'')+'</option>';
+ var g='';['6','7','8','9','10','11','12'].forEach(function(v){g+='<option'+(v===String(s.grade)?' selected':'')+'>'+v+'</option>';});
+ var ow='';if(ME.role==='super'){ow='<div><label>GLC</label><select data-e="owner"><option value="">None</option>'+GLCS.map(function(x){return '<option value="'+x.id+'"'+(x.id===s.owner?' selected':'')+'>'+esc(x.name)+'</option>';}).join('')+'</select></div>';}
+ return '<div class="links editf" style="display:block;margin:0" data-card="'+esc(s.card)+'"><div class="grid">'+
+  '<div style="grid-column:span 2"><label>Name</label><input data-e="name" value="'+esc(s.name)+'"></div>'+
+  '<div><label>Grade</label><select data-e="grade"><option value="">Choose</option>'+g+'</select></div>'+
+  '<div><label>Class</label><input data-e="cls" value="'+esc(s.cls)+'"></div>'+
+  '<div><label>Start date</label><input type="date" data-e="start" value="'+esc(s.week)+'"></div>'+
+  '<div><label>Monitoring for</label><select data-e="dur">'+d+'</select></div>'+ow+
+  '</div><div class="err"></div><button class="btn sm" data-save>Save changes</button> <button class="btn red sm" data-del>Remove student</button>'+
+  '<p class="hint">Removing takes the student off the list and stops the links working. The lessons already logged stay in the school sheet.</p></div>';
+}
+$('list').addEventListener('click',function(e){
+ var f=e.target.closest('.editf');if(!f)return;var b=e.target.closest('button');if(!b)return;
+ var err=f.querySelector('.err');
+ if(b.dataset.save!==undefined){var o={action:'hubEdit',k:K,card:f.dataset.card};f.querySelectorAll('[data-e]').forEach(function(el){o[el.dataset.e]=el.value;});
+  b.disabled=true;b.textContent='Saving…';api(o,function(r){b.disabled=false;b.textContent='Save changes';if(!r.ok){err.textContent=r.error;return;}loadStudents();});}
+ if(b.dataset.del!==undefined){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap again to remove';setTimeout(function(){b.dataset.sure='';b.textContent='Remove student';},4000);return;}
+  api({action:'hubRemove',k:K,card:f.dataset.card},function(r){if(!r.ok){err.textContent=r.error;return;}loadStudents();});}
+});
+/* GLCs */
+function loadGlcs(){api({action:'hubGlcs',k:K},function(r){if(!r.ok)return;GLCS=r.glcs;drawGlcs();});}
+function drawGlcs(){
+ var opts=GLCS.map(function(g){return '<option value="'+g.id+'">'+esc(g.name)+(g.grade?' (G'+esc(g.grade)+')':'')+'</option>';}).join('');
+ $('aOwner').innerHTML='<option value="">Choose GLC</option>'+opts;
+ var cur=$('fGlc').value;$('fGlc').innerHTML='<option value="">All GLCs</option>'+opts;$('fGlc').value=cur;
+ if(!GLCS.length){$('glcList').innerHTML='<div class="empty">No GLCs yet. Add one above.</div>';return;}
+ $('glcList').innerHTML='<table><thead><tr><th>Name</th><th>Grade</th><th>Students</th><th></th></tr></thead><tbody>'+GLCS.map(function(g){
+  return '<tr data-g="'+g.id+'"><td><b>'+esc(g.name)+'</b></td><td>'+esc(g.grade||'Any')+'</td><td>'+g.students+'</td><td style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-view>View students</button> <button class="btn ghost sm" data-pw>New password</button> <button class="btn red sm" data-gdel>Remove</button></td></tr>';}).join('')+'</tbody></table><div class="err" id="glcErr"></div>';
+}
+$('gAdd').onclick=function(){
+ var o={action:'hubGlcSave',k:K,name:$('gName').value.trim(),grade:$('gGrade').value,pw:$('gPw').value};$('gErr').textContent='';
+ if(!o.name){$('gErr').textContent='Please type the GLC name.';return;}
+ if(o.pw.length<6){$('gErr').textContent='The password needs at least 6 characters.';return;}
+ api(o,function(r){if(!r.ok){$('gErr').textContent=r.error;return;}$('gErr').innerHTML='<span class="okmsg">✓ '+esc(o.name)+' added. Their password is '+esc(o.pw)+'</span>';$('gName').value='';$('gPw').value='';GLCS=r.glcs;drawGlcs();});
+};
+$('glcList').addEventListener('click',function(e){
+ var b=e.target.closest('button'),tr=e.target.closest('tr[data-g]');if(!b||!tr)return;var id=tr.dataset.g;
+ if(b.dataset.view!==undefined){$('fGlc').value=id;document.querySelector('#tabs [data-tab=students]').click();loadStudents();return;}
+ if(b.dataset.pw!==undefined){var p=prompt('New password for this GLC (at least 6 characters):');if(!p)return;
+  api({action:'hubGlcSave',k:K,id:id,pw:p},function(r){if(!r.ok){$('glcErr').textContent=r.error;return;}$('glcErr').innerHTML='<span class="okmsg">✓ Password changed to '+esc(p)+'</span>';});return;}
+ if(b.dataset.gdel!==undefined){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap again';setTimeout(function(){b.dataset.sure='';b.textContent='Remove';},4000);return;}
+  api({action:'hubGlcDel',k:K,id:id},function(r){if(!r.ok){$('glcErr').textContent=r.error;return;}GLCS=r.glcs;drawGlcs();});}
+});
+/* resume session */
+(function(){var k=ss('hub_k');if(k){$('loginBtn').textContent='Signing in…';login(k,true);}})();
+</script>
+</body>
+</html>
