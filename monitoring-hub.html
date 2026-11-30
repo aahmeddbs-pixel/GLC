@@ -26,6 +26,10 @@ input,select{width:100%;padding:9px 10px;border:1px solid var(--line);border-rad
 .err{color:var(--no);font-size:14px;min-height:1.2em;margin-top:6px}
 .okmsg{color:var(--ok);font-size:14px}
 .login{max-width:420px;margin:40px auto}
+.pwwrap{position:relative}
+.pwwrap input{padding-right:44px}
+.eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:none;cursor:pointer;padding:6px 8px;font-size:18px;line-height:1;color:var(--mut)}
+.eye:focus-visible{outline:2px solid var(--maroon);border-radius:6px}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
 th{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em}
@@ -55,7 +59,7 @@ tr.stu:hover{background:#faf3f4}
  <h2>Sign in</h2>
  <p class="hint" style="margin:0 0 12px">GLCs use the password the super admin gave them. Teachers and parents don't need this page: they use the link the GLC shares.</p>
  <label for="pw">Password</label>
- <input type="password" id="pw" autocomplete="current-password">
+ <div class="pwwrap"><input type="password" id="pw" autocomplete="current-password"><button type="button" class="eye" data-eye="pw" aria-label="Show password" title="Show password">👁</button></div>
  <div class="err" id="loginErr"></div>
  <button class="btn" id="loginBtn" style="margin-top:8px">Sign in</button>
 </div>
@@ -103,7 +107,7 @@ tr.stu:hover{background:#faf3f4}
    <div class="grid">
     <div style="grid-column:span 2"><label>GLC name</label><input id="gName" maxlength="60" placeholder="e.g. Ms Smith"></div>
     <div><label>Grade</label><select id="gGrade"><option value="">Any</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></div>
-    <div><label>Their password</label><input id="gPw" maxlength="40" placeholder="At least 6 characters"></div>
+    <div><label>Their password</label><div class="pwwrap"><input type="password" id="gPw" maxlength="40" placeholder="At least 6 characters" autocomplete="new-password"><button type="button" class="eye" data-eye="gPw" aria-label="Show password" title="Show password">👁</button></div></div>
    </div>
    <div class="err" id="gErr"></div>
    <button class="btn" id="gAdd">Add GLC</button>
@@ -138,6 +142,10 @@ function addDays(s,n){var d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);ret
 function nice(s){if(!s)return '';var d=new Date(s+'T12:00:00');return d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});}
 function endOf(st){return addDays(st.week,7*st.dur-3);} /* Friday of last week */
 function status(st){var t=todayIso();if(t<st.week)return ['p-soon','Starts '+nice(st.week)];if(t>endOf(st))return ['p-done','Finished'];return ['p-live','Live now'];}
+/* show / hide password */
+document.addEventListener('click',function(e){var b=e.target.closest('[data-eye]');if(!b)return;var i=$(b.dataset.eye),show=i.type==='password';
+ i.type=show?'text':'password';b.textContent=show?'🙈':'👁';b.setAttribute('aria-label',show?'Hide password':'Show password');b.title=b.getAttribute('aria-label');i.focus();});
+function friendly(r){return r&&r.error==='Unknown action'?'The school sheet has not been updated for the hub yet, so sign in is not available. Please try again once the update is done.':(r&&r.error)||'Incorrect password.';}
 /* login */
 function showApp(){
  $('loginBox').classList.add('hide');$('app').classList.remove('hide');
@@ -151,7 +159,7 @@ function login(pw,silent){
  if(!silent){$('loginErr').textContent='';$('loginBtn').disabled=true;$('loginBtn').textContent='Checking…';}
  api({action:'hubLogin',k:pw},function(r){
   $('loginBtn').disabled=false;$('loginBtn').textContent='Sign in';
-  if(!r.ok){ss('hub_k',null);if(!silent)$('loginErr').textContent=r.error||'Incorrect password.';return;}
+  if(!r.ok){ss('hub_k',null);if(!silent)$('loginErr').textContent=friendly(r);return;}
   K=pw;ME=r;ss('hub_k',pw);showApp();
  });
 }

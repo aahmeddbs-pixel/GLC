@@ -237,6 +237,7 @@ footer a{color:var(--grey);cursor:pointer;text-decoration:underline}
  input,select,textarea{border:0;border-bottom:1px solid #999;border-radius:0;padding:2px}
  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+.pwwrap{position:relative;display:block}.pwwrap input{padding-right:44px!important;width:100%}.eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:none;cursor:pointer;padding:6px 8px;font-size:18px;line-height:1;color:#5f6b7a}
 </style>
 </head>
 <body class="teacher">
@@ -299,7 +300,7 @@ footer a{color:var(--grey);cursor:pointer;text-decoration:underline}
 <details class="card adm" id="setupBox">
  <summary>Card setup — GLC only</summary>
  <div class="setgrid">
-  <div class="fld"><label>GLC password (needed to switch to the GLC view)</label><input type="password" id="pin" placeholder="Type a new password to change it" autocomplete="new-password"><p class="hint" id="pinHint"></p></div>
+  <div class="fld"><label>GLC password (needed to switch to the GLC view)</label><span class="pwwrap"><input type="password" id="pin" placeholder="Type a new password to change it" autocomplete="new-password"><button type="button" class="eye" data-eye="pin" aria-label="Show password" title="Show password">👁</button></span><p class="hint" id="pinHint"></p></div>
  </div>
  <div class="setgrid">
   <div class="fld"><label>Timetable</label><select id="ttMode"><option value="same">Same every week</option><option value="AB">Two-week rota (Week A / Week B)</option></select></div>
@@ -387,7 +388,7 @@ footer a{color:var(--grey);cursor:pointer;text-decoration:underline}
 </section>
 
 <div class="pwbg" id="aobg"><div class="pwbox"><h3>Absence outcome</h3><p class="hint" id="aowhat">Where was the student?</p><div class="aobtns"><button data-ao="clinic">🩺 At clinic</button><button data-ao="office">🏢 In office</button><button data-ao="truant" class="trn">⚠ Truanting</button><button data-ao="">Decide later (still investigating)</button></div></div></div>
-<div class="pwbg" id="pwbg"><div class="pwbox"><h3>GLC view</h3><label style="font-size:12px;font-weight:bold;color:var(--navy)">Password</label><input type="password" id="pwIn" autocomplete="off"><div class="pwerr" id="pwErr"></div><div class="actions"><button class="btn" id="pwOk">Open GLC view</button><button class="btn ghost" id="pwCancel">Cancel</button></div></div></div>
+<div class="pwbg" id="pwbg"><div class="pwbox"><h3>GLC view</h3><label style="font-size:12px;font-weight:bold;color:var(--navy)">Password</label><span class="pwwrap"><input type="password" id="pwIn" autocomplete="off"><button type="button" class="eye" data-eye="pwIn" aria-label="Show password" title="Show password">👁</button></span><div class="pwerr" id="pwErr"></div><div class="actions"><button class="btn" id="pwOk">Open GLC view</button><button class="btn ghost" id="pwCancel">Cancel</button></div></div></div>
 <footer>Swiss International Scientific School Dubai · Secondary Progress Monitoring<span class="tonly-link"> · <a id="glcLink">GLC view</a></span></footer>
 </div>
 
@@ -1141,5 +1142,6 @@ setInterval(function(){if(ONLINE&&ROLE==='teacher')showWeek();},30000);
 setInterval(function(){refreshAttention();var d=ymd(new Date());if(d!==lastDay){lastDay=d;if(teacherMode())applyMode();}if(ONLINE&&ROLE)pull();},60000);
 })();
 </script>
+<script>document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-eye]');if(!b)return;e.preventDefault();var i=document.getElementById(b.dataset.eye),show=i.type==='password';i.type=show?'text':'password';b.textContent=show?'\u{1F648}':'\u{1F441}';b.setAttribute('aria-label',show?'Hide password':'Show password');b.title=b.getAttribute('aria-label');i.focus();});</script>
 </body>
 </html>
