@@ -111,7 +111,8 @@ table.ents td.acts{text-align:right;white-space:nowrap}
   <div id="stuPanel"></div>
  </div>
 
- <div class="card">
+ <div class="card" id="weekCard">
+  <div id="weekTitle" class="hide" style="font-weight:bold;color:var(--navy);font-size:16px"></div>
   <div class="weeknav">
    <button class="btn ghost small" id="prevW">◀</button>
    <select id="weekSel"></select>
@@ -208,12 +209,27 @@ $('pw').addEventListener('keydown',function(e){if(e.key==='Enter')$('pwgo').clic
 var STARTED=false;
 function start(){
  if(STARTED){load();return;}STARTED=true;
- var t=localToday(),wk=weekOf(t<START?START:(t>END?END:t));WEEK=wk;
- DAY=isSchool(t)&&weekOf(t)===wk?t:null;
+ var kind=SID?'parent':(FROM_PW?'glc':'teacher');
+ WEEK=autoWeek(kind);DAY=autoDay(kind);
  fillWeeks();load().then(function(){if(!DAY)DAY=firstSchoolDay(WEEK);render();});
- setInterval(function(){if(!document.hidden&&!SAVING)load(true);},10000);
+ setInterval(function(){
+  if(document.hidden||SAVING)return;
+  /* parents and teachers always see the week the system sets: it moves on by itself */
+  if(ROLE&&ROLE!=='glc'&&!FORM){var w=autoWeek(ROLE),d=autoDay(ROLE);if(w!==WEEK||(d&&d!==DAY&&isSchool(localToday()))){WEEK=w;DAY=d||firstSchoolDay(w);fillWeeks();}}
+  load(true);
+ },10000);
  setInterval(function(){render();},30000);
 }
+/* the system picks the week: this week during term; in a holiday, parents see the last school week and staff the next one */
+function autoWeek(kind){
+ var t=localToday();if(t<START)return START;if(t>END)t=END;
+ var ws=weeks(),w=weekOf(t),i=ws.indexOf(w);
+ if(weekDays(w).some(isSchool))return w;
+ var step=kind==='parent'?-1:1;
+ for(var j=i+step;j>=0&&j<ws.length;j+=step)if(weekDays(ws[j]).some(isSchool))return ws[j];
+ return w;
+}
+function autoDay(kind){var t=localToday(),w=autoWeek(kind);if(isSchool(t)&&weekOf(t)===w)return t;return firstSchoolDay(w);}
 function firstSchoolDay(m){var d=weekDays(m).filter(isSchool);return d[0]||m;}
 function fillWeeks(){
  var ws=weeks(),t=localToday();
@@ -228,6 +244,11 @@ function render(){
  if(!ROLE)return;
  document.body.className=ROLE;
  $('glcTools').classList.toggle('hide',ROLE!=='glc');
+ var glc=ROLE==='glc';
+ document.querySelector('.weeknav').classList.toggle('hide',!glc);
+ $('weekTitle').classList.toggle('hide',glc);
+ $('weekTitle').textContent='Week of '+shortD(WEEK)+' '+dd(WEEK).getUTCFullYear();
+ $('weekCard').classList.toggle('hide',ROLE==='parent');
  if(ROLE==='parent')$('subtitle').textContent=(ME_STU?ME_STU.name+' · ':'')+'Time spent out of lessons';
  var rb='';
  if(ROLE==='teacher')rb='<div class="bar navy">✏️ Teacher link: you can record students leaving <b>the lesson happening now</b>. A lesson opens 5 minutes before it starts and stays open until 15 minutes after it ends; earlier and later lessons are locked.</div><div class="bar blue"><span class="hl">This card is a live document, so all entries must be accurate.</span></div>';
@@ -307,7 +328,7 @@ function renderParent(){
   else h+='<div><b>'+list.length+' time'+(list.length>1?'s':'')+' out of lessons'+(tot?', '+tot+' minutes in total':'')+'</b></div><ul>'+list.map(function(e){return '<li>'+pLabel(e.p)+' ('+pTime(s,e.p)+'): '+esc(e.reason)+', '+esc(timeTxt(e))+'</li>';}).join('')+'</ul>';
   h+='</div>';
  });
- $('dayView').innerHTML='<div class="card"><h2>'+esc(ME_STU?ME_STU.name:'')+'</h2>'+(h||'<p class="muted">No school days this week.</p>')+'</div>';
+ $('dayView').innerHTML='<div class="card"><h2>'+esc(ME_STU?ME_STU.name:'')+'</h2><p class="muted" style="margin-top:-6px">Week of '+shortD(WEEK)+' '+dd(WEEK).getUTCFullYear()+'</p>'+(h||'<p class="muted">No school days this week.</p>')+'</div>';
 }
 function renderWeekSummary(){
  if(ROLE!=='glc'){$('weekSummary').innerHTML='';return;}
