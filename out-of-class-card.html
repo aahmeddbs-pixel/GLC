@@ -60,6 +60,11 @@ table.ents td.acts{text-align:right;white-space:nowrap}
 .stamp{width:100%;padding:12px 10px;font-size:15px;background:#fff;color:var(--navy);border:2px dashed var(--line)}
 .stamp.set{background:var(--okbg);color:var(--ok);border:2px solid var(--ok)}
 .glctime{margin-top:6px}
+.fstat{font-weight:bold;color:var(--grey);font-size:14px}
+.fstat.ok{color:var(--ok)}
+.fstat.busy{color:var(--warn)}
+.fstat.err{color:var(--no)}
+.fstat.wait{color:var(--navy)}
 .alertbox{border-left:5px solid var(--no);background:var(--nobg);padding:10px 12px;border-radius:8px;margin-top:10px}
 .alertbox ul{margin:6px 0 0;padding-left:18px}
 .vday{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px}
@@ -206,8 +211,8 @@ function start(){
  var t=localToday(),wk=weekOf(t<START?START:(t>END?END:t));WEEK=wk;
  DAY=isSchool(t)&&weekOf(t)===wk?t:null;
  fillWeeks();load().then(function(){if(!DAY)DAY=firstSchoolDay(WEEK);render();});
- setInterval(function(){if(!FORM&&!document.hidden)load(true);},20000);
- setInterval(function(){if(!FORM)render();},30000);
+ setInterval(function(){if(!document.hidden&&!SAVING)load(true);},10000);
+ setInterval(function(){render();},30000);
 }
 function firstSchoolDay(m){var d=weekDays(m).filter(isSchool);return d[0]||m;}
 function fillWeeks(){
@@ -268,11 +273,12 @@ function renderDay(){
   h+='<div class="pblock '+(st.cls==='open'?'open':(st.open?'':'closed'))+'"><div class="phead"><h3>'+pLabel(p)+' <span class="muted">· '+pTime(s,p)+'</span></h3>'+(st.txt?'<span class="chip '+st.cls+'">'+st.txt+'</span>':'')+'</div>';
   if(list.length)h+='<table class="ents">'+list.map(function(e){return entryRow(e,st.open);}).join('')+'</table>';
   else h+='<p class="muted" style="margin:8px 0 0">No students recorded out of this lesson.</p>';
-  if(FORM&&FORM.d===s&&FORM.p===p)h+=formHTML();
+  if(FORM&&FORM.d===s&&FORM.p===p)h+=($('theForm')?'<div id="formSlot"></div>':formHTML());
   else if(st.open)h+='<p style="margin:10px 0 0"><button class="btn red small" data-add="'+p+'">+ Student leaving the lesson</button></p>';
   h+='</div>';
  });
- $('dayView').innerHTML=h;
+ var keep=$('theForm');$('dayView').innerHTML=h;
+ if(keep&&$('formSlot'))$('formSlot').replaceWith(keep);
  if(FORM){var f=$('fStu');if(f&&!f.value&&!FORM.focused){FORM.focused=1;f.focus();}}
 }
 function stampLabel(lbl,v){return v?'🕒 '+lbl+': '+v+' ✓':'🕒 Tap for '+lbl.toLowerCase();}
@@ -282,13 +288,13 @@ function stampField(id,lbl,v){
 }
 function formHTML(){
  var e=FORM.e,tn=localStorage.getItem('ooc_teacher')||'';
- return '<div class="form" id="theForm"><b>'+(e.id?'Edit entry':'Student leaving the lesson')+'</b>'+
+ return '<div class="form" id="theForm"><b>'+(e.id?'Edit entry':'Student leaving the lesson')+'</b> <span class="muted">· saves automatically</span>'+
   '<div class="row"><div><label class="l">Student</label><input type="text" id="fStu" list="roster" value="'+esc(e.sid?BYID[e.sid]:'')+'" placeholder="Start typing a name" autocomplete="off"></div>'+
   '<div><label class="l">Your name</label><input type="text" id="fTch" value="'+esc(e.teacher||tn)+'" placeholder="e.g. Mr Wigmore"></div></div>'+
   '<div class="row"><div><label class="l">Reason</label><select id="fRsn">'+REASONS.map(function(r){return '<option'+(r===e.reason?' selected':'')+'>'+esc(r)+'</option>';}).join('')+'</select></div>'+
   stampField('fOut','Time out',e.out)+stampField('fBack','Time back',e.back)+'</div>'+
   '<div class="row"><div><label class="l">Comment (optional)</label><textarea id="fCmt">'+esc(e.cmt||'')+'</textarea></div></div>'+
-  '<p style="margin:10px 0 0"><button class="btn red" id="fSave">Save</button> <button class="btn ghost" id="fCancel">Cancel</button> <span id="fErr" class="err"></span></p></div>';
+  '<p style="margin:10px 0 0"><button class="btn" id="fDone">Done</button> '+(e.id?'':'<button class="btn ghost" id="fCancel">Discard</button> ')+'<span id="fErr" class="fstat'+(e.id?' ok':'')+'">'+(e.id?'Saved ✓ · changes save automatically':'Saves automatically once a student is picked and Time out is tapped')+'</span></p></div>';
 }
 function renderParent(){
  var h='',days=weekDays(WEEK);
@@ -330,19 +336,42 @@ function renderStudent(id){
 /* ---------- actions ---------- */
 function copy(t,btn){var done=function(){if(btn){var o=btn.textContent;btn.textContent='✓ Copied';setTimeout(function(){btn.textContent=o;},1500);}};
  if(navigator.clipboard)navigator.clipboard.writeText(t).then(done,function(){prompt('Copy this:',t);});else{var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();done();}}
-function saveForm(){
+/* ---------- auto-save: the entry saves itself as soon as it has a student and a time out; every change after that saves too ---------- */
+var SAVING=false,AGAIN=false,DEB=null;
+function fstat(t,cls){var x=$('fErr');if(x){x.textContent=t;x.className='fstat'+(cls?' '+cls:'');}}
+function formData(){
  var nm=$('fStu').value.trim(),sid=BYNAME[nm.toLowerCase()],tch=$('fTch').value.trim();
- if(!sid){$('fErr').textContent='Please pick the student from the list.';return;}
- if(!tch&&ROLE==='teacher'){$('fErr').textContent='Please type your name.';return;}
- if(!$('fOut').value){$('fErr').textContent='Please tap Time out.';return;}
- if($('fBack').value&&$('fBack').value<$('fOut').value){$('fErr').textContent='Time back is before time out.';return;}
- if(tch)localStorage.setItem('ooc_teacher',tch);
- var e={id:FORM.e.id||'',d:FORM.d,p:FORM.p,sid:sid,teacher:tch,reason:$('fRsn').value,out:$('fOut').value,back:$('fBack').value,cmt:$('fCmt').value.trim()};
- $('fSave').disabled=true;badge('Saving…','busy');
- post({action:'oocSave',k:K,entry:e}).then(function(r){
-  if(!r.ok){$('fSave').disabled=false;$('fErr').textContent=r.error||'Not saved.';badge('Not saved','err');return;}
-  upsert(r.entry);FORM=null;badge('Saved ✓ '+nowHM());render();
- }).catch(function(){$('fSave').disabled=false;$('fErr').textContent='No connection. Please try again.';badge('Not saved','err');});
+ if(!sid)return {wait:nm?'Pick the student from the list to save':'Pick a student to save'};
+ if(!tch&&ROLE==='teacher')return {wait:'Type your name to save'};
+ if(!$('fOut').value)return {wait:'Tap Time out to save'};
+ if($('fBack').value&&$('fBack').value<$('fOut').value)return {err:'Time back is before time out'};
+ return {e:{id:FORM.e.id||'',d:FORM.d,p:FORM.p,sid:sid,teacher:tch,reason:$('fRsn').value,out:$('fOut').value,back:$('fBack').value,cmt:$('fCmt').value.trim()}};
+}
+function autoSave(){
+ clearTimeout(DEB);DEB=null;
+ if(!FORM||!$('theForm'))return;
+ if(SAVING){AGAIN=true;return;}
+ var r=formData();
+ if(r.wait){fstat(r.wait+'.',FORM.e.id?'':'wait');return;}
+ if(r.err){fstat(r.err+'.','err');return;}
+ if(r.e.teacher)localStorage.setItem('ooc_teacher',r.e.teacher);
+ var form=FORM;SAVING=true;fstat('Saving…','busy');badge('Saving…','busy');
+ post({action:'oocSave',k:K,entry:r.e}).then(function(res){
+  SAVING=false;
+  if(!res.ok){fstat(res.error||'Not saved.','err');badge('Not saved','err');}
+  else{form.e.id=res.entry.id;upsert(res.entry);badge('Saved ✓ '+nowHM());
+   if(FORM===form){fstat('Saved ✓ '+nowHM()+' · changes save automatically','ok');var c=$('fCancel');if(c)c.remove();}
+   render();}
+  if(AGAIN){AGAIN=false;autoSave();}
+ }).catch(function(){SAVING=false;fstat('No connection. It will save again when you make the next change, or tap Done.','err');badge('Not saved','err');});
+}
+function autoSaveSoon(ms){clearTimeout(DEB);DEB=setTimeout(autoSave,ms||1200);}
+function closeForm(){
+ if(DEB||SAVING){autoSave();var t=setInterval(function(){if(!SAVING&&!DEB){clearInterval(t);FORM=null;render();}},200);return;}
+ var r=formData();
+ if(FORM&&!FORM.e.id&&!r.e){FORM=null;render();return;}
+ if(r.e&&FORM){autoSave();var t2=setInterval(function(){if(!SAVING){clearInterval(t2);FORM=null;render();}},200);return;}
+ FORM=null;render();
 }
 function upsert(e){var i=ENTRIES.findIndex(function(x){return x.id===e.id;});if(i>=0)ENTRIES[i]=e;else ENTRIES.push(e);}
 function quickBack(id){
@@ -363,9 +392,9 @@ document.addEventListener('click',function(ev){
  if(b.dataset.edit){var e=ENTRIES.find(function(x){return x.id===b.dataset.edit;});FORM={d:e.d,p:+e.p,e:Object.assign({},e),focused:1};render();return;}
  if(b.dataset.back){quickBack(b.dataset.back);return;}
  if(b.dataset.del){del(b.dataset.del);return;}
- if(b.dataset.stamp){var inp=$(b.dataset.stamp);inp.value=nowHM();b.textContent=stampLabel(b.dataset.lbl,inp.value);b.classList.add('set');if($('fErr'))$('fErr').textContent='';return;}
- if(b.id==='fSave'){saveForm();return;}
- if(b.id==='fCancel'){FORM=null;render();return;}
+ if(b.dataset.stamp){var inp=$(b.dataset.stamp);inp.value=nowHM();b.textContent=stampLabel(b.dataset.lbl,inp.value);b.classList.add('set');autoSave();return;}
+ if(b.id==='fDone'){closeForm();return;}
+ if(b.id==='fCancel'){clearTimeout(DEB);DEB=null;FORM=null;render();return;}
  if(b.dataset.copy){copy($(b.dataset.copy).value,b);return;}
  if(b.dataset.dayoff){badge('Saving…','busy');post({action:'oocDay',k:K,d:DAY,state:b.dataset.dayoff}).then(function(r){if(r.ok){DAYSOFF=r.daysOff;fillWeeks();badge('Saved ✓ '+nowHM());render();}else badge('Not saved','err');});return;}
  if(b.dataset.look){LOOK=b.dataset.look;$('lookup').value=BYID[LOOK]||'';render();$('glcTools').scrollIntoView({behavior:'smooth'});return;}
@@ -374,7 +403,12 @@ document.addEventListener('click',function(ev){
   get({action:'oocParentLink',k:K,s:sid}).then(function(r){if(!r.ok){if(w)w.close();$('stuMsg').textContent=r.error;return;}if(open)w.location=r.link;else{copy(r.link,b);$('stuMsg').textContent='Parent link for '+r.name+': '+r.link;}});return;}
  if(b.dataset.psum){copy(daySummaryText(b.dataset.psum,DAY),b);return;}
 });
-document.addEventListener('input',function(ev){var t=ev.target;if(t.classList&&t.classList.contains('glctime')){var b=t.previousElementSibling;b.textContent=stampLabel(b.dataset.lbl,t.value);b.classList.toggle('set',!!t.value);}});
+document.addEventListener('input',function(ev){var t=ev.target;
+ if(t.classList&&t.classList.contains('glctime')){var b=t.previousElementSibling;b.textContent=stampLabel(b.dataset.lbl,t.value);b.classList.toggle('set',!!t.value);autoSaveSoon(800);return;}
+ if(!FORM||!t.closest||!t.closest('#theForm'))return;
+ if(t.id==='fStu'){if(BYNAME[t.value.trim().toLowerCase()])autoSave();return;}
+ autoSaveSoon(t.id==='fCmt'?1500:1000);});
+document.addEventListener('change',function(ev){if(FORM&&ev.target.id==='fRsn')autoSave();});
 document.addEventListener('keydown',function(ev){if(ev.key==='Enter'&&FORM&&ev.target.id==='fStu'){ev.preventDefault();$('fTch').focus();}});
 
 /* who is opening the card? */
