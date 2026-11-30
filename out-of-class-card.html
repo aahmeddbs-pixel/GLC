@@ -57,7 +57,9 @@ table.ents td.acts{text-align:right;white-space:nowrap}
 .muted{color:var(--grey);font-size:13px}
 .form{background:#f7f9fc;border:1px dashed var(--line);border-radius:10px;padding:12px;margin-top:10px}
 .form .row{margin-top:8px}
-.nowbtn{margin-top:4px}
+.stamp{width:100%;padding:12px 10px;font-size:15px;background:#fff;color:var(--navy);border:2px dashed var(--line)}
+.stamp.set{background:var(--okbg);color:var(--ok);border:2px solid var(--ok)}
+.glctime{margin-top:6px}
 .alertbox{border-left:5px solid var(--no);background:var(--nobg);padding:10px 12px;border-radius:8px;margin-top:10px}
 .alertbox ul{margin:6px 0 0;padding-left:18px}
 .vday{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px}
@@ -273,14 +275,18 @@ function renderDay(){
  $('dayView').innerHTML=h;
  if(FORM){var f=$('fStu');if(f&&!f.value&&!FORM.focused){FORM.focused=1;f.focus();}}
 }
+function stampLabel(lbl,v){return v?'🕒 '+lbl+': '+v+' ✓':'🕒 Tap for '+lbl.toLowerCase();}
+function stampField(id,lbl,v){
+ return '<div><label class="l">'+lbl+'</label><button type="button" class="btn stamp'+(v?' set':'')+'" data-stamp="'+id+'" data-lbl="'+lbl+'">'+stampLabel(lbl,v)+'</button>'+
+  (ROLE==='glc'?'<input type="time" id="'+id+'" value="'+esc(v||'')+'" class="glctime" title="GLC: change the time">':'<input type="hidden" id="'+id+'" value="'+esc(v||'')+'">')+'</div>';
+}
 function formHTML(){
  var e=FORM.e,tn=localStorage.getItem('ooc_teacher')||'';
  return '<div class="form" id="theForm"><b>'+(e.id?'Edit entry':'Student leaving the lesson')+'</b>'+
   '<div class="row"><div><label class="l">Student</label><input type="text" id="fStu" list="roster" value="'+esc(e.sid?BYID[e.sid]:'')+'" placeholder="Start typing a name" autocomplete="off"></div>'+
   '<div><label class="l">Your name</label><input type="text" id="fTch" value="'+esc(e.teacher||tn)+'" placeholder="e.g. Mr Wigmore"></div></div>'+
   '<div class="row"><div><label class="l">Reason</label><select id="fRsn">'+REASONS.map(function(r){return '<option'+(r===e.reason?' selected':'')+'>'+esc(r)+'</option>';}).join('')+'</select></div>'+
-  '<div><label class="l">Time out</label><input type="time" id="fOut" value="'+esc(e.out||'')+'"><button class="btn ghost small nowbtn" data-now="fOut">Now</button></div>'+
-  '<div><label class="l">Time back</label><input type="time" id="fBack" value="'+esc(e.back||'')+'"><button class="btn ghost small nowbtn" data-now="fBack">Now</button></div></div>'+
+  stampField('fOut','Time out',e.out)+stampField('fBack','Time back',e.back)+'</div>'+
   '<div class="row"><div><label class="l">Comment (optional)</label><textarea id="fCmt">'+esc(e.cmt||'')+'</textarea></div></div>'+
   '<p style="margin:10px 0 0"><button class="btn red" id="fSave">Save</button> <button class="btn ghost" id="fCancel">Cancel</button> <span id="fErr" class="err"></span></p></div>';
 }
@@ -328,7 +334,7 @@ function saveForm(){
  var nm=$('fStu').value.trim(),sid=BYNAME[nm.toLowerCase()],tch=$('fTch').value.trim();
  if(!sid){$('fErr').textContent='Please pick the student from the list.';return;}
  if(!tch&&ROLE==='teacher'){$('fErr').textContent='Please type your name.';return;}
- if(!$('fOut').value){$('fErr').textContent='Please add the time out.';return;}
+ if(!$('fOut').value){$('fErr').textContent='Please tap Time out.';return;}
  if($('fBack').value&&$('fBack').value<$('fOut').value){$('fErr').textContent='Time back is before time out.';return;}
  if(tch)localStorage.setItem('ooc_teacher',tch);
  var e={id:FORM.e.id||'',d:FORM.d,p:FORM.p,sid:sid,teacher:tch,reason:$('fRsn').value,out:$('fOut').value,back:$('fBack').value,cmt:$('fCmt').value.trim()};
@@ -353,11 +359,11 @@ function alertBar(t){$('rolebar').insertAdjacentHTML('beforeend','<div class="ba
 document.addEventListener('click',function(ev){
  var b=ev.target.closest('button,[data-copy]');if(!b)return;
  if(b.dataset.day){DAY=b.dataset.day;FORM=null;render();return;}
- if(b.dataset.add!==undefined){FORM={d:DAY,p:+b.dataset.add,e:{out:nowHM(),reason:REASONS[0]}};render();return;}
+ if(b.dataset.add!==undefined){FORM={d:DAY,p:+b.dataset.add,e:{reason:REASONS[0]}};render();return;}
  if(b.dataset.edit){var e=ENTRIES.find(function(x){return x.id===b.dataset.edit;});FORM={d:e.d,p:+e.p,e:Object.assign({},e),focused:1};render();return;}
  if(b.dataset.back){quickBack(b.dataset.back);return;}
  if(b.dataset.del){del(b.dataset.del);return;}
- if(b.dataset.now){$(b.dataset.now).value=nowHM();return;}
+ if(b.dataset.stamp){var inp=$(b.dataset.stamp);inp.value=nowHM();b.textContent=stampLabel(b.dataset.lbl,inp.value);b.classList.add('set');if($('fErr'))$('fErr').textContent='';return;}
  if(b.id==='fSave'){saveForm();return;}
  if(b.id==='fCancel'){FORM=null;render();return;}
  if(b.dataset.copy){copy($(b.dataset.copy).value,b);return;}
@@ -368,6 +374,7 @@ document.addEventListener('click',function(ev){
   get({action:'oocParentLink',k:K,s:sid}).then(function(r){if(!r.ok){if(w)w.close();$('stuMsg').textContent=r.error;return;}if(open)w.location=r.link;else{copy(r.link,b);$('stuMsg').textContent='Parent link for '+r.name+': '+r.link;}});return;}
  if(b.dataset.psum){copy(daySummaryText(b.dataset.psum,DAY),b);return;}
 });
+document.addEventListener('input',function(ev){var t=ev.target;if(t.classList&&t.classList.contains('glctime')){var b=t.previousElementSibling;b.textContent=stampLabel(b.dataset.lbl,t.value);b.classList.toggle('set',!!t.value);}});
 document.addEventListener('keydown',function(ev){if(ev.key==='Enter'&&FORM&&ev.target.id==='fStu'){ev.preventDefault();$('fTch').focus();}});
 
 /* who is opening the card? */
