@@ -80,7 +80,7 @@ tr.stu:hover{background:#faf3f4}
     <div><label>Class</label><input id="aCls" maxlength="20" placeholder="e.g. 10B1"></div>
     <div><label>Start date</label><input type="date" id="aStart"></div>
     <div><label>Monitoring for</label><select id="aDur"></select></div>
-    <div class="superonly"><label>GLC</label><select id="aOwner"></select></div>
+    <div class="leadok"><label>GLC</label><select id="aOwner"></select></div>
    </div>
    <div class="err" id="addErr"></div>
    <button class="btn" id="addBtn">Save and create links</button>
@@ -91,7 +91,7 @@ tr.stu:hover{background:#faf3f4}
    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px">
     <h2 style="margin:0" id="listTitle">Students I'm monitoring</h2>
     <div style="display:flex;gap:6px;align-items:center">
-     <select id="fGlc" class="superonly" style="width:auto"></select>
+     <select id="fGlc" class="leadok" style="width:auto"></select>
      <button class="btn ghost sm" id="refresh">Refresh</button>
     </div>
    </div>
@@ -106,7 +106,8 @@ tr.stu:hover{background:#faf3f4}
    <h2>Add a GLC</h2>
    <div class="grid">
     <div style="grid-column:span 2"><label>GLC name</label><input id="gName" maxlength="60" placeholder="e.g. Ms Smith"></div>
-    <div><label>Grade</label><select id="gGrade"><option value="">Any</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></div>
+    <div><label>Grade</label><select id="gGrade"><option value="">Any</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option value="All">All grades</option></select></div>
+    <div><label>Email</label><input id="gEmail" maxlength="80" placeholder="name@sisd.ae"></div>
     <div><label>Their password</label><div class="pwwrap"><input type="password" id="gPw" maxlength="40" placeholder="At least 6 characters" autocomplete="new-password"><button type="button" class="eye" data-eye="gPw" aria-label="Show password" title="Show password">👁</button></div></div>
    </div>
    <div class="err" id="gErr"></div>
@@ -149,10 +150,12 @@ function friendly(r){return r&&r.error==='Unknown action'?'The school sheet has 
 /* login */
 function showApp(){
  $('loginBox').classList.add('hide');$('app').classList.remove('hide');
- $('who').innerHTML=esc(ME.name)+(ME.role==='super'?' (super admin)':' (GLC)')+' · <a href="#" id="out" style="color:#fff">Sign out</a>';
+ $('who').innerHTML=esc(ME.name)+(ME.role==='super'?' (super admin)':ME.role==='lead'?' (all grades)':' (GLC Grade '+esc(ME.grade)+')')+' · <a href="#" id="out" style="color:#fff">Sign out</a>';
  $('out').onclick=function(e){e.preventDefault();ss('hub_k',null);location.reload();};
  document.querySelectorAll('.superonly').forEach(function(el){el.classList.toggle('hide',ME.role!=='super');});
- $('listTitle').textContent=ME.role==='super'?'All monitored students':'Students I’m monitoring';
+ document.querySelectorAll('.leadok').forEach(function(el){el.classList.toggle('hide',ME.role==='glc');});
+ if(ME.role==='glc'&&ME.grade){$('aGrade').value=ME.grade;$('aGrade').disabled=true;}
+ $('listTitle').textContent=ME.role==='glc'?'Grade '+ME.grade+' students being monitored':'All monitored students';
  loadGlcs();loadStudents();
 }
 function login(pw,silent){
@@ -184,7 +187,7 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-cp]'
 });
 $('addBtn').onclick=function(){
  var o={action:'hubAdd',k:K,name:$('aName').value.trim(),grade:$('aGrade').value,cls:$('aCls').value.trim(),start:$('aStart').value,dur:$('aDur').value};
- if(ME.role==='super')o.owner=$('aOwner').value;
+ if(ME.role!=='glc')o.owner=$('aOwner').value;
  $('addErr').textContent='';
  if(!o.name){$('addErr').textContent='Please type the student name.';return;}
  if(!o.grade){$('addErr').textContent='Please choose the grade.';return;}
@@ -204,15 +207,15 @@ function loadStudents(){
 $('refresh').onclick=loadStudents;$('fGlc').onchange=loadStudents;
 function drawStudents(){
  if(!STU.length){$('list').innerHTML='<div class="empty">No students yet. Add one above.</div>';return;}
- var h='<table><thead><tr><th>Student</th><th>Grade / class</th><th class="hidem">Monitoring</th>'+(ME.role==='super'?'<th class="hidem">GLC</th>':'')+'<th>Lessons logged</th><th></th></tr></thead><tbody>';
+ var h='<table><thead><tr><th>Student</th><th>Grade / class</th><th class="hidem">Monitoring</th>'+(ME.role!=='glc'?'<th class="hidem">GLC</th>':'')+'<th>Lessons logged</th><th></th></tr></thead><tbody>';
  STU.forEach(function(s,i){var st=status(s);
   h+='<tr class="stu" data-i="'+i+'"><td><b>'+esc(s.name)+'</b><br><span class="pill '+st[0]+'">'+st[1]+'</span></td>'+
    '<td>'+esc(s.grade?'G'+s.grade:'')+(s.cls?' · '+esc(s.cls):'')+'</td>'+
    '<td class="hidem">'+nice(s.week)+' to '+nice(endOf(s))+'<br><span class="hint">'+s.dur+' week'+(s.dur>1?'s':'')+'</span></td>'+
-   (ME.role==='super'?'<td class="hidem">'+esc(s.ownerName)+'</td>':'')+
+   (ME.role!=='glc'?'<td class="hidem">'+esc(s.ownerName)+'</td>':'')+
    '<td>'+s.lessons+(s.pct!==null?'<br><span class="hint">'+s.pct+'% targets met</span>':'')+(s.absent?'<br><span class="hint" style="color:var(--no)">'+s.absent+' absent</span>':'')+'</td>'+
    '<td style="white-space:nowrap;text-align:right"><button class="btn sm" data-open="'+i+'">Open</button> <button class="btn ghost sm" data-links="'+i+'">Links</button> <button class="btn ghost sm" data-edit="'+i+'">Edit</button></td></tr>'+
-   '<tr class="hide" id="x'+i+'"><td colspan="'+(ME.role==='super'?6:5)+'"></td></tr>';
+   '<tr class="hide" id="x'+i+'"><td colspan="'+(ME.role!=='glc'?6:5)+'"></td></tr>';
  });
  $('list').innerHTML=h+'</tbody></table>';
 }
@@ -227,7 +230,7 @@ $('list').addEventListener('click',function(e){
 function editForm(s){
  var d='';for(var i=1;i<=12;i++)d+='<option value="'+i+'"'+(i===s.dur?' selected':'')+'>'+i+' week'+(i>1?'s':'')+'</option>';
  var g='';['6','7','8','9','10','11','12'].forEach(function(v){g+='<option'+(v===String(s.grade)?' selected':'')+'>'+v+'</option>';});
- var ow='';if(ME.role==='super'){ow='<div><label>GLC</label><select data-e="owner"><option value="">None</option>'+GLCS.map(function(x){return '<option value="'+x.id+'"'+(x.id===s.owner?' selected':'')+'>'+esc(x.name)+'</option>';}).join('')+'</select></div>';}
+ var ow='';if(ME.role!=='glc'){ow='<div><label>GLC</label><select data-e="owner"><option value="">None</option>'+GLCS.map(function(x){return '<option value="'+x.id+'"'+(x.id===s.owner?' selected':'')+'>'+esc(x.name)+'</option>';}).join('')+'</select></div>';}
  return '<div class="links editf" style="display:block;margin:0" data-card="'+esc(s.card)+'"><div class="grid">'+
   '<div style="grid-column:span 2"><label>Name</label><input data-e="name" value="'+esc(s.name)+'"></div>'+
   '<div><label>Grade</label><select data-e="grade"><option value="">Choose</option>'+g+'</select></div>'+
@@ -248,15 +251,15 @@ $('list').addEventListener('click',function(e){
 /* GLCs */
 function loadGlcs(){api({action:'hubGlcs',k:K},function(r){if(!r.ok)return;GLCS=r.glcs;drawGlcs();});}
 function drawGlcs(){
- var opts=GLCS.map(function(g){return '<option value="'+g.id+'">'+esc(g.name)+(g.grade?' (G'+esc(g.grade)+')':'')+'</option>';}).join('');
+ var opts=GLCS.map(function(g){return '<option value="'+g.id+'">'+esc(g.name)+(g.grade?' ('+(g.grade==='All'?'All grades':'G'+esc(g.grade))+')':'')+'</option>';}).join('');
  $('aOwner').innerHTML='<option value="">Choose GLC</option>'+opts;
  var cur=$('fGlc').value;$('fGlc').innerHTML='<option value="">All GLCs</option>'+opts;$('fGlc').value=cur;
  if(!GLCS.length){$('glcList').innerHTML='<div class="empty">No GLCs yet. Add one above.</div>';return;}
- $('glcList').innerHTML='<table><thead><tr><th>Name</th><th>Grade</th><th>Students</th><th></th></tr></thead><tbody>'+GLCS.map(function(g){
-  return '<tr data-g="'+g.id+'"><td><b>'+esc(g.name)+'</b></td><td>'+esc(g.grade||'Any')+'</td><td>'+g.students+'</td><td style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-view>View students</button> <button class="btn ghost sm" data-pw>New password</button> <button class="btn red sm" data-gdel>Remove</button></td></tr>';}).join('')+'</tbody></table><div class="err" id="glcErr"></div>';
+ $('glcList').innerHTML='<p class="hint" style="margin:0 0 8px">Each GLC signs in here, or creates cards on the monitoring card page, with their own password. Copy a password to send it to them.</p><table><thead><tr><th>Name</th><th>Grade</th><th class="hidem">Email</th><th>Password</th><th>Students</th><th></th></tr></thead><tbody>'+GLCS.map(function(g){
+  return '<tr data-g="'+g.id+'"><td><b>'+esc(g.name)+'</b></td><td>'+esc(g.grade==='All'?'All grades':(g.grade||'Any'))+'</td><td class="hidem">'+esc(g.email||'')+'</td><td style="white-space:nowrap"><code>'+esc(g.pw||'(changed)')+'</code>'+(g.pw?' <button class="btn ghost sm" data-cp="'+esc(g.pw)+'">Copy</button>':'')+'</td><td>'+g.students+'</td><td style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-view>View students</button> <button class="btn ghost sm" data-pw>New password</button> <button class="btn red sm" data-gdel>Remove</button></td></tr>';}).join('')+'</tbody></table><div class="err" id="glcErr"></div>';
 }
 $('gAdd').onclick=function(){
- var o={action:'hubGlcSave',k:K,name:$('gName').value.trim(),grade:$('gGrade').value,pw:$('gPw').value};$('gErr').textContent='';
+ var o={action:'hubGlcSave',k:K,name:$('gName').value.trim(),grade:$('gGrade').value,email:$('gEmail').value.trim(),pw:$('gPw').value};$('gErr').textContent='';
  if(!o.name){$('gErr').textContent='Please type the GLC name.';return;}
  if(o.pw.length<6){$('gErr').textContent='The password needs at least 6 characters.';return;}
  api(o,function(r){if(!r.ok){$('gErr').textContent=r.error;return;}$('gErr').innerHTML='<span class="okmsg">✓ '+esc(o.name)+' added. Their password is '+esc(o.pw)+'</span>';$('gName').value='';$('gPw').value='';GLCS=r.glcs;drawGlcs();});
@@ -265,7 +268,7 @@ $('glcList').addEventListener('click',function(e){
  var b=e.target.closest('button'),tr=e.target.closest('tr[data-g]');if(!b||!tr)return;var id=tr.dataset.g;
  if(b.dataset.view!==undefined){$('fGlc').value=id;document.querySelector('#tabs [data-tab=students]').click();loadStudents();return;}
  if(b.dataset.pw!==undefined){var p=prompt('New password for this GLC (at least 6 characters):');if(!p)return;
-  api({action:'hubGlcSave',k:K,id:id,pw:p},function(r){if(!r.ok){$('glcErr').textContent=r.error;return;}$('glcErr').innerHTML='<span class="okmsg">✓ Password changed to '+esc(p)+'</span>';});return;}
+  api({action:'hubGlcSave',k:K,id:id,pw:p},function(r){if(!r.ok){$('glcErr').textContent=r.error;return;}$('glcErr').innerHTML='<span class="okmsg">✓ Password changed to '+esc(p)+'</span>';GLCS=r.glcs;drawGlcs();});return;}
  if(b.dataset.gdel!==undefined){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap again';setTimeout(function(){b.dataset.sure='';b.textContent='Remove';},4000);return;}
   api({action:'hubGlcDel',k:K,id:id},function(r){if(!r.ok){$('glcErr').textContent=r.error;return;}GLCS=r.glcs;drawGlcs();});}
 });

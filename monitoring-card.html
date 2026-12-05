@@ -161,6 +161,21 @@ table.lc th{background:var(--navy);color:#fff}
 .pcard.absent{background:#f7f7f9;border-color:#b8bfcc;box-shadow:inset 4px 0 0 #9aa1ad}
 .pcard.absent .trow,.pcard.absent .row,.pcard.absent .toils,.pcard.absent .tdet,.pcard.absent .wdet,.pcard.absent .cmtreq{display:none!important}
 .pcard.absent .absrow{background:var(--nobg);color:var(--no)}
+.impbox{border:1px dashed #c9ced8;border-radius:12px;padding:12px 14px;margin:14px 0;background:#fbfbfd}
+.impbox h3{margin:0 0 6px;font-size:16px;color:#7A1F2B}
+.impbox textarea{width:100%;margin-top:8px;padding:8px;border:1px solid #d9dee6;border-radius:8px;font:inherit}
+.privacy{background:#eef7f1;border:1px solid #cfe6d7;border-radius:8px;padding:8px 10px;font-size:13px;margin:10px 0 0}
+.impok{color:#1f7a45;font-size:14px;margin:8px 0 0}.imperr{color:#b3261e;font-size:14px;margin:8px 0 0}
+.viewbtns{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:10px 0}
+.viewbtns .vb{border:1px solid #d9dee6;border-radius:12px;padding:12px;background:#fff}
+.viewbtns .vb b{display:block;font-size:15px;margin-bottom:2px}
+.viewbtns .vb p{margin:0 0 8px;font-size:12.5px;color:#5f6b7a}
+.viewbtns .vb .btn{margin:2px 4px 0 0}
+#shareBar{display:none;margin-bottom:12px}
+.gone{display:none!important}
+body.hubglc-me #pinRow{display:none!important}
+body.glcmode.online #shareBar{display:block}
+body.role-teacher #tabs,body.role-teacher #weeks{display:none!important}
 .tname{width:100%;margin:0 0 8px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;font:inherit}
 body.viewer .tname{display:none!important}
 .hubback{display:none;margin-bottom:10px}
@@ -245,6 +260,7 @@ footer a{color:var(--grey);cursor:pointer;text-decoration:underline}
 <div class="hubback noprint"><a class="btn ghost" href="monitoring-hub.html">← Back to my students</a></div>
 
 <div class="modebar adm noprint"><span><b>GLC VIEW</b> — <span id="modeTxt">master card</span></span><span><button id="previewBtn">Preview teacher view</button> <button id="lockBtn" class="tonly-glc">Lock (back to teacher view)</button></span></div>
+<div class="card noprint adm" id="shareBar"><b>Share this card</b><div class="viewbtns" id="shareBtns"></div></div>
 <div class="modebar noprint" id="previewBar" style="display:none;background:var(--maroon)"><span><b>PREVIEW</b> — this is what teachers see</span><button id="backBtn">Back to GLC view</button></div>
 
 <div class="teachbar noprint" id="teachbar">✏️ Teacher link — you can only fill in the lesson happening now. It opens 5 minutes before the lesson starts and stays open until 15 minutes after it ends; earlier and later lessons are locked. Everything saves automatically.<br><span style="font-weight:normal;background:#FFFF00;color:#000">This card is a live document, so all entries must be accurate.</span></div>
@@ -263,9 +279,10 @@ footer a{color:var(--grey);cursor:pointer;text-decoration:underline}
   <h1>Secondary Progress Monitoring<small>Daily lesson card — Ready · Responsible · Respectful · Effort</small></h1>
   <div class="info">
    <div><label>Name</label><input type="text" data-i="name"></div>
-   <div><label>Class</label><select data-i="cls"><option value="">— Select class —</option><option>10Z1</option><option>10Z2</option><option>10B1</option><option>10B2</option><option>10L1</option><option>10L2</option><option>10G1</option><option>10G2</option></select></div>
+   <div><label>Grade</label><select data-i="grade" id="gradeSel"><option value="">—</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></div>
+   <div><label>Class</label><input type="text" data-i="cls" list="clsList" maxlength="12" placeholder="e.g. 10B1"><datalist id="clsList"></datalist></div>
    <div><label>Date issued</label><input type="date" data-i="issued"></div>
-   <div><label>Issued by</label><select data-i="by"><option value="">— Select —</option><option>Mr. Ahmed</option></select></div>
+   <div><label>GLC</label><select data-i="by" id="glcSel"><option value="">— Select GLC —</option><option>Mr. Ahmed</option></select></div>
    <div><label>Week commencing</label><input type="date" data-i="week"></div>
    <div><label>Duration</label><select id="dur"><option value="1">1 week</option><option value="2">2 weeks</option><option value="3">3 weeks</option><option value="4">4 weeks</option><option value="5">5 weeks</option><option value="6">6 weeks</option><option value="7">7 weeks</option><option value="8">8 weeks</option><option value="9">9 weeks</option><option value="10">10 weeks</option><option value="11">11 weeks</option><option value="12">12 weeks</option></select></div>
   </div>
@@ -300,11 +317,20 @@ footer a{color:var(--grey);cursor:pointer;text-decoration:underline}
 <details class="card adm" id="setupBox">
  <summary>Card setup — GLC only</summary>
  <div class="setgrid">
-  <div class="fld"><label>GLC password (needed to switch to the GLC view)</label><span class="pwwrap"><input type="password" id="pin" placeholder="Type a new password to change it" autocomplete="new-password"><button type="button" class="eye" data-eye="pin" aria-label="Show password" title="Show password">👁</button></span><p class="hint" id="pinHint"></p></div>
+  <div class="fld" id="pinRow"><label>GLC password (needed to switch to the GLC view)</label><span class="pwwrap"><input type="password" id="pin" placeholder="Type a new password to change it" autocomplete="new-password"><button type="button" class="eye" data-eye="pin" aria-label="Show password" title="Show password">👁</button></span><p class="hint" id="pinHint"></p></div>
  </div>
  <div class="setgrid">
   <div class="fld"><label>Timetable</label><select id="ttMode"><option value="same">Same every week</option><option value="AB">Two-week rota (Week A / Week B)</option></select></div>
   <div class="fld" id="firstWkWrap"><label>Week commencing date is</label><select id="firstWk"><option value="A">Week A</option><option value="B">Week B</option></select><p class="hint">Weeks then alternate A, B, A, B…</p></div>
+ </div>
+<div class="impbox noprint" id="impBox">
+  <h3>Import the student’s timetable</h3>
+  <p class="hint" style="margin-top:0">Upload the student’s timetable (PDF, Excel, CSV or a saved web page from iSAMS), or copy the timetable table and paste it in the box. The teachers, subjects and rooms fill in the grid below for you to check.</p>
+  <div class="actions" style="margin-top:6px"><label class="btn ghost" style="cursor:pointer">📄 Choose timetable file<input type="file" id="ttFile" accept=".pdf,.xlsx,.xls,.csv,.txt,.htm,.html" hidden></label></div>
+  <textarea id="ttPaste" rows="3" placeholder="…or paste the timetable here (copy the whole table, including the day names)"></textarea>
+  <div class="actions" style="margin-top:6px"><button class="btn ghost" id="ttPasteBtn" type="button">Use pasted timetable</button><button class="btn ghost" id="ttClearBtn" type="button">Clear timetable</button></div>
+  <div id="ttImpOut"></div>
+  <p class="privacy">🔒 <b>Privacy:</b> the file is read on this device only and is not uploaded anywhere. Nothing about the student or their timetable is saved by Claude. The details are saved only to the school sheet when you create the live card, and the draft on this device is then deleted.</p>
  </div>
  <p class="hint" style="margin-top:12px"><b>Timetable</b> — the teacher (and subject) for each lesson. Teachers see this on the card, and the GLC “Needs attention” panel names the teacher of any lesson left unfilled.</p>
  <div id="ttWrap"></div>
@@ -633,6 +659,7 @@ function applyMode(){
  if(t){var td=homeDay();if(td){S.wk=td.w;S.tab=DAYS[td.i][0];}}
  showTab(S.tab);
  if(document.querySelector('.pcard'))showWeek();
+ if(typeof glcLockSel==='function')glcLockSel();
 }
 function todayTab(){var w=W(),d=new Date().getDay(),t=d>=1&&d<=5?d-1:(d===0&&TEST_SUNDAY?dayIdx('Sun'):0);
  if(!dayClosed(w,t))return DAYS[t][0];
@@ -878,6 +905,7 @@ function lessonGap(w,i,p){
  if(v.absent)return '';
  return marked===0?'nothing filled in':(marked<NT?'only '+marked+' of '+NT+' targets marked':(needsCmt(v)?'effort not met — comment missing':''));
 }
+function signName(){var b=String(S.info.by||'').trim();if(!b||/ahmed/i.test(b))return SIGN;if(/^(Mr|Ms|Mrs|Miss|Dr)\.?\s/i.test(b))return b;return b.split(/\s+/)[0];}
 function firstName(){return (S.info.name||'the student').trim().split(/\s+/)[0];}
 function anyDataBefore(w,i){
  for(var ww=1;ww<=w;ww++)for(var j=0;j<DAYS.length;j++){if(ww===w&&j>i)break;for(var p=0;p<=DAYS[j][2];p++){var v=S.cells[ck(ww,DAYS[j][0],p)];if(v&&(v.t.some(function(x){return x!==0})||v.init||v.arr))return true;}}
@@ -908,7 +936,7 @@ function reminderHtml(t,list){
  var btn=L?'<p><a href="'+esc(L)+'" style="display:inline-block;background:#DC2B3E;color:#ffffff;padding:9px 18px;border-radius:6px;text-decoration:none;font-weight:bold;'+F+'">Complete '+esc(fn)+'’s card</a></p>':'';
  return '<div style="'+F+';color:#000000;line-height:1.4"><p>Dear '+esc(t||'colleague')+',</p><p>'+esc(rmIntro(fn,list.length))+'</p>'+
   '<ul>'+list.map(function(u){return '<li>'+esc(rmLine(u))+'</li>';}).join('')+'</ul>'+btn+'<p><span style="background-color:#FFFF00">'+esc(RM_NOTE1)+'</span></p><p>'+esc(rmNote2(fn))+'</p>'+
-  '<p>If you have any concerns, please come and speak to me.</p><p>Regards,<br>Abdul</p></div>';
+  '<p>If you have any concerns, please come and speak to me.</p><p>Regards,<br>'+esc(signName())+'</p></div>';
 }
 function b64u(str){var b=btoa(unescape(encodeURIComponent(str)));return b.replace(/(.{76})/g,'$1\r\n');}
 function emlFile(to,subject,html){
@@ -922,7 +950,7 @@ function openInOutlook(m,t){
 function reminderText(t,list){
  var fn=firstName(),L=TLINK;
  return {subject:'Please complete '+fn+'’s monitoring card',
-  body:'Dear '+(t||'colleague')+',\n\n'+rmIntro(fn,list.length)+'\n\n'+list.map(function(u){return '• '+rmLine(u);}).join('\n')+'\n\n'+(L?L+'\n\n':'')+RM_NOTE1+'\n\n'+rmNote2(fn)+'\n\nIf you have any concerns, please come and speak to me.\n\nRegards,\n'+SIGN};
+  body:'Dear '+(t||'colleague')+',\n\n'+rmIntro(fn,list.length)+'\n\n'+list.map(function(u){return '• '+rmLine(u);}).join('\n')+'\n\n'+(L?L+'\n\n':'')+RM_NOTE1+'\n\n'+rmNote2(fn)+'\n\nIf you have any concerns, please come and speak to me.\n\nRegards,\n'+signName()};
 }
 var ATT={},TLINK='',TLINKS={},ME='';
 function outlookUrl(to,sub,body){return 'https://outlook.office.com/mail/deeplink/compose?to='+encodeURIComponent(to)+'&subject='+encodeURIComponent(sub)+'&body='+encodeURIComponent(body);}
@@ -981,7 +1009,7 @@ function api(obj,cb){
 }
 function pending(k){return JSON.stringify(S.cells[k])!==SENT[k];}
 function applyServer(r,first){
- ROLE=r.role;glc=(ROLE==='glc');document.body.classList.toggle('hubglc',glc&&!!(r.setup&&r.setup.hub));TLINK=r.links&&r.links.teacher||'';TLINKS={};ME=r.me||'';
+ ROLE=r.role;glc=(ROLE==='glc');VLINK=r.links&&r.links.viewer||'';setTimeout(drawShare,0);document.body.classList.toggle('hubglc',glc&&!!(r.setup&&r.setup.hub));TLINK=r.links&&r.links.teacher||'';TLINKS={};ME=r.me||'';
  document.body.classList.toggle('shared',!!r.shared);
  var tb=document.getElementById('teachbar');if(tb&&ME)tb.innerHTML='✏️ '+esc(ME)+' — you can fill in your own lessons today (marked “Your lesson”). Other lessons are view only. Everything saves automatically.<br><span style="font-weight:normal;background:#FFFF00;color:#000">This card is a live document, so all entries must be accurate.</span>';
  var hb=JSON.stringify(started?homeDay():null);
@@ -1029,25 +1057,32 @@ function glcPw(){return ssGet('pmc_pw')||'';}
 function baseUrl(){return location.origin+location.pathname;}
 function cardLinks(id,tk,vk){var a=API_URL?'':'&api='+encodeURIComponent(API);return {glc:baseUrl()+'?c='+id+a,teacher:baseUrl()+'?c='+id+'&k='+tk+a,view:baseUrl()+'?c='+id+'&k='+vk+a};}
 function linkRow(lbl,u){return '<div class="linkrow"><b>'+lbl+'</b><input type="text" readonly value="'+esc(u)+'"><button class="btn ghost" data-cp="'+esc(u)+'">Copy</button></div>';}
-function liveNeed(){API=(document.getElementById('apiUrl').value||'').trim();if(!API){alert('Please paste the school sheet web-app link first.');return false;}lsSet('sisd_pmc_api',API);if(!glcPw()){alert('Please tap Lock, then open the GLC view again with your password, and try again.');return false;}return true;}
+function liveNeed(){API=(document.getElementById('apiUrl').value||'').trim()||API_URL;if(!API){alert('Please paste the school sheet web-app link first.');return false;}lsSet('sisd_pmc_api',API);if(!glcPw()){alert('Please tap Lock, then open the GLC view again with your password, and try again.');return false;}return true;}
 function liveCreate(){
  if(!liveNeed())return;
- if(!S.info.name||!S.info.week){alert('Please fill in the student (initials are fine) and the week commencing first.');return;}
+ if(!S.info.by){alert('Please choose the GLC first.');return;}if(!S.info.issued)S.info.issued=new Date().toISOString().slice(0,10);if(!S.info.name||!S.info.week){alert('Please fill in the student (initials are fine) and the week commencing first.');return;}
  var out=document.getElementById('liveOut');out.innerHTML='<p class="hint">Creating…</p>';
  api({action:'create',k:glcPw(),setup:setupBlob()},function(r){
   if(!r||!r.ok){out.innerHTML='<p class="hint" style="color:var(--no)">'+esc(r&&r.error?r.error:'Could not reach the school sheet.')+'</p>';return;}
-  var L=cardLinks(r.card,r.teacherKey,r.viewKey);
-  out.innerHTML='<p><b>Live card created for '+esc(S.info.name)+'.</b> Share these links:</p>'+linkRow('GLC (you)',L.glc)+linkRow('Teachers',L.teacher)+linkRow('Student &amp; parents',L.view)+'<p class="hint">The GLC link asks for your password. Teachers can only fill in today’s lessons; the student &amp; parent link is view only. Find these links again any time with <b>Show my live cards</b>.</p>';
+  var L=cardLinks(r.card,r.teacherKey,r.viewKey),nm=S.info.name;
+  ssSet('pmc_k_'+r.card,glcPw());
+  wipeDraft();
+  out.innerHTML='<p class="impok"><b>✓ Live card created for '+esc(nm)+'.</b> The draft has been deleted from this device.</p>'+viewButtons(L)+'<p class="hint">Find these links again any time with <b>Show my live cards</b>, or in the Monitoring Hub.</p>';
  });
 }
 function liveList(){
  if(!liveNeed())return;
  var out=document.getElementById('liveOut');out.innerHTML='<p class="hint">Loading…</p>';
+ api({action:'hubStudents',k:glcPw()},function(h){
+  if(h&&h.ok){if(!h.students.length){out.innerHTML='<p class="hint">No live cards yet.</p>';return;}
+   out.innerHTML='<table class="lc"><tr><th>Student</th><th>Class</th><th>Week commencing</th><th>Links</th></tr>'+h.students.map(function(c){var L={glc:c.links.glc,teacher:c.links.teacher,view:c.links.parent};
+    return '<tr><td>'+esc(c.name)+'</td><td>'+esc(c.cls)+'</td><td>'+esc(c.week)+'</td><td><button class="btn ghost" style="padding:4px 8px" data-open="'+esc(L.teacher)+'">Teacher view</button> <button class="btn ghost" style="padding:4px 8px" data-open="'+esc(L.glc)+'">GLC view</button> <button class="btn ghost" style="padding:4px 8px" data-open="'+esc(L.view)+'">Live view</button></td></tr>';}).join('')+'</table>';return;}
  api({action:'list',k:glcPw()},function(r){
   if(!r||!r.ok){out.innerHTML='<p class="hint" style="color:var(--no)">'+esc(r&&r.error?r.error:'Could not reach the school sheet.')+'</p>';return;}
   if(!r.cards.length){out.innerHTML='<p class="hint">No live cards yet.</p>';return;}
   out.innerHTML='<table class="lc"><tr><th>Student</th><th>Class</th><th>Week commencing</th><th>Links</th></tr>'+r.cards.map(function(c){var L=cardLinks(c.card,c.teacherKey,c.viewKey);
    return '<tr><td>'+esc(c.name)+'</td><td>'+esc(c.cls)+'</td><td>'+esc(String(c.week).slice(0,10))+'</td><td><a href="'+esc(L.glc)+'" target="_blank">Open (GLC)</a> · <button class="btn ghost" style="padding:4px 8px" data-cp="'+esc(L.teacher)+'">Copy teacher link</button> <button class="btn ghost" style="padding:4px 8px" data-cp="'+esc(L.view)+'">Copy parent link</button></td></tr>';}).join('')+'</table>';
+ });
  });
 }
 
@@ -1056,7 +1091,7 @@ var chkTimer;
 document.addEventListener('input',handle);document.addEventListener('change',handle);
 function handle(e){
  var el=e.target,w=W();
- if(el.id==='apiUrl'||el.id==='pwIn')return;
+ if(el.id==='apiUrl'||el.id==='pwIn'||el.id==='ttPaste'||el.id==='ttFile'||el.id==='glcSel')return;
  if(isViewer())return;
  if(el.dataset.i!==undefined){if(teacherMode())return;S.info[el.dataset.i]=el.value;if(el.dataset.i==='week'){S.wk=curWeek();showWeek();}mailStatus();}
  else if(el.id==='dur'){if(teacherMode())return;S.dur=+el.value||1;if(S.active>S.dur)S.active=S.dur;if(S.wk>S.dur)S.wk=S.dur;Object.keys(S.enabled).forEach(function(k){if(+k>S.dur)delete S.enabled[k];});showWeek();}
@@ -1097,8 +1132,12 @@ document.addEventListener('click',function(e){
 function pwShow(on){var bg=document.getElementById('pwbg'),inp=document.getElementById('pwIn');bg.classList.toggle('on',on);document.getElementById('pwErr').textContent='';inp.value='';if(on)setTimeout(function(){inp.focus();},30);}
 function pwTry(){var v=document.getElementById('pwIn').value;
  if(ONLINE){var prevK=KK;KK=v;pull(true,function(ok){if(ok&&ROLE==='glc'){ssSet('pmc_k_'+CARD,v);pwShow(false);window.scrollTo(0,0);}else{KK=prevK;if(prevK)pull(true);document.getElementById('pwErr').textContent='Incorrect password.';}});return;}
- if(hash(v)===S.pin){glc=true;ssSet('glc_'+KEY,'1');ssSet('pmc_pw',v);pwShow(false);applyMode();showWeek();window.scrollTo(0,0);}
- else{document.getElementById('pwErr').textContent='Incorrect password.';document.getElementById('pwIn').select();}}
+ if(hash(v)===S.pin){glc=true;GLC_ME=null;ssSet('glc_'+KEY,'1');ssSet('pmc_pw',v);ssDel('pmc_me');pwShow(false);applyMode();showWeek();glcLockSel();window.scrollTo(0,0);return;}
+ if(API){document.getElementById('pwErr').textContent='Checking…';
+  api({action:'hubLogin',k:v},function(r){
+   if(r&&r.ok){glc=true;GLC_ME=r;ssSet('glc_'+KEY,'1');ssSet('pmc_pw',v);ssSet('pmc_me',JSON.stringify(r));pwShow(false);applyMode();showWeek();glcLockSel();window.scrollTo(0,0);}
+   else{document.getElementById('pwErr').textContent='Incorrect password.';document.getElementById('pwIn').select();}});return;}
+ document.getElementById('pwErr').textContent='Incorrect password.';document.getElementById('pwIn').select();}
 document.getElementById('glcLink').onclick=function(){pwShow(true);};
 document.getElementById('pwOk').onclick=pwTry;
 document.getElementById('pwCancel').onclick=function(){pwShow(false);};
@@ -1109,7 +1148,7 @@ document.getElementById('backBtn').onclick=function(){preview=false;applyMode();
 document.getElementById('createBtn').onclick=createTeacherCard;
 document.getElementById('liveCreate').onclick=liveCreate;
 document.getElementById('liveList').onclick=liveList;
-document.getElementById('apiUrl').value=lsGet('sisd_pmc_api')||API_URL||'';
+document.getElementById('apiUrl').value=API||'';
 document.getElementById('printBtn').onclick=function(){window.print();};
 document.getElementById('snapBtn').onclick=function(){var w=W();snapBlob(w,function(blob){download(blob,fname(w)+'.png');});};
 document.getElementById('saveBtn').onclick=function(){writeNow();download(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),fname(1)+'_backup.json');};
@@ -1123,6 +1162,162 @@ document.getElementById('clearBtn').onclick=function(){
  if(!confirm('Start a new blank card? Download a backup or save as PDF first if you need this one. Lesson times, timetable, PIN and settings will be kept.'))return;
  var keep={times:S.times,ends:S.ends,grace:S.grace,set:S.set,tt:S.tt,subj:S.subj,room:S.room||{},temail:S.temail,ttMode:S.ttMode,firstWk:S.firstWk,pin:S.pin};if(IS_TEACHER_CARD){keep.info=S.info;keep.dur=S.dur;}load(keep);hydrate();save();
 };
+
+/* ---------- GLC list, grade, three views, timetable import ---------- */
+document.body.classList.toggle('online',ONLINE);
+if(API_URL){['createWrap','createHint','apiWrap'].forEach(function(id){var e=document.getElementById(id);if(e)e.classList.add('gone');});}
+var GLC_ME=(function(){try{return JSON.parse(ssGet('pmc_me')||'null');}catch(e){return null;}})(),GLCS=[],VLINK='';
+function viewButtons(L){
+ function vb(t,d,u){return '<div class="vb"><b>'+t+'</b><p>'+d+'</p><button class="btn red" type="button" data-open="'+esc(u)+'">Open</button><button class="btn ghost" type="button" data-cp="'+esc(u)+'">Copy link</button></div>';}
+ return '<div class="viewbtns">'+vb('👩‍🏫 Teacher view','For teachers. They see today’s lessons and what other teachers have filled in, and fill in their own lesson while it is open. They cannot change the day.',L.teacher)+
+  vb('🔑 GLC view','For the GLCs of this grade. Everything can be changed. Asks for the GLC password.',L.glc)+
+  vb('👀 Live view','For the student and parents. View only, nothing can be changed.',L.view)+'</div>';
+}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-open]');if(!b)return;e.preventDefault();window.open(b.dataset.open);});
+function drawShare(){var el=document.getElementById('shareBtns');if(!el||!ONLINE||ROLE!=='glc'||!VLINK)return;el.innerHTML=viewButtons({teacher:TLINK,glc:baseUrl()+'?c='+CARD+(API_URL?'':'&api='+encodeURIComponent(API)),view:VLINK});}
+function gradeOf(name){for(var i=0;i<GLCS.length;i++)if(GLCS[i].name===name)return GLCS[i];return null;}
+function fillClasses(){var g=S.info.grade||'',dl=document.getElementById('clsList');if(!dl)return;var suf=['Z1','Z2','B1','B2','L1','L2','G1','G2'];dl.innerHTML=g?suf.map(function(x){return '<option value="'+g+x+'">';}).join(''):'';}
+function drawGlcSel(){
+ var sel=document.getElementById('glcSel');if(!sel||!GLCS.length)return;var cur=S.info.by||'',grp={},order=[],h='<option value="">— Select GLC —</option>';
+ GLCS.forEach(function(g){var k=g.grade==='All'?'Pastoral leadership (all grades)':'Grade '+g.grade;if(!grp[k]){grp[k]=[];order.push(k);}grp[k].push(g);});
+ order.forEach(function(k){h+='<optgroup label="'+esc(k)+'">'+grp[k].map(function(g){return '<option value="'+esc(g.name)+'">'+esc(g.name)+'</option>';}).join('')+'</optgroup>';});
+ if(cur&&!gradeOf(cur))h+='<option value="'+esc(cur)+'">'+esc(cur)+'</option>';
+ sel.innerHTML=h;sel.value=cur;glcLockSel();
+}
+function glcLockSel(){
+ document.body.classList.toggle('hubglc-me',!!(glc&&GLC_ME));
+ var sel=document.getElementById('glcSel'),gs=document.getElementById('gradeSel');if(!sel||ONLINE)return;
+ var me=glc&&GLC_ME&&GLC_ME.role==='glc'?GLC_ME:null;
+ if(me&&S.info.by!==me.name){S.info.by=me.name;S.info.glcId=me.id;S.info.grade=me.grade;sel.value=me.name;gs.value=me.grade;fillClasses();save();}
+ if(!teacherMode()){sel.disabled=!!me;var g=gradeOf(S.info.by);gs.disabled=!!me||!!(g&&g.grade!=='All');}
+}
+document.getElementById('glcSel').addEventListener('change',function(){
+ if(teacherMode())return;
+ S.info.by=this.value;if(!S.info.issued){S.info.issued=new Date().toISOString().slice(0,10);var iss=document.querySelector('[data-i=issued]');if(iss)iss.value=S.info.issued;}var g=gradeOf(this.value);S.info.glcId=g?g.id:'';if(g&&g.grade!=='All')S.info.grade=g.grade;
+ document.getElementById('gradeSel').value=S.info.grade||'';fillClasses();glcLockSel();save();
+});
+document.getElementById('gradeSel').addEventListener('change',function(){setTimeout(fillClasses,0);});
+if(API&&!ONLINE)api({action:'glcNames'},function(r){if(r&&r.ok){GLCS=r.glcs;drawGlcSel();}});
+fillClasses();
+function wipeDraft(){
+ var keep={times:S.times,ends:S.ends,grace:S.grace,set:S.set,pin:S.pin,pinV:S.pinV,info:{by:S.info.by,glcId:S.info.glcId,grade:S.info.grade}};
+ load(keep);try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}hydrate();
+ document.getElementById('ttPaste').value='';document.getElementById('ttImpOut').innerHTML='';
+}
+/* ---------- timetable import: everything happens in this browser ---------- */
+var DAYRX=[/^\s*mon/i,/^\s*tue/i,/^\s*wed/i,/^\s*thu/i,/^\s*fri/i];
+function dayOf(t){t=String(t||'');for(var i=0;i<5;i++)if(DAYRX[i].test(t))return i;return -1;}
+function tmin(t){var m=/(\d{1,2})[:.](\d{2})/.exec(t||'');return m?+m[1]*60+ +m[2]:null;}
+function periodOf(lbl){
+ lbl=String(lbl||'').replace(/\s+/g,' ').trim();if(!lbl)return null;
+ if(/break|lunch|recess|snack/i.test(lbl)&&!/\b(p|period|lesson)\s*\d/i.test(lbl))return -1;
+ if(/home\s*room|registration|\breg\b|tutor|^hr\b|form time|advisory/i.test(lbl))return 0;
+ var m=/\b(?:p|period|lesson|les)\s*\.?\s*(\d)\b/i.exec(lbl)||/^(\d)\b(?![:.]\d)/.exec(lbl);if(m)return +m[1];
+ var t=tmin(lbl);if(t!==null){var best=null,bd=21;for(var p=0;p<=7;p++){var s0=tmin(S.times[p]);if(s0!==null&&Math.abs(s0-t)<bd){bd=Math.abs(s0-t);best=p;}}return best;}
+ return null;
+}
+function parseCell(txt){
+ var lines=String(txt||'').split(/\r?\n|\s\|\s|;/).map(function(x){return x.replace(/\s+/g,' ').trim();}).filter(Boolean);
+ if(lines.length===1&&/\s[-–]\s|,\s/.test(lines[0]))lines=lines[0].split(/\s[-–]\s|,\s/).map(function(x){return x.trim();}).filter(Boolean);
+ var o={subj:'',teacher:'',room:''},rest=[];
+ lines.forEach(function(l){
+  var rm=/^(?:room|rm)\.?\s*(.+)$/i.exec(l);
+  if(!o.room&&(rm||/^[A-Z]{0,3}[ -]?\d{2,4}[A-Z]?$/.test(l))){o.room=rm?rm[1]:l;return;}
+  if(!o.teacher&&/^(mr|ms|mrs|miss|dr|mme|mx)\.?\s+\S/i.test(l)){o.teacher=l;return;}
+  var em=/\b(?:room|rm)\.?\s*([A-Z]?\d{2,4}[A-Z]?)\b/i.exec(l);if(!o.room&&em){o.room=em[1];l=l.replace(em[0],'').trim();}
+  var tm=/\b((?:Mr|Ms|Mrs|Miss|Dr)\.?\s+[A-Z][\w'’-]+(?:\s+[A-Z][\w'’-]+)?)/.exec(l);if(!o.teacher&&tm){o.teacher=tm[1];l=l.replace(tm[0],'').replace(/[\s,–-]+$/,'').trim();}
+  if(l)rest.push(l);
+ });
+ if(rest.length){o.subj=rest[0];if(!o.teacher&&rest.length>1)o.teacher=rest[1];if(!o.room&&rest.length>2)o.room=rest[2];}
+ return o;
+}
+function segments(rows){
+ var segs=[];
+ rows.forEach(function(r,i){var c=0,map={};r.forEach(function(x,j){var d=dayOf(x);if(d>=0&&String(x).trim().length<=20){map[j]=d;c++;}});if(c>=3)segs.push({row:i,map:map});});
+ return segs;
+}
+function transpose(rows){var n=0,t=[];rows.forEach(function(r){n=Math.max(n,r.length);});for(var j=0;j<n;j++){t.push(rows.map(function(r){return r[j]==null?'':String(r[j]);}));}return t;}
+function ttFromRows(rows){
+ rows=(rows||[]).map(function(r){return (r||[]).map(function(x){return x==null?'':String(x);});});
+ var segs=segments(rows);if(!segs.length){rows=transpose(rows);segs=segments(rows);}
+ if(!segs.length)return {n:0,err:'I could not find the day names (Monday to Friday) in this timetable.'};
+ var raw={},weeks=[];
+ segs.forEach(function(sg,si){
+  var wk='';for(var b=sg.row;b>=Math.max(0,sg.row-4)&&!wk;b--){var m=/week\s*([AB])\b/i.exec(rows[b].join(' '));if(m)wk=m[1].toUpperCase();}
+  weeks.push(wk);
+  var end=si+1<segs.length?segs[si+1].row:rows.length,first=Math.min.apply(null,Object.keys(sg.map).map(Number)),cur=null;
+  for(var r=sg.row+1;r<end;r++){
+   var row=rows[r],lbl=row.slice(0,first).join(' ').trim(),pp=periodOf(lbl);
+   if(pp!==null)cur=pp;else if(lbl)continue;
+   if(cur===null||cur<0)continue;
+   Object.keys(sg.map).forEach(function(j){var d=sg.map[j],txt=(row[j]||'').trim();if(!txt||cur>DAYS[d][2])return;
+    var k=(wk?wk+'-':'')+DAYS[d][0]+'-'+cur;raw[k]=(raw[k]?raw[k]+'\n':'')+txt;});
+  }
+ });
+ var out={tt:{},subj:{},room:{},n:0};
+ Object.keys(raw).forEach(function(k){var c=parseCell(raw[k]);if(c.teacher||c.subj){out.tt[k]=c.teacher||'';out.subj[k]=c.subj||'';out.room[k]=c.room||'';out.n++;}});
+ var wl={};weeks.forEach(function(w){if(w)wl[w]=1;});out.ab=Object.keys(wl).length>=2;
+ if(!out.ab)['tt','subj','room'].forEach(function(f){var o2={};Object.keys(out[f]).forEach(function(k){o2[k.replace(/^[AB]-/,'')]=out[f][k];});out[f]=o2;});
+ return out;
+}
+function applyImport(res){
+ var o=document.getElementById('ttImpOut');
+ if(!res||!res.n){o.innerHTML='<p class="imperr">'+esc((res&&res.err)||'No lessons were found. Please check the file, or copy the timetable table and paste it instead.')+'</p>';return;}
+ S.tt=res.tt;S.subj=res.subj;S.room=res.room;S.ttMode=res.ab?'AB':'same';
+ document.getElementById('ttMode').value=S.ttMode;renderTT();showWeek();save();
+ var tn={};Object.keys(res.tt).forEach(function(k){if(res.tt[k])tn[res.tt[k]]=1;});
+ o.innerHTML='<p class="impok">✓ Imported '+res.n+' lessons'+(res.ab?' for Week A and Week B':'')+' with '+Object.keys(tn).length+' teachers. Please check the grid below and correct anything that looks wrong.</p>';
+}
+function parseDelim(text,sep){
+ var rows=[],row=[],f='',q=false;
+ for(var i=0;i<text.length;i++){var c=text[i];
+  if(q){if(c==='"'){if(text[i+1]==='"'){f+='"';i++;}else q=false;}else f+=c;}
+  else if(c==='"'&&f==='')q=true;else if(c===sep){row.push(f);f='';}else if(c==='\n'){row.push(f);rows.push(row);row=[];f='';}else if(c!=='\r')f+=c;}
+ row.push(f);rows.push(row);return rows;
+}
+function rowsFromHtml(html){var d=new DOMParser().parseFromString(html,'text/html'),best=[];d.querySelectorAll('table').forEach(function(t){var rows=[].map.call(t.rows,function(r){var a=[];[].forEach.call(r.cells,function(c){var txt=(c.innerText||c.textContent||'').trim();if(!c.innerText){txt=c.innerHTML.replace(/<br\s*\/?>/gi,'\n').replace(/<\/(p|div|li)>/gi,'\n').replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&');}for(var s=0;s<(c.colSpan||1);s++)a.push(txt);});return a;});if(segments(rows).length||segments(transpose(rows)).length)best=best.concat(rows);});return best;}
+function loadScript(u,cb){var s=document.createElement('script');s.src=u;s.onload=function(){cb(true);};s.onerror=function(){cb(false);};document.head.appendChild(s);}
+function rowsFromItems(items){
+ /* items: {s,x,y,w} with y growing upwards (PDF coordinates) */
+ var heads=items.filter(function(i){return dayOf(i.s)>=0&&i.s.length<=12;});
+ if(heads.length<3)return [];
+ var hy=Math.max.apply(null,heads.map(function(h){return h.y;}));heads=heads.filter(function(h){return Math.abs(h.y-hy)<8;}).sort(function(a,b){return a.x-b.x;});
+ if(heads.length<3)return [];
+ var cx=heads.map(function(h){return h.x+h.w/2;}),gap=cx.length>1?(cx[cx.length-1]-cx[0])/(cx.length-1):100,left=cx[0]-gap/2;
+ var title=items.filter(function(i){return i.y>hy+2;}).map(function(i){return i.s;}).join(' ');
+ var body=items.filter(function(i){return i.y<hy-2;});
+ var labels=body.filter(function(i){return i.x+i.w<=left+4&&periodOf(i.s)!==null;}).sort(function(a,b){return b.y-a.y;});
+ var lab=[];labels.forEach(function(l){if(!lab.length||Math.abs(lab[lab.length-1].y-l.y)>6)lab.push(l);});
+ var rows=[[title],[''].concat(heads.map(function(h){return h.s;}))];
+ lab.forEach(function(l,li){
+  var top=li?(lab[li-1].y+l.y)/2:hy-2,bot=li+1<lab.length?(l.y+lab[li+1].y)/2:-1e9,r=[l.s];heads.forEach(function(){r.push('');});
+  body.filter(function(i){return i.x+i.w>left+4&&i.y<=Math.max(top,l.y+6)&&i.y>bot;}).sort(function(a,b){return b.y-a.y||a.x-b.x;}).forEach(function(i){
+   var c=i.x+i.w/2,bi=0,bd=1e9;cx.forEach(function(x,j){if(Math.abs(x-c)<bd){bd=Math.abs(x-c);bi=j;}});r[bi+1]+=(r[bi+1]?'\n':'')+i.s;});
+  rows.push(r);
+ });
+ return rows;
+}
+function rowsFromPdf(buf,cb){
+ function go(){var lib=window.pdfjsLib;lib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+  lib.getDocument({data:buf}).promise.then(function(pdf){var all=[],pg=1;
+   (function next(){if(pg>pdf.numPages){cb(all);return;}pdf.getPage(pg).then(function(page){return page.getTextContent();}).then(function(tc){
+    var items=tc.items.filter(function(i){return i.str&&i.str.trim();}).map(function(i){return {s:i.str.trim(),x:i.transform[4],y:i.transform[5],w:i.width||0};});
+    all=all.concat(rowsFromItems(items));pg++;next();}).catch(function(){cb(all.length?all:null);});})();
+  }).catch(function(){cb(null);});}
+ if(window.pdfjsLib)go();else loadScript('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js',function(ok){if(ok)go();else cb(null);});
+}
+document.getElementById('ttFile').addEventListener('change',function(e){
+ var f=e.target.files[0];e.target.value='';if(!f)return;var o=document.getElementById('ttImpOut'),n=f.name.toLowerCase();
+ o.innerHTML='<p class="hint">Reading '+esc(f.name)+'…</p>';
+ var rd=new FileReader();
+ if(/\.pdf$/.test(n)){rd.onload=function(){rowsFromPdf(new Uint8Array(rd.result),function(rows){applyImport(rows&&rows.length?ttFromRows(rows):{err:'The timetable could not be read from this PDF. Please try the Excel version, or copy the table and paste it.'});});};rd.readAsArrayBuffer(f);return;}
+ if(/\.xlsx?$/.test(n)){rd.onload=function(){var go=function(){try{var wb=XLSX.read(new Uint8Array(rd.result),{type:'array'}),rows=[];wb.SheetNames.forEach(function(sn){rows=rows.concat(XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:'',raw:false}));});applyImport(ttFromRows(rows));}catch(x){applyImport({err:'This spreadsheet could not be read.'});}};
+  if(window.XLSX)go();else loadScript('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js',function(ok){if(ok)go();else applyImport({err:'The spreadsheet reader could not load. Please check the internet connection.'});});};rd.readAsArrayBuffer(f);return;}
+ rd.onload=function(){var t=String(rd.result),l1=t.split('\n')[0];applyImport(ttFromRows(/<table/i.test(t)?rowsFromHtml(t):parseDelim(t,/\t/.test(t)?'\t':(/;/.test(l1)&&!/,/.test(l1)?';':','))));};rd.readAsText(f);
+});
+document.getElementById('ttPasteBtn').addEventListener('click',function(){var t=document.getElementById('ttPaste').value;if(!t.trim()){applyImport({err:'Please paste the timetable first.'});return;}applyImport(ttFromRows(parseDelim(t,/\t/.test(t)?'\t':',')));});
+document.getElementById('ttPaste').addEventListener('paste',function(e){var h=e.clipboardData&&e.clipboardData.getData('text/html');if(h&&/<table/i.test(h)){var rows=rowsFromHtml(h);if(rows.length){e.preventDefault();this.value=(e.clipboardData.getData('text/plain')||'').slice(0,4000);applyImport(ttFromRows(rows));}}});
+document.getElementById('ttClearBtn').addEventListener('click',function(){S.tt={};S.subj={};S.room={};renderTT();showWeek();save();document.getElementById('ttImpOut').innerHTML='';});
 
 if(teacherMode()){var td0=homeDay();if(td0){S.wk=td0.w;S.tab=DAYS[td0.i][0];}}
 if(!CAN_SAVE&&!ONLINE)document.getElementById('nosave').classList.add('on');
