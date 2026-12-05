@@ -57,6 +57,10 @@ tr.stu:hover{background:#faf3f4}
 .ccl label{display:inline-flex;align-items:center;gap:6px;margin:4px 14px 0 0;font-size:14px;color:var(--ink);cursor:pointer}
 .ccl input{width:auto}
 .p-view{background:#eef1fb;color:#3949ab}
+.ini{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;padding:0 6px;border-radius:99px;font-size:12px;font-weight:700;letter-spacing:.02em;color:#fff;vertical-align:middle;margin-right:6px}
+.ini.live{background:#1f7a45}.ini.away{background:#e67e00}.ini.off{background:#e8ebf0;color:#8a93a0}
+.presbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.presbar .ini{margin:0}.presleg{font-size:12px;color:var(--mut);margin-left:auto;white-space:nowrap}
+.dotl{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 4px 0 10px;vertical-align:middle}
 @media(max-width:640px){.hidem{display:none}}
 </style>
 </head>
@@ -112,6 +116,10 @@ tr.stu:hover{background:#faf3f4}
  <div class="tabs" id="tabs">
   <button data-tab="students" class="on">My students</button>
   <button data-tab="glcs" class="superonly">GLCs</button>
+ </div>
+ <div class="card superonly hide" id="presCard" style="padding:12px 16px">
+  <div class="presbar"><b style="font-size:14px">GLCs on the platform</b><span id="presList" class="presbar"><span class="hint" style="margin:0">Checking…</span></span>
+   <span class="presleg"><span class="dotl" style="background:#1f7a45"></span>Live<span class="dotl" style="background:#e67e00"></span>Away (page open, not in use)</span></div>
  </div>
 
  <!-- students -->
@@ -238,7 +246,7 @@ $('fReset').onclick=function(){$('fErr2').textContent='';if(!/^\d{6}$/.test($('f
 function showApp(){
  $('loginBox').classList.add('hide');$('app').classList.remove('hide');
  $('who').innerHTML=esc(ME.name)+(ME.role==='super'?' (super admin)':ME.role==='lead'?' (all grades)':' (GLC Grade '+esc(ME.grade)+')')+' · <a href="#" id="out" style="color:#fff">Sign out</a>';
- $('out').onclick=function(e){e.preventDefault();ss('hub_k',null);location.reload();};
+ $('out').onclick=function(e){e.preventDefault();if(window.__presOff)__presOff();ss('hub_k',null);location.reload();};
  document.querySelectorAll('.superonly').forEach(function(el){el.classList.toggle('hide',ME.role!=='super');});
  document.querySelectorAll('.leadok').forEach(function(el){el.classList.toggle('hide',ME.role==='glc');});
  $('aGrade').disabled=true;$('aGrade').value='';
@@ -428,14 +436,28 @@ function welcomeMail(g){
  return 'mailto:'+encodeURIComponent(g.email)+'?subject='+encodeURIComponent('Your access to the SISD Monitoring Hub')+'&body='+encodeURIComponent(body);
 }
 /* GLCs */
-function loadGlcs(){api({action:'hubGlcs',k:K},function(r){if(!r.ok)return;GLCS=r.glcs;drawGlcs();});}
+function loadGlcs(){api({action:'hubGlcs',k:K},function(r){if(!r.ok)return;GLCS=r.glcs;drawGlcs();drawPres();if(window.__presNow)__presNow();});}
+/* presence: initials green = live, orange = on the platform but away */
+var PRES={},PRES_OK=false;
+function initials(n){var w=String(n||'').trim().split(/\s+/),t='';if(/^(mr|ms|mrs|miss|dr|mx)\.?$/i.test(w[0])&&w.length>1)t=w.shift();
+ w=w.filter(function(x){return /[A-Za-z]/.test(x);});if(!w.length)return '?';
+ if(w.length===1)return ((t?t.charAt(0):'')+w[0].charAt(0)).toUpperCase();return (w[0].charAt(0)+w[w.length-1].charAt(0)).toUpperCase();}
+function presChip(g){var s=PRES[g.id]||'off',lab=s==='live'?'live now':s==='away'?'on the platform, away':'not on the platform';
+ return '<span class="ini '+s+'" title="'+esc(g.name)+': '+lab+'">'+esc(initials(g.name))+'</span>';}
+function drawPres(){if(!ME||ME.role!=='super')return;
+ var on=GLCS.filter(function(g){return PRES[g.id]==='live'||PRES[g.id]==='away';}).sort(function(a,b){return (PRES[a.id]==='live'?0:1)-(PRES[b.id]==='live'?0:1);});
+ $('presList').innerHTML=!PRES_OK?'<span class="hint" style="margin:0">Checking…</span>':on.length?on.map(presChip).join(''):'<span class="hint" style="margin:0">No GLCs on the platform right now.</span>';
+ document.querySelectorAll('#glcList tr[data-g]').forEach(function(tr){var g=GLCS.filter(function(x){return String(x.id)===tr.dataset.g;})[0],c=tr.querySelector('.ini');if(g&&c)c.outerHTML=presChip(g);});}
+window.__presIds=function(){return ME&&ME.role==='super'&&GLCS.length?GLCS.map(function(g){return String(g.id);}):null;};
+window.__presDraw=function(l){PRES=l||{};PRES_OK=true;drawPres();};
+window.__presErr=function(er){if(ME&&ME.role==='super'&&!PRES_OK)$('presList').innerHTML='<span class="hint" style="margin:0">'+(er==='Unknown action'?'Turns on once Presence.gs has been added to the school sheet script.':esc(er||''))+'</span>';};
 function drawGlcs(){
  var opts=GLCS.map(function(g){return '<option value="'+g.id+'">'+esc(g.name)+(g.grade?' ('+(g.grade==='All'?'All grades':'G'+esc(g.grade))+')':'')+'</option>';}).join('');
  $('aOwner').innerHTML='<option value="">Choose GLC</option>'+opts;
  var cur=$('fGlc').value;$('fGlc').innerHTML='<option value="">All GLCs</option>'+opts;$('fGlc').value=cur;
  if(!GLCS.length){$('glcList').innerHTML='<div class="empty">No GLCs yet. Add one above.</div>';return;}
  $('glcList').innerHTML='<p class="hint" style="margin:0 0 8px">Press <b>✉ Email</b> next to a temporary password to open a ready-to-send email in Outlook with the hub link, their temporary password and how to use the hub. When they first sign in, they must choose their own password, and it is then hidden from everyone, including you. Use <b>New password</b> to give someone a new temporary password if needed.</p><table><thead><tr><th>Name</th><th>Grade</th><th class="hidem">Email</th><th>Password</th><th>Students</th><th></th></tr></thead><tbody>'+GLCS.map(function(g){
-  return '<tr data-g="'+g.id+'"><td><b>'+esc(g.name)+'</b></td><td>'+esc(g.grade==='All'?'All grades':(g.grade||'Any'))+'</td><td class="hidem">'+esc(g.email||'')+'</td><td style="white-space:nowrap">'+(g.pw?'<code>'+esc(g.pw)+'</code> <span class="hint">temporary</span><br>'+(g.email?'<a class="btn sm" style="margin-top:4px;display:inline-block" href="'+esc(welcomeMail(g))+'">✉ Email '+esc(String(g.name).replace(/^(Mr|Ms|Mrs|Miss|Dr)\.?\s+/i,'').split(' ')[0])+' their sign in details</a>':''):'<span class="hint">Set by them</span>')+'</td><td>'+g.students+'</td><td style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-view>View students</button> <button class="btn ghost sm" data-pw>New password</button> <button class="btn red sm" data-gdel>Remove</button></td></tr>';}).join('')+'</tbody></table><div class="err" id="glcErr"></div>';
+  return '<tr data-g="'+g.id+'"><td style="white-space:nowrap">'+presChip(g)+'<b>'+esc(g.name)+'</b></td><td>'+esc(g.grade==='All'?'All grades':(g.grade||'Any'))+'</td><td class="hidem">'+esc(g.email||'')+'</td><td style="white-space:nowrap">'+(g.pw?'<code>'+esc(g.pw)+'</code> <span class="hint">temporary</span><br>'+(g.email?'<a class="btn sm" style="margin-top:4px;display:inline-block" href="'+esc(welcomeMail(g))+'">✉ Email '+esc(String(g.name).replace(/^(Mr|Ms|Mrs|Miss|Dr)\.?\s+/i,'').split(' ')[0])+' their sign in details</a>':''):'<span class="hint">Set by them</span>')+'</td><td>'+g.students+'</td><td style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-view>View students</button> <button class="btn ghost sm" data-pw>New password</button> <button class="btn red sm" data-gdel>Remove</button></td></tr>';}).join('')+'</tbody></table><div class="err" id="glcErr"></div>';
 }
 $('gAdd').onclick=function(){
  var o={action:'hubGlcSave',k:K,name:$('gName').value.trim(),grade:$('gGrade').value,email:$('gEmail').value.trim(),pw:$('gPw').value};$('gErr').textContent='';
@@ -691,6 +713,29 @@ function makePdf(list,title,status){
 
 /* resume session */
 (function(){var k=ss('hub_k');if(k){$('loginBtn').textContent='Signing in…';login(k,true);}})();
+</script>
+<script>
+/* GLC presence: tells the hub whether this GLC is here (live) or has the page open but is away */
+(function(){
+ var A=(typeof API==='string'&&API)||'https://script.google.com/macros/s/AKfycbzjtXrIUswR2UqPHj-eildRUCVEWteaXjDB4B0GhFOjoVGmQgtQQVjzrX9TohLG7dOf/exec';
+ var IDLE=5*60*1000,EVERY=45000,last=Date.now(),sent='',busy=false,t=null;
+ function key(){try{return sessionStorage.getItem('hub_k')||sessionStorage.getItem('pmc_pw')||sessionStorage.getItem('ooc_glc')||'';}catch(e){return '';}}
+ function state(){return document.visibilityState==='visible'&&document.hasFocus()&&Date.now()-last<IDLE?'live':'away';}
+ function send(force){var k=key();if(!k||busy)return;var s=state();if(!force&&s===sent)return;busy=true;
+  var o={action:'hubPresence',k:k,s:s};if(window.__presIds){var ids=window.__presIds();if(ids)o.ids=ids;}
+  fetch(A+'?n='+Date.now(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o)})
+   .then(function(r){return r.json();}).then(function(r){busy=false;sent=s;if(r&&r.ok&&r.list&&window.__presDraw)window.__presDraw(r.list);else if(r&&!r.ok&&window.__presErr)window.__presErr(r.error);})
+   .catch(function(){busy=false;});}
+ function tick(){clearTimeout(t);send(true);t=setTimeout(tick,window.__presIds&&window.__presIds()?20000:EVERY);}
+ function act(){var was=state();last=Date.now();if(was!=='live')send(false);}
+ ['mousemove','mousedown','keydown','scroll','touchstart'].forEach(function(ev){document.addEventListener(ev,act,{passive:true});});
+ ['focus','blur'].forEach(function(ev){window.addEventListener(ev,function(){if(ev==='focus')last=Date.now();setTimeout(function(){send(false);},50);});});
+ document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')last=Date.now();send(false);});
+ setInterval(function(){send(false);},30000); /* notice going idle */
+ window.__presNow=tick;
+ window.__presOff=function(){var k=key();if(!k)return;try{navigator.sendBeacon(A,new Blob([JSON.stringify({action:'hubPresence',k:k,s:'off'})],{type:'text/plain;charset=utf-8'}));}catch(e){}};
+ tick();
+})();
 </script>
 </body>
 </html>

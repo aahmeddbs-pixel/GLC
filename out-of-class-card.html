@@ -440,5 +440,28 @@ else{var saved=sessionStorage.getItem('ooc_glc');if(saved){K=saved;FROM_PW=true;
 })();
 </script>
 <script>document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-eye]');if(!b)return;e.preventDefault();var i=document.getElementById(b.dataset.eye),show=i.type==='password';i.type=show?'text':'password';b.textContent=show?'\u{1F648}':'\u{1F441}';b.setAttribute('aria-label',show?'Hide password':'Show password');b.title=b.getAttribute('aria-label');i.focus();});</script>
+<script>
+/* GLC presence: tells the hub whether this GLC is here (live) or has the page open but is away */
+(function(){
+ var A=(typeof API==='string'&&API)||'https://script.google.com/macros/s/AKfycbzjtXrIUswR2UqPHj-eildRUCVEWteaXjDB4B0GhFOjoVGmQgtQQVjzrX9TohLG7dOf/exec';
+ var IDLE=5*60*1000,EVERY=45000,last=Date.now(),sent='',busy=false,t=null;
+ function key(){try{return sessionStorage.getItem('hub_k')||sessionStorage.getItem('pmc_pw')||sessionStorage.getItem('ooc_glc')||'';}catch(e){return '';}}
+ function state(){return document.visibilityState==='visible'&&document.hasFocus()&&Date.now()-last<IDLE?'live':'away';}
+ function send(force){var k=key();if(!k||busy)return;var s=state();if(!force&&s===sent)return;busy=true;
+  var o={action:'hubPresence',k:k,s:s};if(window.__presIds){var ids=window.__presIds();if(ids)o.ids=ids;}
+  fetch(A+'?n='+Date.now(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o)})
+   .then(function(r){return r.json();}).then(function(r){busy=false;sent=s;if(r&&r.ok&&r.list&&window.__presDraw)window.__presDraw(r.list);else if(r&&!r.ok&&window.__presErr)window.__presErr(r.error);})
+   .catch(function(){busy=false;});}
+ function tick(){clearTimeout(t);send(true);t=setTimeout(tick,window.__presIds&&window.__presIds()?20000:EVERY);}
+ function act(){var was=state();last=Date.now();if(was!=='live')send(false);}
+ ['mousemove','mousedown','keydown','scroll','touchstart'].forEach(function(ev){document.addEventListener(ev,act,{passive:true});});
+ ['focus','blur'].forEach(function(ev){window.addEventListener(ev,function(){if(ev==='focus')last=Date.now();setTimeout(function(){send(false);},50);});});
+ document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')last=Date.now();send(false);});
+ setInterval(function(){send(false);},30000); /* notice going idle */
+ window.__presNow=tick;
+ window.__presOff=function(){var k=key();if(!k)return;try{navigator.sendBeacon(A,new Blob([JSON.stringify({action:'hubPresence',k:k,s:'off'})],{type:'text/plain;charset=utf-8'}));}catch(e){}};
+ tick();
+})();
+</script>
 </body>
 </html>
