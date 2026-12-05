@@ -173,6 +173,8 @@ table.lc th{background:var(--navy);color:#fff}
 .viewbtns .vb .btn{margin:2px 4px 0 0}
 #shareBar{display:none;margin-bottom:12px}
 .gone{display:none!important}
+.ccbox{border:1px solid #d9dee6;border-radius:10px;padding:10px 12px;margin:10px 0;background:#fff}
+.ccbox label{display:inline-flex;align-items:center;gap:6px;margin:6px 14px 0 0;font-size:14px;cursor:pointer}
 body.hubglc-me #pinRow{display:none!important}
 body.glcmode.online #shareBar{display:block}
 body.role-teacher #tabs,body.role-teacher #weeks{display:none!important}
@@ -340,6 +342,7 @@ footer a{color:var(--grey);cursor:pointer;text-decoration:underline}
   <h3>Live cards (school sheet)</h3>
   <p class="hint" style="margin-top:0">Live cards save every tap to your school Google Sheet, so you see entries straight away on any device. Each live card has three links: <b>GLC</b> (you — everything), <b>Teachers</b> (fill in today, view earlier days) and <b>Student &amp; parents</b> (view only).</p>
   <div class="fld" id="apiWrap"><label>School sheet web-app link</label><input type="text" id="apiUrl" placeholder="https://script.google.com/macros/s/…/exec"><p class="hint">Paste the link from the sheet's <b>Deploy → Web app</b> step. Saved on this device only.</p></div>
+  <div class="ccbox" id="ccBox"><b>CC — who else can view this card?</b><div id="ccList" class="hint">Loading…</div><p class="hint" id="ccPartner" style="margin:6px 0 0"></p></div>
   <div class="actions"><button class="btn red" id="liveCreate">Create live card for this student</button><button class="btn ghost" id="liveList">Show my live cards</button></div>
   <div id="liveOut"></div>
  </div>
@@ -1067,7 +1070,10 @@ function liveCreate(){
   var L=cardLinks(r.card,r.teacherKey,r.viewKey),nm=S.info.name;
   ssSet('pmc_k_'+r.card,glcPw());
   wipeDraft();
-  out.innerHTML='<p class="impok"><b>✓ Live card created for '+esc(nm)+'.</b> The draft has been deleted from this device.</p>'+viewButtons(L)+'<p class="hint">Find these links again any time with <b>Show my live cards</b>, or in the Monitoring Hub.</p>';
+  var ccb='';if(r.ccEmails&&r.ccEmails.length){var gb=gradeOf((GLC_ME&&GLC_ME.name)||'');var me=String((GLC_ME&&GLC_ME.name)||'').replace(/^(Mr|Ms|Mrs|Miss|Dr)\.?\s+/i,'').split(' ')[0]||'Abdul';
+   var body='Hi,\n\nI have set up a live monitoring card for '+nm+' and added you so you can follow it. You can view it any time here:\n\n'+L.view+'\n\nIt updates live as teachers fill it in. It is also in your list in the Monitoring Hub: https://sisd-monitoring.github.io\n\nRegards,\n'+me;
+   ccb='<p style="margin:8px 0 0"><b>CC:</b> '+esc(r.ccNames.join(', '))+' can now view this card. <a class="btn ghost" style="padding:5px 10px" href="mailto:'+r.ccEmails.map(encodeURIComponent).join(',')+'?subject='+encodeURIComponent('Monitoring card for '+nm)+'&body='+encodeURIComponent(body)+'">✉ Let them know in Outlook</a></p>';}
+  out.innerHTML='<p class="impok"><b>✓ Live card created for '+esc(nm)+'.</b> The draft has been deleted from this device.</p>'+ccb+viewButtons(L)+'<p class="hint">Find these links again any time with <b>Show my live cards</b>, or in the Monitoring Hub.</p>';
  });
 }
 function liveList(){
@@ -1177,24 +1183,32 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
 function drawShare(){var el=document.getElementById('shareBtns');if(!el||!ONLINE||ROLE!=='glc'||!VLINK)return;el.innerHTML=viewButtons({teacher:TLINK,glc:baseUrl()+'?c='+CARD+(API_URL?'':'&api='+encodeURIComponent(API)),view:VLINK});}
 function gradeOf(name){for(var i=0;i<GLCS.length;i++)if(GLCS[i].name===name)return GLCS[i];return null;}
 function fillClasses(){var g=S.info.grade||'',dl=document.getElementById('clsList');if(!dl)return;var suf=['Z1','Z2','B1','B2','L1','L2','G1','G2'];dl.innerHTML=g?suf.map(function(x){return '<option value="'+g+x+'">';}).join(''):'';}
+function drawCc(){
+ var el=document.getElementById('ccList');if(!el)return;var cc=S.cc||[],lead=GLCS.filter(function(g){return g.grade==='All';});
+ el.innerHTML=lead.length?lead.map(function(g){return '<label><input type="checkbox" data-cc="'+esc(g.id)+'"'+(cc.indexOf(g.id)>=0?' checked':'')+'> '+esc(g.name)+'</label>';}).join(''):'No one to add yet.';
+ var me=gradeOf(S.info.by),pt=me&&me.grade!=='All'?GLCS.filter(function(g){return g.grade===me.grade&&g.name!==me.name;}):[];
+ document.getElementById('ccPartner').textContent=pt.length?pt.map(function(g){return g.name;}).join(' and ')+' (Grade '+me.grade+' GLC) can see and manage this card automatically.':'';
+}
+document.addEventListener('change',function(e){var c=e.target;if(!c.dataset||c.dataset.cc===undefined)return;S.cc=(S.cc||[]).filter(function(x){return x!==c.dataset.cc;});if(c.checked)S.cc.push(c.dataset.cc);save();});
 function drawGlcSel(){
  var sel=document.getElementById('glcSel');if(!sel||!GLCS.length)return;var cur=S.info.by||'',grp={},order=[],h='<option value="">— Select GLC —</option>';
  GLCS.forEach(function(g){var k=g.grade==='All'?'Pastoral leadership (all grades)':'Grade '+g.grade;if(!grp[k]){grp[k]=[];order.push(k);}grp[k].push(g);});
  order.forEach(function(k){h+='<optgroup label="'+esc(k)+'">'+grp[k].map(function(g){return '<option value="'+esc(g.name)+'">'+esc(g.name)+'</option>';}).join('')+'</optgroup>';});
  if(cur&&!gradeOf(cur))h+='<option value="'+esc(cur)+'">'+esc(cur)+'</option>';
- sel.innerHTML=h;sel.value=cur;glcLockSel();
+ sel.innerHTML=h;sel.value=cur;glcLockSel();drawCc();
 }
 function glcLockSel(){
  document.body.classList.toggle('hubglc-me',!!(glc&&GLC_ME));
  var sel=document.getElementById('glcSel'),gs=document.getElementById('gradeSel');if(!sel||ONLINE)return;
  var me=glc&&GLC_ME&&GLC_ME.role==='glc'?GLC_ME:null;
  if(me&&S.info.by!==me.name){S.info.by=me.name;S.info.glcId=me.id;S.info.grade=me.grade;sel.value=me.name;gs.value=me.grade;fillClasses();save();}
+ if(GLCS.length)drawCc();
  if(!teacherMode()){sel.disabled=!!me;var g=gradeOf(S.info.by);gs.disabled=!!me||!!(g&&g.grade!=='All');}
 }
 document.getElementById('glcSel').addEventListener('change',function(){
  if(teacherMode())return;
  S.info.by=this.value;if(!S.info.issued){S.info.issued=new Date().toISOString().slice(0,10);var iss=document.querySelector('[data-i=issued]');if(iss)iss.value=S.info.issued;}var g=gradeOf(this.value);S.info.glcId=g?g.id:'';if(g&&g.grade!=='All')S.info.grade=g.grade;
- document.getElementById('gradeSel').value=S.info.grade||'';fillClasses();glcLockSel();save();
+ document.getElementById('gradeSel').value=S.info.grade||'';fillClasses();glcLockSel();drawCc();save();
 });
 document.getElementById('gradeSel').addEventListener('change',function(){setTimeout(fillClasses,0);});
 if(API&&!ONLINE)api({action:'glcNames'},function(r){if(r&&r.ok){GLCS=r.glcs;drawGlcSel();}});

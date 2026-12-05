@@ -47,6 +47,9 @@ tr.stu:hover{background:#faf3f4}
 .hide{display:none!important}
 .empty{color:var(--mut);padding:14px 4px}
 .edit td{background:#fbfbfd}
+.ccl label{display:inline-flex;align-items:center;gap:6px;margin:4px 14px 0 0;font-size:14px;color:var(--ink);cursor:pointer}
+.ccl input{width:auto}
+.p-view{background:#eef1fb;color:#3949ab}
 @media(max-width:640px){.hidem{display:none}}
 </style>
 </head>
@@ -82,6 +85,7 @@ tr.stu:hover{background:#faf3f4}
     <div><label>Monitoring for</label><select id="aDur"></select></div>
     <div class="leadok"><label>GLC</label><select id="aOwner"></select></div>
    </div>
+   <div style="margin-top:10px"><label>CC (can view this student’s card)</label><div class="ccl" id="aCc"></div><p class="hint" id="aCcHint" style="margin:4px 0 0"></p></div>
    <div class="err" id="addErr"></div>
    <button class="btn" id="addBtn">Save and create links</button>
    <div class="links" id="addOut"></div>
@@ -126,7 +130,10 @@ tr.stu:hover{background:#faf3f4}
 var API='https://script.google.com/macros/s/AKfycbzjtXrIUswR2UqPHj-eildRUCVEWteaXjDB4B0GhFOjoVGmQgtQQVjzrX9TohLG7dOf/exec';
 (function(){var q=new URLSearchParams(location.search);if(q.get('api'))API=q.get('api');})();
 var CARD_PAGE=new URL('monitoring-card.html',location.href).href.split('?')[0];
-var K='',ME=null,GLCS=[],STU=[];
+var K='',ME=null,GLCS=[],STU=[],LEADS=[];
+function ccBoxes(sel,pre){return LEADS.map(function(g){return '<label><input type="checkbox" data-'+pre+'="'+g.id+'"'+(sel.indexOf(g.id)>=0?' checked':'')+'> '+esc(g.name)+'</label>';}).join('')||'<span class="hint">No one to add yet.</span>';}
+function ccPicked(root,pre){return [].slice.call(root.querySelectorAll('[data-'+pre+']:checked')).map(function(x){return x.getAttribute('data-'+pre);});}
+function ccMail(names,emails,name,link){if(!emails||!emails.length)return '';var me=String(ME.name||'').replace(/^(Mr|Ms|Mrs|Miss|Dr)\.?\s+/i,'').split(' ')[0];if(ME.role==='super')me='Abdul';var body='Hi,\n\nI have set up a live monitoring card for '+name+' and added you so you can follow it. You can view it any time here:\n\n'+link+'\n\nIt updates live as teachers fill it in. It is also in your list in the Monitoring Hub: https://sisd-monitoring.github.io\n\nRegards,\n'+me;return ' <a class="btn ghost sm" href="mailto:'+emails.map(encodeURIComponent).join(',')+'?subject='+encodeURIComponent('Monitoring card for '+name)+'&body='+encodeURIComponent(body)+'">✉ Let '+esc(names.join(', '))+' know in Outlook</a>';}
 function ss(k,v){try{if(v===undefined)return sessionStorage.getItem(k);if(v===null)sessionStorage.removeItem(k);else sessionStorage.setItem(k,v);}catch(e){return null;}}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function $(id){return document.getElementById(id);}
@@ -157,6 +164,8 @@ function showApp(){
  if(ME.role==='glc'&&ME.grade){$('aGrade').value=ME.grade;$('aGrade').disabled=true;}
  $('listTitle').textContent=ME.role==='glc'?'Grade '+ME.grade+' students being monitored':'All monitored students';
  loadGlcs();loadStudents();
+ api({action:'glcNames'},function(r){if(r&&r.ok){LEADS=r.glcs.filter(function(g){return g.grade==='All'&&g.id!==ME.id;});$('aCc').innerHTML=ccBoxes([],'acc');}});
+ $('aCcHint').textContent=ME.role==='glc'?'The other Grade '+ME.grade+' GLC sees your students automatically.':'';
 }
 function login(pw,silent){
  if(!silent){$('loginErr').textContent='';$('loginBtn').disabled=true;$('loginBtn').textContent='Checking…';}
@@ -187,7 +196,7 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-cp]'
 });
 $('addBtn').onclick=function(){
  var o={action:'hubAdd',k:K,name:$('aName').value.trim(),grade:$('aGrade').value,cls:$('aCls').value.trim(),start:$('aStart').value,dur:$('aDur').value};
- if(ME.role!=='glc')o.owner=$('aOwner').value;
+ if(ME.role!=='glc')o.owner=$('aOwner').value;o.cc=ccPicked($('aCc'),'acc');
  $('addErr').textContent='';
  if(!o.name){$('addErr').textContent='Please type the student name.';return;}
  if(!o.grade){$('addErr').textContent='Please choose the grade.';return;}
@@ -195,7 +204,7 @@ $('addBtn').onclick=function(){
  $('addBtn').disabled=true;$('addBtn').textContent='Saving…';
  api(o,function(r){$('addBtn').disabled=false;$('addBtn').textContent='Save and create links';
   if(!r.ok){$('addErr').textContent=r.error||'Could not save.';return;}
-  var out=$('addOut');out.style.display='block';out.innerHTML='<p class="okmsg" style="margin:0 0 8px">✓ Saved. The card is ready.</p>'+linkBox(o.name,r.links);
+  var out=$('addOut');out.style.display='block';out.innerHTML='<p class="okmsg" style="margin:0 0 8px">✓ Saved. The card is ready.'+(r.ccNames&&r.ccNames.length?' CC: '+esc(r.ccNames.join(', '))+'.':'')+ccMail(r.ccNames,r.ccEmails,o.name,r.links.parent)+'</p>'+linkBox(o.name,r.links);$('aCc').innerHTML=ccBoxes([],'acc');
   $('aName').value='';$('aCls').value='';loadStudents();
  });
 };
@@ -209,17 +218,17 @@ function drawStudents(){
  if(!STU.length){$('list').innerHTML='<div class="empty">No students yet. Add one above.</div>';return;}
  var h='<table><thead><tr><th>Student</th><th>Grade / class</th><th class="hidem">Monitoring</th>'+(ME.role!=='glc'?'<th class="hidem">GLC</th>':'')+'<th>Lessons logged</th><th></th></tr></thead><tbody>';
  STU.forEach(function(s,i){var st=status(s);
-  h+='<tr class="stu" data-i="'+i+'"><td><b>'+esc(s.name)+'</b><br><span class="pill '+st[0]+'">'+st[1]+'</span></td>'+
+  h+='<tr class="stu" data-i="'+i+'"><td><b>'+esc(s.name)+'</b><br><span class="pill '+st[0]+'">'+st[1]+'</span>'+(s.ccNames&&s.ccNames.length&&s.access!=='view'?'<br><span class="hint">CC: '+esc(s.ccNames.join(', '))+'</span>':'')+'</td>'+
    '<td>'+esc(s.grade?'G'+s.grade:'')+(s.cls?' · '+esc(s.cls):'')+'</td>'+
    '<td class="hidem">'+nice(s.week)+' to '+nice(endOf(s))+'<br><span class="hint">'+s.dur+' week'+(s.dur>1?'s':'')+'</span></td>'+
    (ME.role!=='glc'?'<td class="hidem">'+esc(s.ownerName)+'</td>':'')+
    '<td>'+s.lessons+(s.pct!==null?'<br><span class="hint">'+s.pct+'% targets met</span>':'')+(s.absent?'<br><span class="hint" style="color:var(--no)">'+s.absent+' absent</span>':'')+'</td>'+
-   '<td style="white-space:nowrap;text-align:right"><button class="btn sm" data-open="'+i+'">Open</button> <button class="btn ghost sm" data-links="'+i+'">Links</button> <button class="btn ghost sm" data-edit="'+i+'">Edit</button></td></tr>'+
+   '<td style="white-space:nowrap;text-align:right">'+(s.access==='view'?'<span class="pill p-view">CC · view only</span> <button class="btn sm" data-open="'+i+'">View</button>':'<button class="btn sm" data-open="'+i+'">Open</button> <button class="btn ghost sm" data-links="'+i+'">Links</button> <button class="btn ghost sm" data-edit="'+i+'">Edit</button>')+'</td></tr>'+
    '<tr class="hide" id="x'+i+'"><td colspan="'+(ME.role!=='glc'?6:5)+'"></td></tr>';
  });
  $('list').innerHTML=h+'</tbody></table>';
 }
-function openCard(s){ss('pmc_k_'+s.card,K);location.href=CARD_PAGE+'?c='+encodeURIComponent(s.card)+(API.indexOf('script.google.com')<0?'&api='+encodeURIComponent(API):'');}
+function openCard(s){if(s.access==='view'){window.open(s.links.parent);return;}ss('pmc_k_'+s.card,K);location.href=CARD_PAGE+'?c='+encodeURIComponent(s.card)+(API.indexOf('script.google.com')<0?'&api='+encodeURIComponent(API):'');}
 $('list').addEventListener('click',function(e){
  var b=e.target.closest('button'),tr=e.target.closest('tr.stu');if(!tr)return;var i=+tr.dataset.i,s=STU[i],x=$('x'+i);
  if(b&&b.dataset.links!==undefined){var c=x.firstChild;if(!x.classList.contains('hide')&&c.dataset.m==='l'){x.classList.add('hide');return;}c.dataset.m='l';c.innerHTML='<div class="links" style="display:block;margin:0">'+linkBox(s.name,s.links)+'</div>';x.classList.remove('hide');return;}
@@ -237,14 +246,18 @@ function editForm(s){
   '<div><label>Class</label><input data-e="cls" value="'+esc(s.cls)+'"></div>'+
   '<div><label>Start date</label><input type="date" data-e="start" value="'+esc(s.week)+'"></div>'+
   '<div><label>Monitoring for</label><select data-e="dur">'+d+'</select></div>'+ow+
-  '</div><div class="err"></div><button class="btn sm" data-save>Save changes</button> <button class="btn red sm" data-del>Remove student</button>'+
+  '</div><div style="margin-top:8px"><label>CC (can view)</label><div class="ccl">'+ccBoxes(s.cc||[],'ecc')+'</div></div><div class="err"></div><button class="btn sm" data-save>Save changes</button> <button class="btn red sm" data-del>Remove student</button>'+
   '<p class="hint">Removing takes the student off the list and stops the links working. The lessons already logged stay in the school sheet.</p></div>';
 }
 $('list').addEventListener('click',function(e){
  var f=e.target.closest('.editf');if(!f)return;var b=e.target.closest('button');if(!b)return;
  var err=f.querySelector('.err');
- if(b.dataset.save!==undefined){var o={action:'hubEdit',k:K,card:f.dataset.card};f.querySelectorAll('[data-e]').forEach(function(el){o[el.dataset.e]=el.value;});
-  b.disabled=true;b.textContent='Saving…';api(o,function(r){b.disabled=false;b.textContent='Save changes';if(!r.ok){err.textContent=r.error;return;}loadStudents();});}
+ if(b.dataset.save!==undefined){var o={action:'hubEdit',k:K,card:f.dataset.card};f.querySelectorAll('[data-e]').forEach(function(el){o[el.dataset.e]=el.value;});o.cc=ccPicked(f,'ecc');var before=(STU.filter(function(x){return x.card===o.card;})[0]||{}).cc||[];
+  b.disabled=true;b.textContent='Saving…';api(o,function(r){b.disabled=false;b.textContent='Save changes';if(!r.ok){err.textContent=r.error;return;}
+   var newIds=o.cc.filter(function(x){return before.indexOf(x)<0;});
+   if(newIds.length){var nn=[],ne=[];LEADS.forEach(function(g){if(newIds.indexOf(g.id)>=0)nn.push(g.name);});r.ccNames.forEach(function(n,j){if(nn.indexOf(n)>=0)ne.push(r.ccEmails[j]);});
+    err.innerHTML='<span class="okmsg">✓ Saved.</span>'+ccMail(nn,ne,r.name,r.parent);setTimeout(loadStudents,8000);return;}
+   loadStudents();});}
  if(b.dataset.del!==undefined){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap again to remove';setTimeout(function(){b.dataset.sure='';b.textContent='Remove student';},4000);return;}
   api({action:'hubRemove',k:K,card:f.dataset.card},function(r){if(!r.ok){err.textContent=r.error;return;}loadStudents();});}
 });
