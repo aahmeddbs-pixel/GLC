@@ -392,16 +392,20 @@ function editForm(s){
  var g='';['6','7','8','9','10','11','12'].forEach(function(v){g+='<option'+(v===String(s.grade)?' selected':'')+'>'+v+'</option>';});
  var ow='';if(ME.role!=='glc'){ow='<div><label>GLC</label><select data-e="owner"><option value="">None</option>'+GLCS.map(function(x){return '<option value="'+x.id+'"'+(x.id===s.owner?' selected':'')+'>'+esc(x.name)+'</option>';}).join('')+'</select></div>';}
  return '<div class="links editf" style="display:block;margin:0" data-card="'+esc(s.card)+'"><div class="grid">'+
-  '<div style="grid-column:span 2"><label>Student (from timetable)</label><div style="padding:9px 0"><b>'+esc(s.name)+'</b> · Grade '+esc(s.grade)+(s.cls?' · '+esc(s.cls):'')+'</div></div>'+
+  '<div style="grid-column:span 2"><label>Student (from timetable)</label><div style="padding:9px 0"><b>'+esc(s.name)+'</b></div></div>'+
+  '<div><label>Grade</label><select data-e="grade" data-was="'+esc(s.grade)+'">'+(s.grade?'':'<option value="">Choose</option>')+g+'</select></div>'+
+  '<div><label>Homeroom</label><input data-e="cls" maxlength="12" value="'+esc(s.cls||'')+'" placeholder="e.g. 10Z1"></div>'+
   '<div><label>Start date</label><input type="date" data-e="start" value="'+esc(s.week)+'"></div>'+
   '<div><label>Monitoring for</label><select data-e="dur">'+d+'</select></div>'+ow+
-  '</div><div style="margin-top:8px"><label>CC (can view)</label><div class="ccl">'+ccBoxes(s.cc||[],'ecc')+'</div></div><div class="err"></div><button class="btn sm" data-save>Save changes</button> <button class="btn red sm" data-del>Remove student</button>'+
+  '</div>'+(ME.role==='glc'?'<p class="hint gmove hide" style="margin:6px 0 0">⚠ Moving this student to another grade hands them to that grade’s GLCs, and they leave your list.</p>':'')+'<div style="margin-top:8px"><label>CC (can view)</label><div class="ccl">'+ccBoxes(s.cc||[],'ecc')+'</div></div><div class="err"></div><button class="btn sm" data-save>Save changes</button> <button class="btn red sm" data-del>Remove student</button>'+
   '<p class="hint">Removing takes the student off the list and stops the links working. The lessons already logged stay in the school sheet.</p></div>';
 }
+$('list').addEventListener('change',function(e){var el=e.target;if(!el.matches||!el.matches('.editf [data-e=grade]'))return;var w=el.closest('.editf').querySelector('.gmove');if(w)w.classList.toggle('hide',el.value===el.dataset.was);
+ var h=el.closest('.editf').querySelector('[data-e=cls]');if(h&&/^\d{1,2}/.test(h.value)&&h.value.replace(/^(\d{1,2}).*/,'$1')!==el.value)h.value=el.value+h.value.replace(/^\d{1,2}/,'');});
 $('list').addEventListener('click',function(e){
  var f=e.target.closest('.editf');if(!f)return;var b=e.target.closest('button');if(!b)return;
  var err=f.querySelector('.err');
- if(b.dataset.save!==undefined){var o={action:'hubEdit',k:K,card:f.dataset.card};f.querySelectorAll('[data-e]').forEach(function(el){o[el.dataset.e]=el.value;});o.cc=ccPicked(f,'ecc');var before=(STU.filter(function(x){return x.card===o.card;})[0]||{}).cc||[];
+ if(b.dataset.save!==undefined){var o={action:'hubEdit',k:K,card:f.dataset.card};f.querySelectorAll('[data-e]').forEach(function(el){o[el.dataset.e]=String(el.value).trim();});if(!o.grade){err.textContent='Please choose the student’s grade.';return;}o.cls=o.cls.toUpperCase();o.cc=ccPicked(f,'ecc');var before=(STU.filter(function(x){return x.card===o.card;})[0]||{}).cc||[];
   b.disabled=true;b.textContent='Saving…';api(o,function(r){b.disabled=false;b.textContent='Save changes';if(!r.ok){err.textContent=r.error;return;}
    var newIds=o.cc.filter(function(x){return before.indexOf(x)<0;});
    if(newIds.length){var nn=[],ne=[];LEADS.forEach(function(g){if(newIds.indexOf(g.id)>=0)nn.push(g.name);});r.ccNames.forEach(function(n,j){if(nn.indexOf(n)>=0)ne.push(r.ccEmails[j]);});
