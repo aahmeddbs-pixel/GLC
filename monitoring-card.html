@@ -1297,7 +1297,10 @@ function detectInfo(rows){
  /* the timetable shows the student as an initial and a surname at the top right, e.g. "J. Smith" or "J SMITH" */
  var SN="[A-Za-zÀ-ÖØ-öø-ÿ'’\\-]{2,}(?:[ \\-][A-Za-zÀ-ÖØ-öø-ÿ'’\\-]{2,}){0,3}";
  var INI=new RegExp('^([A-Z](?:\\.\\s*|\\s+)(?:[A-Z](?:\\.\\s*|\\s+))?)('+SN+')$'),INI2=new RegExp('^('+SN+'),?\\s+([A-Z])\\.?$');
- var hit=false;(rows||[]).some(function(r){var cells=(r||[]).map(function(c){return String(c||'').trim();});
+ var GL=/^G?\s?((?:6|7|8|9|10|11|12)[A-Z]\d)\s*([A-Z][A-Za-zÀ-ÖØ-öø-ÿ'’\-]+)((?:\s+[A-Za-zÀ-ÖØ-öø-ÿ'’\-]+)+)$/;
+ (rows||[]).some(function(r){return (r||[]).some(function(c){return String(c||'').split(/\s{2,}|\t|\n/).some(function(x){var g=GL.exec(x.trim());if(!g||bad.test(x))return false;
+  ini={first:g[2].charAt(0)+'.',last:g[3].trim()};if(!o.cls){o.cls=g[1];o.grade=/^\d+/.exec(g[1])[0];}return true;});});});
+ var hit=!!ini;if(!ini)(rows||[]).some(function(r){var cells=(r||[]).map(function(c){return String(c||'').trim();});
   if(cells.some(function(c){return dayOf(c)>=0&&c.length<=12;}))return true;
   for(var j=cells.length-1;j>=0;j--){var parts=cells[j].split(/\s{2,}|\s+[-–|]\s+|\t|\n/);for(var q=parts.length-1;q>=0;q--){var x=parts[q].trim(),a=INI.exec(x),b2=INI2.exec(x);
    if(a&&!bad.test(x)&&!/\d/.test(x)){ini={first:a[1].replace(/[\s.]/g,'').split('').join('. ')+'.',last:a[2]};hit=true;return true;}
@@ -1307,6 +1310,8 @@ function detectInfo(rows){
   cs.forEach(function(c){c.split(/\s{2,}|\t|\n/).forEach(function(x){x=x.trim();if(x.length>=3&&x.length<=40&&/[A-Za-z]{2}/.test(x)&&o.top.indexOf(x)<0&&o.top.length<10)o.top.push(x);});});return false;});
  if(ini){var tc=function(w){return w===w.toUpperCase()?w.toLowerCase().replace(/(^|[\s\-'’])([a-zà-ÿ])/g,function(m,p1,p2){return p1+p2.toUpperCase();}):w;};
   o.first=ini.first;o.last=tc(ini.last);o.name=o.first+' '+o.last;return o;}
+ if(cand){var c0=cand.replace(/\s+/g,' ').trim(),lc3=/^(.+?),\s*(.+)$/.exec(c0),fn,ln;if(lc3){fn=lc3[2];ln=lc3[1];}else{var pp=c0.split(' ');fn=pp[0];ln=pp.slice(1).join(' ');}
+  if(fn&&ln){o.first=fn.charAt(0).toUpperCase()+'.';o.last=ln;o.name=o.first+' '+o.last;return o;}}
  if(!cand){var stop=false;(rows||[]).some(function(r){if(stop)return true;return (r||[]).some(function(c){c=String(c||'');if(dayOf(c)>=0&&c.trim().length<=12){stop=true;return true;}
   var parts=c.split(/\s+[-–|]\s+|\s*\(\s*|\)\s*|\t/);for(var i=0;i<parts.length;i++){var x=parts[i].trim().replace(/[,;:]+$/,'');
    var lc=/^([A-Z][A-Za-zÀ-ÿ'’\-]+(?:\s+[A-Z][A-Za-zÀ-ÿ'’\-]+)*),\s*([A-Z][A-Za-zÀ-ÿ'’\-]+(?:\s+[A-Z][A-Za-zÀ-ÿ'’\-]+)*)$/.exec(x);
@@ -1350,7 +1355,8 @@ function namePick(top,cb){
  window.__namePick=cb;
  return '<div class="npick"><b>Which of these is the student’s name?</b> Tap it: '+top.map(function(t,i){return '<button type="button" class="npb" data-np="'+i+'">'+esc(t)+'</button>';}).join(' ')+'</div>';
 }
-function splitName(t){t=String(t).replace(/\s+/g,' ').trim();var m=/^([A-Z](?:\.\s*|\s+)(?:[A-Z](?:\.\s*|\s+))?)(.+)$/.exec(t);if(m)return {first:m[1].replace(/[\s.]/g,'').split('').join('. ')+'.',last:m[2]};
+function splitName(t){t=String(t).replace(/\s+/g,' ').trim().replace(/^G?\s?(?:6|7|8|9|10|11|12)[A-Z]\d\s*/,'');var r0=splitName0(t);if(r0.first&&r0.first.replace(/[^A-Za-z]/g,'').length>2)r0.first=r0.first.charAt(0).toUpperCase()+'.';return r0;}
+function splitName0(t){var m=/^([A-Z](?:\.\s*|\s+)(?:[A-Z](?:\.\s*|\s+))?)(.+)$/.exec(t);if(m)return {first:m[1].replace(/[\s.]/g,'').split('').join('. ')+'.',last:m[2]};
  var c=/^(.+?),\s*(.+)$/.exec(t);if(c)return {first:c[2],last:c[1]};var p=t.split(' ');return {first:p[0],last:p.slice(1).join(' ')};}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-np]');if(!b||!window.__namePick)return;window.__namePick(b.textContent);});
 function applyInfo(inf){
