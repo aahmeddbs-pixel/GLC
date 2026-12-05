@@ -1169,6 +1169,7 @@ function pwTry(){var v=document.getElementById('pwIn').value;
  if(hash(v)===S.pin){glc=true;GLC_ME=null;ssSet('glc_'+KEY,'1');ssSet('pmc_pw',v);ssDel('pmc_me');pwShow(false);applyMode();showWeek();glcLockSel();window.scrollTo(0,0);return;}
  if(API){document.getElementById('pwErr').textContent='Checking…';
   api({action:'hubLogin',k:v},function(r){
+   if(r&&r.ok&&r.mustChange){document.getElementById('pwErr').innerHTML='Please sign in to the <a href="monitoring-hub.html">Monitoring Hub</a> first to set your own password.';return;}
    if(r&&r.ok){glc=true;GLC_ME=r;ssSet('glc_'+KEY,'1');ssSet('pmc_pw',v);ssSet('pmc_me',JSON.stringify(r));pwShow(false);applyMode();showWeek();glcLockSel();window.scrollTo(0,0);}
    else{document.getElementById('pwErr').textContent='Incorrect password.';document.getElementById('pwIn').select();}});return;}
  document.getElementById('pwErr').textContent='Incorrect password.';document.getElementById('pwIn').select();}

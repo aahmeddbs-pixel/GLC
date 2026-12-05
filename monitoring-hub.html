@@ -26,6 +26,9 @@ input,select{width:100%;padding:9px 10px;border:1px solid var(--line);border-rad
 .err{color:var(--no);font-size:14px;min-height:1.2em;margin-top:6px}
 .okmsg{color:var(--ok);font-size:14px}
 .login{max-width:420px;margin:40px auto}
+.rules{list-style:none;padding:0;margin:10px 0 0;font-size:13px}.rules li{margin:3px 0;color:var(--mut)}.rules li.ok{color:var(--ok)}.rules li.no::before{content:'○ ';}.rules li.ok::before{content:'✓ ';}
+.pwmodal{position:fixed;inset:0;background:rgba(20,24,32,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.pwmodal.hide{display:none}
 .pwwrap{position:relative}
 .pwwrap input{padding-right:44px}
 .eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:none;cursor:pointer;padding:6px 8px;font-size:18px;line-height:1;color:var(--mut)}
@@ -69,6 +72,40 @@ tr.stu:hover{background:#faf3f4}
  <div class="pwwrap"><input type="password" id="pw" autocomplete="current-password"><button type="button" class="eye" data-eye="pw" aria-label="Show password" title="Show password">👁</button></div>
  <div class="err" id="loginErr"></div>
  <button class="btn" id="loginBtn" style="margin-top:8px">Sign in</button>
+ <a href="#" id="forgotLink" style="margin-left:12px;font-size:14px;color:var(--maroon)">Forgot password?</a>
+</div>
+
+<!-- forgot password -->
+<div class="card login hide" id="forgotBox">
+ <h2>Reset your password</h2>
+ <div id="fStep1">
+  <p class="hint" style="margin:0 0 10px">Type your school email address. We will email you a 6-digit PIN.</p>
+  <label for="fEmail">School email</label><input type="email" id="fEmail" autocomplete="email" placeholder="name@sisd.ae">
+  <div class="err" id="fErr1"></div>
+  <button class="btn" id="fSend">Send PIN</button> <a href="#" class="backLogin" style="margin-left:12px;font-size:14px;color:var(--maroon)">Back to sign in</a>
+ </div>
+ <div id="fStep2" class="hide">
+  <p class="okmsg" id="fSent" style="margin:0 0 10px"></p>
+  <label for="fPin">6-digit PIN from the email</label><input id="fPin" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="123456">
+  <div style="margin-top:10px"><label for="fPw">New password</label><div class="pwwrap"><input type="password" id="fPw" autocomplete="new-password"><button type="button" class="eye" data-eye="fPw" aria-label="Show password" title="Show password">👁</button></div></div>
+  <div style="margin-top:10px"><label for="fPw2">Type it again</label><div class="pwwrap"><input type="password" id="fPw2" autocomplete="new-password"><button type="button" class="eye" data-eye="fPw2" aria-label="Show password" title="Show password">👁</button></div></div>
+  <ul class="rules" id="fRules"></ul>
+  <div class="err" id="fErr2"></div>
+  <button class="btn" id="fReset">Reset password</button> <a href="#" id="fAgain" style="margin-left:12px;font-size:14px;color:var(--maroon)">Send a new PIN</a>
+ </div>
+</div>
+
+<!-- first sign-in: choose your own password -->
+<div class="pwmodal hide" id="newPwBox"><div class="card" style="max-width:440px;width:100%">
+ <h2>Welcome! Please set your own password</h2>
+ <p class="hint" style="margin:0 0 10px">You signed in with a temporary password. Choose a new one that only you know.</p>
+ <label for="nPw">New password</label><div class="pwwrap"><input type="password" id="nPw" autocomplete="new-password"><button type="button" class="eye" data-eye="nPw" aria-label="Show password" title="Show password">👁</button></div>
+ <div style="margin-top:10px"><label for="nPw2">Type it again</label><div class="pwwrap"><input type="password" id="nPw2" autocomplete="new-password"><button type="button" class="eye" data-eye="nPw2" aria-label="Show password" title="Show password">👁</button></div></div>
+ <ul class="rules" id="nRules"></ul>
+ <div class="err" id="nErr"></div>
+ <button class="btn" id="nSave">Save my password</button>
+</div></div>
+<div style="display:none">
 </div>
 
 <div id="app" class="hide">
@@ -153,7 +190,7 @@ function ccMail(names,emails,name,link){if(!emails||!emails.length)return '';var
 function ss(k,v){try{if(v===undefined)return sessionStorage.getItem(k);if(v===null)sessionStorage.removeItem(k);else sessionStorage.setItem(k,v);}catch(e){return null;}}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function $(id){return document.getElementById(id);}
-function api(obj,cb){
+function api(obj,cb){var cb0=cb;cb=function(r){if(r&&r.mustChange&&obj.action!=='hubLogin'&&ME){ME.mustChange=true;askNewPw();}cb0(r);};
  var t=setTimeout(function(){cb({ok:false,error:'The school sheet is taking too long. Please try again.'});cb=function(){};},25000);
  fetch(API+'?n='+Date.now(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(obj)})
   .then(function(r){return r.json();}).then(function(r){clearTimeout(t);cb(r);})
@@ -170,6 +207,33 @@ function status(st){var t=todayIso();if(t<st.week)return ['p-soon','Starts '+nic
 document.addEventListener('click',function(e){var b=e.target.closest('[data-eye]');if(!b)return;var i=$(b.dataset.eye),show=i.type==='password';
  i.type=show?'text':'password';b.textContent=show?'🙈':'👁';b.setAttribute('aria-label',show?'Hide password':'Show password');b.title=b.getAttribute('aria-label');i.focus();});
 function friendly(r){return r&&r.error==='Unknown action'?'The school sheet has not been updated for the hub yet, so sign in is not available. Please try again once the update is done.':(r&&r.error)||'Incorrect password.';}
+/* ---------- passwords ---------- */
+function pwChecks(pw,pw2){var low=String(pw||'').toLowerCase(),runs=false;
+ var seq='abcdefghijklmnopqrstuvwxyz',dig='01234567890';for(var i=0;i+4<=low.length;i++){var c=low.substr(i,4),r=c.split('').reverse().join('');if(seq.indexOf(c)>=0||seq.indexOf(r)>=0||dig.indexOf(c)>=0||dig.indexOf(r)>=0)runs=true;}
+ return [[pw.length>=8,'At least 8 characters'],[/^[A-Za-z0-9]*$/.test(pw)&&pw.length>0,'Letters and numbers only'],[/[A-Z]/.test(pw),'At least one capital letter'],[/[a-z]/.test(pw),'At least one small letter'],[/[0-9]/.test(pw),'At least one number'],
+  [pw.length>0&&!/(.)\1\1/.test(low)&&!runs&&!/password|passw0rd|qwerty|sisd|school|teacher|welcome|admin|letmein|12345/.test(low),'Not easy to guess (no common words, abcd, 1234 or repeats)'],[pw.length>0&&pw===pw2,'Both boxes match']];}
+function drawRules(id,a,b){var c=pwChecks($(a).value,$(b).value);$(id).innerHTML=c.map(function(x){return '<li class="'+(x[0]?'ok':'no')+'">'+x[1]+'</li>';}).join('');return c.every(function(x){return x[0];});}
+['nPw','nPw2'].forEach(function(i){$(i).addEventListener('input',function(){$('nErr').textContent='';drawRules('nRules','nPw','nPw2');});});
+['fPw','fPw2','fPin'].forEach(function(i){$(i).addEventListener('input',function(){$('fErr2').textContent='';drawRules('fRules','fPw','fPw2');});});
+function askNewPw(){$('newPwBox').classList.remove('hide');drawRules('nRules','nPw','nPw2');setTimeout(function(){$('nPw').focus();},50);}
+$('nSave').onclick=function(){if(!drawRules('nRules','nPw','nPw2')){$('nErr').textContent='Please meet every point in the list first.';return;}
+ var pw=$('nPw').value;$('nSave').disabled=true;$('nSave').textContent='Saving…';
+ api({action:'hubSetPw',k:K,pw:pw},function(r){$('nSave').disabled=false;$('nSave').textContent='Save my password';
+  if(!r.ok){$('nErr').textContent=r.error;return;}K=pw;ss('hub_k',pw);ME.mustChange=false;$('nPw').value='';$('nPw2').value='';$('newPwBox').classList.add('hide');showApp();});};
+$('forgotLink').onclick=function(e){e.preventDefault();$('loginBox').classList.add('hide');$('forgotBox').classList.remove('hide');$('fStep1').classList.remove('hide');$('fStep2').classList.add('hide');$('fEmail').focus();};
+document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('.backLogin');if(!a)return;e.preventDefault();$('forgotBox').classList.add('hide');$('loginBox').classList.remove('hide');});
+function sendPin(){var em=$('fEmail').value.trim();$('fErr1').textContent='';if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){$('fErr1').textContent='Please type your school email address.';return;}
+ $('fSend').disabled=true;$('fSend').textContent='Sending…';
+ api({action:'hubForgot',email:em},function(r){$('fSend').disabled=false;$('fSend').textContent='Send PIN';if(!r.ok){$('fErr1').textContent=r.error;return;}
+  $('fSent').textContent=r.msg+' Check your junk folder too.';$('fStep1').classList.add('hide');$('fStep2').classList.remove('hide');drawRules('fRules','fPw','fPw2');$('fPin').focus();});}
+$('fSend').onclick=sendPin;$('fEmail').addEventListener('keydown',function(e){if(e.key==='Enter')sendPin();});
+$('fAgain').onclick=function(e){e.preventDefault();$('fStep2').classList.add('hide');$('fStep1').classList.remove('hide');};
+$('fReset').onclick=function(){$('fErr2').textContent='';if(!/^\d{6}$/.test($('fPin').value.trim())){$('fErr2').textContent='Please type the 6-digit PIN from the email.';return;}
+ if(!drawRules('fRules','fPw','fPw2')){$('fErr2').textContent='Please meet every point in the list first.';return;}
+ $('fReset').disabled=true;$('fReset').textContent='Resetting…';
+ api({action:'hubResetPw',email:$('fEmail').value.trim(),pin:$('fPin').value.trim(),pw:$('fPw').value},function(r){$('fReset').disabled=false;$('fReset').textContent='Reset password';
+  if(!r.ok){$('fErr2').textContent=r.error;return;}
+  ['fPin','fPw','fPw2'].forEach(function(i){$(i).value='';});$('forgotBox').classList.add('hide');$('loginBox').classList.remove('hide');$('loginErr').innerHTML='<span class="okmsg">✓ Your password has been changed. Please sign in with it.</span>';$('pw').focus();});};
 /* login */
 function showApp(){
  $('loginBox').classList.add('hide');$('app').classList.remove('hide');
@@ -190,7 +254,7 @@ function login(pw,silent){
  api({action:'hubLogin',k:pw},function(r){
   $('loginBtn').disabled=false;$('loginBtn').textContent='Sign in';
   if(!r.ok){ss('hub_k',null);if(!silent)$('loginErr').textContent=friendly(r);return;}
-  K=pw;ME=r;ss('hub_k',pw);showApp();
+  K=pw;ME=r;ss('hub_k',pw);if(r.mustChange){$('loginBox').classList.add('hide');askNewPw();return;}showApp();
  });
 }
 $('loginBtn').onclick=function(){var v=$('pw').value;if(!v){$('loginErr').textContent='Please type your password.';return;}login(v);};
@@ -350,8 +414,8 @@ function drawGlcs(){
  $('aOwner').innerHTML='<option value="">Choose GLC</option>'+opts;
  var cur=$('fGlc').value;$('fGlc').innerHTML='<option value="">All GLCs</option>'+opts;$('fGlc').value=cur;
  if(!GLCS.length){$('glcList').innerHTML='<div class="empty">No GLCs yet. Add one above.</div>';return;}
- $('glcList').innerHTML='<p class="hint" style="margin:0 0 8px">Each GLC signs in here, or creates cards on the monitoring card page, with their own password. Copy a password to send it to them.</p><table><thead><tr><th>Name</th><th>Grade</th><th class="hidem">Email</th><th>Password</th><th>Students</th><th></th></tr></thead><tbody>'+GLCS.map(function(g){
-  return '<tr data-g="'+g.id+'"><td><b>'+esc(g.name)+'</b></td><td>'+esc(g.grade==='All'?'All grades':(g.grade||'Any'))+'</td><td class="hidem">'+esc(g.email||'')+'</td><td style="white-space:nowrap"><code>'+esc(g.pw||'(changed)')+'</code>'+(g.pw?' <button class="btn ghost sm" data-cp="'+esc(g.pw)+'">Copy</button>':'')+'</td><td>'+g.students+'</td><td style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-view>View students</button> <button class="btn ghost sm" data-pw>New password</button> <button class="btn red sm" data-gdel>Remove</button></td></tr>';}).join('')+'</tbody></table><div class="err" id="glcErr"></div>';
+ $('glcList').innerHTML='<p class="hint" style="margin:0 0 8px">Send each GLC their temporary password with the hub link. When they first sign in, they must choose their own password, and it is then hidden from everyone, including you. Use <b>New password</b> to give someone a new temporary password if needed.</p><table><thead><tr><th>Name</th><th>Grade</th><th class="hidem">Email</th><th>Password</th><th>Students</th><th></th></tr></thead><tbody>'+GLCS.map(function(g){
+  return '<tr data-g="'+g.id+'"><td><b>'+esc(g.name)+'</b></td><td>'+esc(g.grade==='All'?'All grades':(g.grade||'Any'))+'</td><td class="hidem">'+esc(g.email||'')+'</td><td style="white-space:nowrap">'+(g.pw?'<code>'+esc(g.pw)+'</code> <button class="btn ghost sm" data-cp="'+esc(g.pw)+'">Copy</button> <span class="hint">temporary</span>':'<span class="hint">Set by them</span>')+'</td><td>'+g.students+'</td><td style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-view>View students</button> <button class="btn ghost sm" data-pw>New password</button> <button class="btn red sm" data-gdel>Remove</button></td></tr>';}).join('')+'</tbody></table><div class="err" id="glcErr"></div>';
 }
 $('gAdd').onclick=function(){
  var o={action:'hubGlcSave',k:K,name:$('gName').value.trim(),grade:$('gGrade').value,email:$('gEmail').value.trim(),pw:$('gPw').value};$('gErr').textContent='';
