@@ -57,6 +57,16 @@ tr.stu:hover{background:#faf3f4}
 .ccl label{display:inline-flex;align-items:center;gap:6px;margin:4px 14px 0 0;font-size:14px;color:var(--ink);cursor:pointer}
 .ccl input{width:auto}
 .p-view{background:#eef1fb;color:#3949ab}
+.pv{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}
+.pvtabs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}.pvtabs button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}.pvtabs button.on{background:var(--maroon);color:#fff;border-color:var(--maroon)}
+.mail{border:1px solid var(--line);border-radius:10px;background:#fff;overflow:hidden;max-width:720px}
+.mailhd{background:#f4f6f9;padding:8px 12px;font-size:13px;border-bottom:1px solid var(--line)}.mailhd div{margin:2px 0}.mailhd span{color:var(--mut);display:inline-block;width:62px}
+.mailbd{padding:12px;font-size:14px;white-space:pre-wrap;word-break:break-word}
+.shot{position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;height:430px;max-width:720px}
+.shot iframe{position:absolute;left:0;top:0;width:166.67%;height:166.67%;border:0;transform:scale(.6);transform-origin:0 0;pointer-events:none}
+.shot .tag{position:absolute;right:8px;bottom:8px;background:rgba(29,36,48,.82);color:#fff;font-size:12px;padding:3px 8px;border-radius:99px;z-index:2}
+.shot .wait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:13px}
+
 .ini{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;padding:0 6px;border-radius:99px;font-size:12px;font-weight:700;letter-spacing:.02em;color:#fff;vertical-align:middle;margin-right:6px}
 .ini.live{background:#1f7a45}.ini.away{background:#e67e00}.ini.off{background:#e8ebf0;color:#8a93a0}
 .presbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.presbar .ini{margin:0}.presleg{font-size:12px;color:var(--mut);margin-left:auto;white-space:nowrap}
@@ -327,6 +337,26 @@ function linkBox(name,L){
   row('👩‍🏫 Teacher view (fill in)',L.teacher)+row('👀 Live view (student and parents)',L.parent)+(L.glc?row('🔑 GLC view',L.glc):'')+
   '<p class="hint">Share the teacher link with every teacher of this student. Each lesson opens 5 minutes before it starts and stays open until 15 minutes after it ends; teachers type their name in the lesson they fill in, and they can see what other teachers have entered. The parent link is view only.</p>';
 }
+/* sample of what teachers get and what the live view looks like */
+function niceD(w){if(!w)return '';var d=new Date(w+'T12:00:00');return d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});}
+function teacherMail(st,L){var me=String(ME.name||'').replace(/^(Mr|Ms|Mrs|Miss|Dr)\.?\s+/i,'').split(' ')[0];if(ME.role==='super')me='Abdul';
+ var who=st.name+(st.cls?' ('+st.cls+')':st.grade?' (Grade '+st.grade+')':'');
+ var subj='Monitoring card for '+who+': please fill in each lesson';
+ var body='Hi all,\n\n'+who+' is on a progress monitoring card'+(st.week?' from '+niceD(st.week):'')+(st.dur?' for '+st.dur+' week'+(st.dur>1?'s':''):'')+'. Please fill in the card for each lesson you teach them, using this link:\n\n'+L.teacher+
+  '\n\nHow it works:\n• Your lesson opens 5 minutes before it starts and stays open until 15 minutes after it ends.\n• Type your name, then mark each target as met or not met. Add a short comment when a target is not met.\n• If the student is absent, tick Absent so it can be followed up.\n• You can also see what other teachers have entered.\n\nThank you for your support.\n\nRegards,\n'+me;
+ return {subj:subj,body:body,href:'mailto:?subject='+encodeURIComponent(subj)+'&body='+encodeURIComponent(body)};}
+function previewBox(st,L){var m=teacherMail(st,L);
+ return '<div class="pv" data-tl="'+esc(cardUrl(L.teacher))+'" data-pl="'+esc(cardUrl(L.parent))+'"><p style="margin:0"><b>👁 Preview</b> <span class="hint">This is a sample of what will be seen. Nothing here can be changed.</span></p>'+
+  '<div class="pvtabs"><button type="button" class="on" data-pv="mail">✉ What teachers get</button><button type="button" data-pv="teacher">👩‍🏫 Teacher view</button><button type="button" data-pv="live">👀 Live view (student and parents)</button></div>'+
+  '<div data-pp="mail"><div class="mail"><div class="mailhd"><div><span>To:</span>the student’s teachers</div><div><span>Subject:</span><b>'+esc(m.subj)+'</b></div></div><div class="mailbd">'+esc(m.body)+'</div></div>'+
+  '<p style="margin:8px 0 0"><a class="btn sm" href="'+esc(m.href)+'">✉ Open this email in Outlook</a> <span class="hint">Add the teachers’ emails, then press Send.</span></p></div>'+
+  '<div data-pp="teacher" class="hide"><p class="hint" style="margin:0 0 6px">What teachers see when they open the link. Only the lesson happening now can be filled in.</p><div class="shot"><span class="tag">Teacher view · preview</span><div class="wait">Loading…</div></div></div>'+
+  '<div data-pp="live" class="hide"><p class="hint" style="margin:0 0 6px">What the student and parents see. It updates live as teachers fill it in.</p><div class="shot"><span class="tag">Live view · preview</span><div class="wait">Loading…</div></div></div></div>';}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-pv]');if(!b)return;e.stopPropagation();var pv=b.closest('.pv'),k=b.dataset.pv;
+ pv.querySelectorAll('[data-pv]').forEach(function(x){x.classList.toggle('on',x===b);});
+ pv.querySelectorAll('[data-pp]').forEach(function(x){x.classList.toggle('hide',x.dataset.pp!==k);});
+ var box=pv.querySelector('[data-pp="'+k+'"] .shot');if(box&&!box.querySelector('iframe')){var f=document.createElement('iframe');f.setAttribute('tabindex','-1');f.setAttribute('aria-hidden','true');
+  f.onload=function(){var w=box.querySelector('.wait');if(w)w.remove();};f.src=k==='teacher'?pv.dataset.tl:pv.dataset.pl;box.appendChild(f);}});
 function row(lbl,u){return '<div class="linkrow"><b>'+lbl+'</b><input readonly value="'+esc(u)+'"><button class="btn ghost sm" data-go="'+esc(u)+'">Open</button><button class="btn ghost sm" data-cp="'+esc(u)+'">Copy</button></div>';}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-go]');if(!b)return;e.stopPropagation();var u=b.dataset.go;if(/[?&]k=/.test(u)&&API.indexOf('script.google.com')<0)u=cardUrl(u);window.open(u);});
 document.addEventListener('click',function(e){var b=e.target.closest('[data-cp]');if(!b)return;e.stopPropagation();
@@ -346,7 +376,7 @@ $('addBtn').onclick=function(){
  $('addBtn').disabled=true;$('addBtn').textContent='Saving…';
  api(o,function(r){$('addBtn').disabled=false;$('addBtn').textContent='Save and create links';
   if(!r.ok){$('addErr').textContent=r.error||'Could not save.';return;}
-  var out=$('addOut');out.style.display='block';out.innerHTML='<p class="okmsg" style="margin:0 0 8px">✓ Saved. The card is ready.'+(r.ccNames&&r.ccNames.length?' CC: '+esc(r.ccNames.join(', '))+'.':'')+ccMail(r.ccNames,r.ccEmails,o.name,r.links.parent)+'</p>'+linkBox(o.name,r.links);$('aCc').innerHTML=ccBoxes([],'acc');
+  var out=$('addOut');out.style.display='block';out.innerHTML='<p class="okmsg" style="margin:0 0 8px">✓ Saved. The card is ready.'+(r.ccNames&&r.ccNames.length?' CC: '+esc(r.ccNames.join(', '))+'.':'')+ccMail(r.ccNames,r.ccEmails,o.name,r.links.parent)+'</p>'+linkBox(o.name,r.links)+previewBox({name:o.name,grade:o.grade,cls:o.cls,week:o.start,dur:+o.dur},r.links);$('aCc').innerHTML=ccBoxes([],'acc');
   $('aFirst').value='';$('aLast').value='';$('aCls').value='';TT=null;$('ttPick').innerHTML='';glcHint();$('ttStat').textContent='Start here: the student’s name, grade, homeroom, teachers, subjects and rooms all come from the timetable.';$('ttPrev').innerHTML='';$('ttPaste').value='';loadStudents();
  });
 };
@@ -391,7 +421,7 @@ $('list').addEventListener('click',function(e){
   b.disabled=true;b.textContent='Deleting…';api({action:'hubRemove',k:K,card:s.card},function(r){if(!r.ok){b.disabled=false;b.textContent='Delete';$('pdfStat').textContent=r.error;return;}$('pdfStat').textContent='✓ '+s.name+' removed from the list. Their lessons stay in the school sheet.';loadStudents();});return;}
  if(b&&b.dataset.live!==undefined){window.open(cardUrl(s.links.parent));return;}
  if(b&&b.dataset.pdf!==undefined){if(PDF_BUSY)return;PDF_BUSY=true;b.disabled=true;makePdf([s],s.name+' monitoring report',function(t){$('pdfStat').textContent=t;}).then(function(){PDF_BUSY=false;b.disabled=false;});return;}
- if(b&&b.dataset.links!==undefined){var c=x.firstChild;if(!x.classList.contains('hide')&&c.dataset.m==='l'){x.classList.add('hide');return;}c.dataset.m='l';c.innerHTML='<div class="links" style="display:block;margin:0">'+linkBox(s.name,s.links)+'</div>';x.classList.remove('hide');return;}
+ if(b&&b.dataset.links!==undefined){var c=x.firstChild;if(!x.classList.contains('hide')&&c.dataset.m==='l'){x.classList.add('hide');return;}c.dataset.m='l';c.innerHTML='<div class="links" style="display:block;margin:0">'+linkBox(s.name,s.links)+(s.links.teacher?previewBox(s,s.links):'')+'</div>';x.classList.remove('hide');return;}
  if(b&&b.dataset.edit!==undefined){var c2=x.firstChild;if(!x.classList.contains('hide')&&c2.dataset.m==='e'){x.classList.add('hide');return;}c2.dataset.m='e';c2.innerHTML=editForm(s);x.classList.remove('hide');return;}
  if(e.target.closest('.links,.editf'))return;
  openCard(s);
