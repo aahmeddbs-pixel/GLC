@@ -210,7 +210,7 @@ function friendly(r){return r&&r.error==='Unknown action'?'The school sheet has 
 /* ---------- passwords ---------- */
 function pwChecks(pw,pw2){var low=String(pw||'').toLowerCase(),runs=false;
  var seq='abcdefghijklmnopqrstuvwxyz',dig='01234567890';for(var i=0;i+4<=low.length;i++){var c=low.substr(i,4),r=c.split('').reverse().join('');if(seq.indexOf(c)>=0||seq.indexOf(r)>=0||dig.indexOf(c)>=0||dig.indexOf(r)>=0)runs=true;}
- return [[pw.length>=8,'At least 8 characters'],[/^[A-Za-z0-9]*$/.test(pw)&&pw.length>0,'Letters and numbers only'],[/[A-Z]/.test(pw),'At least one capital letter'],[/[a-z]/.test(pw),'At least one small letter'],[/[0-9]/.test(pw),'At least one number'],
+ return [[pw.length>=8,'At least 8 characters'],[/[^A-Za-z0-9]/.test(pw)&&!/\s/.test(pw),'At least one special character, e.g. ! @ # $ % (no spaces)'],[/[A-Z]/.test(pw),'At least one capital letter'],[/[a-z]/.test(pw),'At least one small letter'],[/[0-9]/.test(pw),'At least one number'],
   [pw.length>0&&!/(.)\1\1/.test(low)&&!runs&&!/password|passw0rd|qwerty|sisd|school|teacher|welcome|admin|letmein|12345/.test(low),'Not easy to guess (no common words, abcd, 1234 or repeats)'],[pw.length>0&&pw===pw2,'Both boxes match']];}
 function drawRules(id,a,b){var c=pwChecks($(a).value,$(b).value);$(id).innerHTML=c.map(function(x){return '<li class="'+(x[0]?'ok':'no')+'">'+x[1]+'</li>';}).join('');return c.every(function(x){return x[0];});}
 ['nPw','nPw2'].forEach(function(i){$(i).addEventListener('input',function(){$('nErr').textContent='';drawRules('nRules','nPw','nPw2');});});
