@@ -1448,7 +1448,7 @@ build();hydrate();writeNow();
   var q=location.search.replace(/([?&])v=[^&]*&?/,'$1').replace(/[?&]$/,'');
   location.replace(location.pathname+(q?q+'&':'?')+'v='+encodeURIComponent(m[1])+location.hash);
  }).catch(function(){});})();
-if(ONLINE){badge('busy','Connecting…');gate('Connecting to the school sheet…');pull(true);setInterval(function(){if(!syncing)pull();},15000);document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')pull();});}
+if(ONLINE){badge('busy','Connecting…');gate('Connecting to the school sheet…');pull(true);setInterval(function(){if(!syncing&&!document.hidden)pull();},15000);document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&!syncing)pull();});window.addEventListener('focus',function(){if(!syncing&&!document.hidden)pull();});}
 window.__snap=snapshot;window.__calc=calc;window.__S=function(){return S};
 /* Data for the PDF reports made in the Monitoring Hub (same numbers as the card shows). */
 window.__ready=function(){return !!(ROLE&&started&&S.info&&S.info.week);};
@@ -1478,8 +1478,8 @@ window.__report=function(withImg){
  return {info:JSON.parse(JSON.stringify(S.info||{})),dur:n,targets:TFULL.slice(),weeks:weeks};
 };
 var lastDay=ymd(new Date());
-setInterval(function(){if(ONLINE&&ROLE==='teacher')showWeek();},30000);
-setInterval(function(){refreshAttention();var d=ymd(new Date());if(d!==lastDay){lastDay=d;if(teacherMode())applyMode();}if(ONLINE&&ROLE)pull();},60000);
+setInterval(function(){if(ONLINE&&ROLE==='teacher'&&!document.hidden)showWeek();},30000);
+setInterval(function(){refreshAttention();var d=ymd(new Date());if(d!==lastDay){lastDay=d;if(teacherMode())applyMode();}if(ONLINE&&ROLE&&!document.hidden)pull();},60000);
 })();
 </script>
 <script>document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-eye]');if(!b)return;e.preventDefault();var i=document.getElementById(b.dataset.eye),show=i.type==='password';i.type=show?'text':'password';b.textContent=show?'\u{1F648}':'\u{1F441}';b.setAttribute('aria-label',show?'Hide password':'Show password');b.title=b.getAttribute('aria-label');i.focus();});</script>

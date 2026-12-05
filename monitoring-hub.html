@@ -156,7 +156,7 @@ tr.stu:hover{background:#faf3f4}
      <label id="fAllW" class="hide" style="display:inline-flex;align-items:center;gap:6px;margin:0;font-size:13px;color:var(--ink)"><input type="checkbox" id="fAll" style="width:auto"> Show all grades</label>
      <select id="fGrade" class="leadok" style="width:auto"><option value="">All grades</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select>
      <select id="fGlc" class="leadok" style="width:auto"></select>
-     <button class="btn ghost sm" id="refresh">Refresh</button>
+     <button class="btn ghost sm" id="refresh">Refresh</button> <span class="hint" id="liveStat" style="margin:0;white-space:nowrap"></span>
     </div>
    </div>
    <p class="hint" style="margin:0 0 8px"><b>Live view</b> shows, lesson by lesson, what teachers are filling in for the student as it happens. <b>GLC view</b> lets you change the card. <b>Links</b> copies the teacher and parent links again; <b>PDF</b> downloads a report for analysis.</p>
@@ -351,10 +351,19 @@ $('addBtn').onclick=function(){
  });
 };
 /* student list */
-function loadStudents(){
- var o={action:'hubStudents',k:K};if(ME.role!=='glc'&&$('fGlc').value)o.glc=$('fGlc').value;if(ME.role==='lead'&&$('fAll').checked)o.all=true;
- api(o,function(r){if(!r.ok){$('list').innerHTML='<div class="err">'+esc(r.error)+'</div>';return;}STU=r.students;drawStudents();});
+function loadStudents(quiet){
+ quiet=quiet===true;var o={action:'hubStudents',k:K};if(ME.role!=='glc'&&$('fGlc').value)o.glc=$('fGlc').value;if(ME.role==='lead'&&$('fAll').checked)o.all=true;
+ api(o,function(r){if(!r.ok){if(!quiet)$('list').innerHTML='<div class="err">'+esc(r.error)+'</div>';return;}if(quiet&&listBusy())return;STU=r.students;drawStudents();liveStamp();});
 }
+/* live updates: refresh while the hub is open and in use; pause when it is in the background */
+function liveStamp(){var d=new Date();$('liveStat').textContent='● Live, updated '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);}
+function listBusy(){if(document.querySelector('#list tr[id^="x"]:not(.hide)'))return true;var a=document.activeElement;return !!(a&&$('list').contains(a)&&/INPUT|SELECT|TEXTAREA/.test(a.tagName));}
+var LIVE_LAST=0;
+function liveTick(force){if(!ME||!K||document.hidden)return;if(!force&&Date.now()-LIVE_LAST<15000)return;LIVE_LAST=Date.now();
+ if(!$('tab-students').classList.contains('hide')&&!listBusy())loadStudents(true);if(ME.role==='super')loadGlcs();}
+setInterval(function(){liveTick(true);},20000);
+document.addEventListener('visibilitychange',function(){if(!ME)return;if(document.hidden)$('liveStat').textContent='Paused in the background';else liveTick(true);});
+window.addEventListener('focus',function(){liveTick(false);});
 $('refresh').onclick=loadStudents;$('fGlc').onchange=loadStudents;$('fAll').onchange=loadStudents;$('fGrade').onchange=drawStudents;
 function shown(){var g=$('fGrade').value;return STU.map(function(s,i){return [s,i];}).filter(function(x){return !g||String(x[0].grade)===g||(!x[0].grade&&String(x[0].cls).indexOf(g)===0);});}
 function drawStudents(){
@@ -397,19 +406,26 @@ function editForm(s){
   '<div><label>Homeroom</label><input data-e="cls" maxlength="12" value="'+esc(s.cls||'')+'" placeholder="e.g. 10Z1"></div>'+
   '<div><label>Start date</label><input type="date" data-e="start" value="'+esc(s.week)+'"></div>'+
   '<div><label>Monitoring for</label><select data-e="dur">'+d+'</select></div>'+ow+
-  '</div>'+(ME.role==='glc'?'<p class="hint gmove hide" style="margin:6px 0 0">⚠ Moving this student to another grade hands them to that grade’s GLCs, and they leave your list.</p>':'')+'<div style="margin-top:8px"><label>CC (can view)</label><div class="ccl">'+ccBoxes(s.cc||[],'ecc')+'</div></div><div class="err"></div><button class="btn sm" data-save>Save changes</button> <button class="btn red sm" data-del>Remove student</button>'+
+  '</div>'+(ME.role==='glc'?'<p class="hint gmove hide" style="margin:6px 0 0">⚠ Moving this student to another grade hands them to that grade’s GLCs, and they leave your list.</p>':'')+'<div style="margin-top:8px"><label>CC (can view)</label><div class="ccl">'+ccBoxes(s.cc||[],'ecc')+'</div></div><div class="err"></div><button class="btn sm" data-save>Save and close</button> <span class="hint" style="margin:0">Changes save automatically.</span> <button class="btn red sm" data-del>Remove student</button>'+
   '<p class="hint">Removing takes the student off the list and stops the links working. The lessons already logged stay in the school sheet.</p></div>';
 }
+var AUTO_T=null;
+$('list').addEventListener('change',function(e){var f=e.target.closest&&e.target.closest('.editf');if(!f)return;
+ var el=e.target;if(el.matches('[data-e=grade]')&&ME.role==='glc'&&el.value!==String(ME.grade)&&el.value!==el.dataset.was&&!confirm('Move this student to Grade '+el.value+'? They will go to that grade’s GLCs and leave your list.')){el.value=el.dataset.was;el.dispatchEvent(new Event('change',{bubbles:true}));return;}
+ clearTimeout(AUTO_T);AUTO_T=setTimeout(function(){var b=f.querySelector('[data-save]');if(!b||!document.body.contains(b))return;b.dataset.auto='1';b.click();},700);});
 $('list').addEventListener('change',function(e){var el=e.target;if(!el.matches||!el.matches('.editf [data-e=grade]'))return;var w=el.closest('.editf').querySelector('.gmove');if(w)w.classList.toggle('hide',el.value===el.dataset.was);
  var h=el.closest('.editf').querySelector('[data-e=cls]');if(h&&/^\d{1,2}/.test(h.value)&&h.value.replace(/^(\d{1,2}).*/,'$1')!==el.value)h.value=el.value+h.value.replace(/^\d{1,2}/,'');});
 $('list').addEventListener('click',function(e){
  var f=e.target.closest('.editf');if(!f)return;var b=e.target.closest('button');if(!b)return;
  var err=f.querySelector('.err');
  if(b.dataset.save!==undefined){var o={action:'hubEdit',k:K,card:f.dataset.card};f.querySelectorAll('[data-e]').forEach(function(el){o[el.dataset.e]=String(el.value).trim();});if(!o.grade){err.textContent='Please choose the student’s grade.';return;}o.cls=o.cls.toUpperCase();o.cc=ccPicked(f,'ecc');var before=(STU.filter(function(x){return x.card===o.card;})[0]||{}).cc||[];
-  b.disabled=true;b.textContent='Saving…';api(o,function(r){b.disabled=false;b.textContent='Save changes';if(!r.ok){err.textContent=r.error;return;}
+  var auto=b.dataset.auto==='1';b.dataset.auto='';var lab=b.textContent;
+  b.disabled=true;b.textContent='Saving…';api(o,function(r){b.disabled=false;b.textContent=lab;if(!r.ok){err.textContent=r.error;return;}
+   var cur=STU.filter(function(x){return x.card===o.card;})[0];if(cur){cur.grade=o.grade;cur.cls=o.cls;cur.dur=+o.dur||cur.dur;cur.cc=o.cc;if(o.owner!==undefined)cur.owner=o.owner;}
    var newIds=o.cc.filter(function(x){return before.indexOf(x)<0;});
    if(newIds.length){var nn=[],ne=[];LEADS.forEach(function(g){if(newIds.indexOf(g.id)>=0)nn.push(g.name);});r.ccNames.forEach(function(n,j){if(nn.indexOf(n)>=0)ne.push(r.ccEmails[j]);});
-    err.innerHTML='<span class="okmsg">✓ Saved.</span>'+ccMail(nn,ne,r.name,r.parent);setTimeout(loadStudents,8000);return;}
+    err.innerHTML='<span class="okmsg">✓ Saved.</span>'+ccMail(nn,ne,r.name,r.parent);if(!auto)setTimeout(loadStudents,8000);return;}
+   if(auto){var d=new Date();err.innerHTML='<span class="okmsg">✓ Saved '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+'</span>';return;}
    loadStudents();});}
  if(b.dataset.del!==undefined){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap again to remove';setTimeout(function(){b.dataset.sure='';b.textContent='Remove student';},4000);return;}
   api({action:'hubRemove',k:K,card:f.dataset.card},function(r){if(!r.ok){err.textContent=r.error;return;}loadStudents();});}
@@ -457,7 +473,7 @@ window.__presDraw=function(l){PRES=l||{};PRES_OK=true;drawPres();};
 window.__presErr=function(er){if(ME&&ME.role==='super'&&!PRES_OK)$('presList').innerHTML='<span class="hint" style="margin:0">'+(er==='Unknown action'?'Turns on once Presence.gs has been added to the school sheet script.':esc(er||''))+'</span>';};
 function drawGlcs(){
  var opts=GLCS.map(function(g){return '<option value="'+g.id+'">'+esc(g.name)+(g.grade?' ('+(g.grade==='All'?'All grades':'G'+esc(g.grade))+')':'')+'</option>';}).join('');
- $('aOwner').innerHTML='<option value="">Choose GLC</option>'+opts;
+ var ao=$('aOwner').value;$('aOwner').innerHTML='<option value="">Choose GLC</option>'+opts;$('aOwner').value=ao;
  var cur=$('fGlc').value;$('fGlc').innerHTML='<option value="">All GLCs</option>'+opts;$('fGlc').value=cur;
  if(!GLCS.length){$('glcList').innerHTML='<div class="empty">No GLCs yet. Add one above.</div>';return;}
  $('glcList').innerHTML='<p class="hint" style="margin:0 0 8px">Press <b>✉ Email</b> next to a temporary password to open a ready-to-send email in Outlook with the hub link, their temporary password and how to use the hub. When they first sign in, they must choose their own password, and it is then hidden from everyone, including you. Use <b>New password</b> to give someone a new temporary password if needed.</p><table><thead><tr><th>Name</th><th>Grade</th><th class="hidem">Email</th><th>Password</th><th>Students</th><th></th></tr></thead><tbody>'+GLCS.map(function(g){

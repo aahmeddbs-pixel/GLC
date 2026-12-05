@@ -219,7 +219,8 @@ function start(){
   if(ROLE&&ROLE!=='glc'&&!FORM){var w=autoWeek(ROLE),d=autoDay(ROLE);if(w!==WEEK||(d&&d!==DAY&&isSchool(localToday()))){WEEK=w;DAY=d||firstSchoolDay(w);fillWeeks();}}
   load(true);
  },10000);
- setInterval(function(){render();},30000);
+ setInterval(function(){if(!document.hidden&&!FORM)render();},30000);
+ document.addEventListener('visibilitychange',function(){if(!document.hidden&&!SAVING)load(true);});
 }
 /* the system picks the week: this week during term; in a holiday, parents see the last school week and staff the next one */
 function autoWeek(kind){
