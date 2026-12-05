@@ -407,6 +407,26 @@ $('pdfAll').onclick=function(){if(PDF_BUSY)return;var sh=shown().map(function(x)
  sh.sort(function(a,b){return (+a.grade||99)-(+b.grade||99)||a.name.localeCompare(b.name);});
  var g=ME.role==='glc'?ME.grade:$('fGrade').value,title=g?'Grade '+g+' monitoring report':'Monitoring report ('+sh.length+' students)';
  PDF_BUSY=true;$('pdfAll').disabled=true;makePdf(sh,title,function(t){$('pdfStat').textContent=t;}).then(function(){PDF_BUSY=false;$('pdfAll').disabled=false;});};
+/* welcome email to a GLC, opened in Outlook from the super admin's own account */
+function welcomeMail(g){
+ var first=String(g.name||'').replace(/^(Mr|Ms|Mrs|Miss|Dr)\.?\s+/i,'').split(' ')[0],hello=/^(Mr|Ms|Mrs|Miss|Dr)\.?\s/i.test(g.name)?g.name:first,lead=g.grade==='All';
+ var L='https://sisd-monitoring.github.io',steps;
+ if(lead)steps=['Go to '+L+' and sign in with your temporary password: '+g.pw,
+  'You will be asked to choose your own password straight away. It needs at least 8 characters with a capital letter, a small letter, a number and a special character.',
+  'You will see every student being monitored across all grades. Live view shows, lesson by lesson, what teachers are filling in as it happens.',
+  'Use the PDF button to download a report for one student or a whole grade for analysis.',
+  'If you spot that a teacher has forgotten to fill in the card, you can send them a quick reminder email personally.'];
+ else steps=['Go to '+L+' and sign in with your temporary password: '+g.pw,
+  'You will be asked to choose your own password straight away. It needs at least 8 characters with a capital letter, a small letter, a number and a special character.',
+  'To monitor a student, download their timetable from iSAMS and upload it with Add timetable. The student’s initial, surname, grade and homeroom are picked up from it automatically, and the timetable itself is not kept.',
+  'Choose the start date and how long you want to monitor them for, then press Save and create links. The monitoring card is created straight away.',
+  'Copy the Teacher view link and send it to the student’s teachers through Contact Teachers in iSAMS, so they can fill in the card each lesson.',
+  'Use Live view to follow the card lesson by lesson. If a teacher has forgotten to fill it in, send them a quick reminder email personally.'];
+ var body='Hi '+hello+',\n\nI have set up the new SISD Monitoring Hub so we can follow students on monitoring live, lesson by lesson. Here is how to get started:\n\n'+
+  steps.map(function(s,i){return (i+1)+'. '+s;}).join('\n\n')+
+  '\n\nIf you ever forget your password, use Forgot password? on the sign in page and a 6 digit PIN will be emailed to you.\n\nLet me know if you have any questions.\n\nRegards,\nAbdul';
+ return 'mailto:'+encodeURIComponent(g.email)+'?subject='+encodeURIComponent('Your access to the SISD Monitoring Hub')+'&body='+encodeURIComponent(body);
+}
 /* GLCs */
 function loadGlcs(){api({action:'hubGlcs',k:K},function(r){if(!r.ok)return;GLCS=r.glcs;drawGlcs();});}
 function drawGlcs(){
@@ -414,8 +434,8 @@ function drawGlcs(){
  $('aOwner').innerHTML='<option value="">Choose GLC</option>'+opts;
  var cur=$('fGlc').value;$('fGlc').innerHTML='<option value="">All GLCs</option>'+opts;$('fGlc').value=cur;
  if(!GLCS.length){$('glcList').innerHTML='<div class="empty">No GLCs yet. Add one above.</div>';return;}
- $('glcList').innerHTML='<p class="hint" style="margin:0 0 8px">Send each GLC their temporary password with the hub link. When they first sign in, they must choose their own password, and it is then hidden from everyone, including you. Use <b>New password</b> to give someone a new temporary password if needed.</p><table><thead><tr><th>Name</th><th>Grade</th><th class="hidem">Email</th><th>Password</th><th>Students</th><th></th></tr></thead><tbody>'+GLCS.map(function(g){
-  return '<tr data-g="'+g.id+'"><td><b>'+esc(g.name)+'</b></td><td>'+esc(g.grade==='All'?'All grades':(g.grade||'Any'))+'</td><td class="hidem">'+esc(g.email||'')+'</td><td style="white-space:nowrap">'+(g.pw?'<code>'+esc(g.pw)+'</code> <button class="btn ghost sm" data-cp="'+esc(g.pw)+'">Copy</button> <span class="hint">temporary</span>':'<span class="hint">Set by them</span>')+'</td><td>'+g.students+'</td><td style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-view>View students</button> <button class="btn ghost sm" data-pw>New password</button> <button class="btn red sm" data-gdel>Remove</button></td></tr>';}).join('')+'</tbody></table><div class="err" id="glcErr"></div>';
+ $('glcList').innerHTML='<p class="hint" style="margin:0 0 8px">Press <b>✉ Email</b> next to a temporary password to open a ready-to-send email in Outlook with the hub link, their temporary password and how to use the hub. When they first sign in, they must choose their own password, and it is then hidden from everyone, including you. Use <b>New password</b> to give someone a new temporary password if needed.</p><table><thead><tr><th>Name</th><th>Grade</th><th class="hidem">Email</th><th>Password</th><th>Students</th><th></th></tr></thead><tbody>'+GLCS.map(function(g){
+  return '<tr data-g="'+g.id+'"><td><b>'+esc(g.name)+'</b></td><td>'+esc(g.grade==='All'?'All grades':(g.grade||'Any'))+'</td><td class="hidem">'+esc(g.email||'')+'</td><td style="white-space:nowrap">'+(g.pw?'<code>'+esc(g.pw)+'</code> <span class="hint">temporary</span><br>'+(g.email?'<a class="btn sm" style="margin-top:4px;display:inline-block" href="'+esc(welcomeMail(g))+'">✉ Email '+esc(String(g.name).replace(/^(Mr|Ms|Mrs|Miss|Dr)\.?\s+/i,'').split(' ')[0])+' their sign in details</a>':''):'<span class="hint">Set by them</span>')+'</td><td>'+g.students+'</td><td style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-view>View students</button> <button class="btn ghost sm" data-pw>New password</button> <button class="btn red sm" data-gdel>Remove</button></td></tr>';}).join('')+'</tbody></table><div class="err" id="glcErr"></div>';
 }
 $('gAdd').onclick=function(){
  var o={action:'hubGlcSave',k:K,name:$('gName').value.trim(),grade:$('gGrade').value,email:$('gEmail').value.trim(),pw:$('gPw').value};$('gErr').textContent='';
