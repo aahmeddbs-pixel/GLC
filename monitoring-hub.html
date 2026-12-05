@@ -47,6 +47,7 @@ tr.stu:hover{background:#faf3f4}
 .hide{display:none!important}
 .empty{color:var(--mut);padding:14px 4px}
 .edit td{background:#fbfbfd}
+.fromtt,#aGrade{background:#f1f3f6!important;color:var(--ink)!important;pointer-events:none}
 .ttbox{border:1px dashed var(--line);border-radius:10px;padding:10px 12px;margin-top:12px;background:#fbfbfd}
 .ttg{border-collapse:collapse;font-size:12px;margin-top:8px;width:100%}.ttg th,.ttg td{border:1px solid var(--line);padding:3px 5px;text-align:left;vertical-align:top}.ttg th{background:#f4f6f9;font-size:11px;text-transform:none;letter-spacing:0}
 .ccl label{display:inline-flex;align-items:center;gap:6px;margin:4px 14px 0 0;font-size:14px;color:var(--ink);cursor:pointer}
@@ -80,16 +81,16 @@ tr.stu:hover{background:#faf3f4}
   <div class="card">
    <h2>Add a student to monitor</h2>
    <div class="grid">
-    <div><label>First name</label><input id="aFirst" maxlength="40"></div>
-    <div><label>Last name</label><input id="aLast" maxlength="40"></div>
+    <div><label>First name</label><input id="aFirst" class="fromtt" readonly tabindex="-1" placeholder="From timetable"></div>
+    <div><label>Last name</label><input id="aLast" class="fromtt" readonly tabindex="-1" placeholder="From timetable"></div>
     <div><label>Grade</label><select id="aGrade"><option value="">Choose</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></div>
-    <div><label>Class</label><input id="aCls" maxlength="20" placeholder="e.g. 10B1"></div>
+    <div><label>Homeroom</label><input id="aCls" class="fromtt" readonly tabindex="-1" placeholder="From timetable"></div>
     <div><label>Start date</label><input type="date" id="aStart"></div>
     <div><label>Monitoring for</label><select id="aDur"></select></div>
     <div class="leadok"><label>GLC</label><select id="aOwner"></select></div>
    </div>
    <div class="ttbox" id="ttBox">
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label class="btn ghost" style="cursor:pointer;margin:0;display:inline-block;color:var(--maroon)">📄 Add timetable<input type="file" id="ttFile" accept=".pdf,.xlsx,.xls,.csv,.txt,.htm,.html" hidden></label><button class="btn ghost sm" type="button" id="ttPasteOpen">or paste it</button><span class="hint" id="ttStat" style="margin:0">The student’s grade, homeroom, teachers, subjects and rooms fill in from the timetable.</span></div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label class="btn ghost" style="cursor:pointer;margin:0;display:inline-block;color:var(--maroon)">📄 Add timetable<input type="file" id="ttFile" accept=".pdf,.xlsx,.xls,.csv,.txt,.htm,.html" hidden></label><button class="btn ghost sm" type="button" id="ttPasteOpen">or paste it</button><span class="hint" id="ttStat" style="margin:0">Start here: the student’s name, grade, homeroom, teachers, subjects and rooms all come from the timetable.</span></div>
     <div id="ttPasteWrap" class="hide" style="margin-top:8px"><textarea id="ttPaste" rows="3" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;font:inherit" placeholder="Paste the whole timetable here, including the day names"></textarea><button class="btn ghost sm" type="button" id="ttPasteUse" style="margin-top:6px">Use pasted timetable</button></div>
     <div id="ttPrev"></div>
     <p class="hint" style="margin:6px 0 0">🔒 The file is read on this device only and is not uploaded or kept. Nothing about the student is saved by Claude; the timetable is saved only to the school sheet with the student’s card.</p>
@@ -174,7 +175,7 @@ function showApp(){
  $('out').onclick=function(e){e.preventDefault();ss('hub_k',null);location.reload();};
  document.querySelectorAll('.superonly').forEach(function(el){el.classList.toggle('hide',ME.role!=='super');});
  document.querySelectorAll('.leadok').forEach(function(el){el.classList.toggle('hide',ME.role==='glc');});
- if(ME.role==='glc'&&ME.grade){$('aGrade').value=ME.grade;$('aGrade').disabled=true;}
+ $('aGrade').disabled=true;$('aGrade').value='';
  $('fAllW').classList.add('hide');
  if(ME.role==='lead'&&ME.scope)$('fAllW').lastChild.textContent=' Show all grades (not just '+ME.scope.replace('-','–')+')';
  $('listTitle').textContent=ME.role==='glc'?'Grade '+ME.grade+' students being monitored':'All monitored students';
@@ -208,10 +209,15 @@ $('aGrade').addEventListener('change',glcHint);
 function ttDone(res){
  if(!res||!res.n){TT=null;$('ttStat').innerHTML='<span style="color:var(--no)">'+esc((res&&res.err)||'No lessons were found. Please check the file, or paste the timetable instead.')+'</span>';$('ttPrev').innerHTML='';return;}
  TT={tt:res.tt,subj:res.subj,room:res.room,ttMode:res.ab?'AB':'same'};
- var inf=res.info||{},msg=[],warn='';
- if(inf.grade){if(ME.role==='glc'&&ME.grade&&inf.grade!==ME.grade)warn=' ⚠ This timetable looks like Grade '+inf.grade+', not Grade '+ME.grade+'. Please check it is the right student.';else{$('aGrade').value=inf.grade;msg.push('Grade '+inf.grade);}}
- if(inf.cls&&!warn){$('aCls').value=inf.cls;msg.push('homeroom '+inf.cls);}
- if(inf.first&&!warn){$('aFirst').value=inf.first;$('aLast').value=inf.last||'';msg.unshift('name');}
+ var inf=res.info||{},msg=[],warn='',miss=[];
+ $('aFirst').value='';$('aLast').value='';$('aGrade').value='';$('aCls').value='';
+ if(inf.grade&&ME.role==='glc'&&ME.grade&&inf.grade!==ME.grade){warn=' ⚠ This timetable is for a Grade '+inf.grade+' student. You can only add Grade '+ME.grade+' students.';TT=null;}
+ else{
+  if(inf.first&&inf.last){$('aFirst').value=inf.first;$('aLast').value=inf.last;msg.push('name');}else miss.push('name');
+  if(inf.grade){$('aGrade').value=inf.grade;msg.push('Grade '+inf.grade);}else miss.push('grade');
+  if(inf.cls){$('aCls').value=inf.cls;msg.push('homeroom '+inf.cls);}else miss.push('homeroom');
+  if(miss.length)warn=' ⚠ The timetable does not show the student’s '+(miss.length>1?miss.slice(0,-1).join(', ')+' and '+miss[miss.length-1]:miss[0])+'. Please use the full timetable from iSAMS (with the student’s name and homeroom at the top).';
+ }
  glcHint();
  var tn={};Object.keys(res.tt).forEach(function(k){if(res.tt[k])tn[res.tt[k]]=1;});
  $('ttStat').innerHTML='<span class="okmsg">✓ Timetable added: '+res.n+' lessons, '+Object.keys(tn).length+' teachers'+(msg.length?'. Filled in the '+esc(msg.length>1?msg.slice(0,-1).join(', ')+' and '+msg[msg.length-1]:msg[0]):'')+'.</span>'+(warn?'<span style="color:var(--no)">'+esc(warn)+'</span>':'')+' <button class="btn ghost sm" type="button" id="ttClear">Remove</button>';
@@ -246,14 +252,15 @@ $('addBtn').onclick=function(){
  var o={action:'hubAdd',k:K,name:($('aFirst').value.trim()+' '+$('aLast').value.trim()).trim(),grade:$('aGrade').value,cls:$('aCls').value.trim(),start:$('aStart').value,dur:$('aDur').value};
  if(ME.role!=='glc')o.owner=$('aOwner').value;o.cc=ccPicked($('aCc'),'acc');if(TT){o.tt=TT.tt;o.subj=TT.subj;o.room=TT.room;o.ttMode=TT.ttMode;}
  $('addErr').textContent='';
- if(!$('aFirst').value.trim()||!$('aLast').value.trim()){$('addErr').textContent='Please type the student’s first and last name (or add the timetable).';return;}
- if(!o.grade){$('addErr').textContent='Please choose the grade.';return;}
+ if(!TT){$('addErr').textContent='Please add the student’s timetable first.';return;}
+ if(!$('aFirst').value.trim()||!$('aLast').value.trim()||!$('aGrade').value||!$('aCls').value){$('addErr').textContent='The timetable must show the student’s name, grade and homeroom. Please add the full timetable from iSAMS.';return;}
+ 
  if(!o.start){$('addErr').textContent='Please choose the start date.';return;}
  $('addBtn').disabled=true;$('addBtn').textContent='Saving…';
  api(o,function(r){$('addBtn').disabled=false;$('addBtn').textContent='Save and create links';
   if(!r.ok){$('addErr').textContent=r.error||'Could not save.';return;}
   var out=$('addOut');out.style.display='block';out.innerHTML='<p class="okmsg" style="margin:0 0 8px">✓ Saved. The card is ready.'+(r.ccNames&&r.ccNames.length?' CC: '+esc(r.ccNames.join(', '))+'.':'')+ccMail(r.ccNames,r.ccEmails,o.name,r.links.parent)+'</p>'+linkBox(o.name,r.links);$('aCc').innerHTML=ccBoxes([],'acc');
-  $('aFirst').value='';$('aLast').value='';$('aCls').value='';TT=null;glcHint();$('ttStat').textContent='The student’s grade, homeroom, teachers, subjects and rooms fill in from the timetable.';$('ttPrev').innerHTML='';$('ttPaste').value='';loadStudents();
+  $('aFirst').value='';$('aLast').value='';$('aCls').value='';TT=null;glcHint();$('ttStat').textContent='Start here: the student’s name, grade, homeroom, teachers, subjects and rooms all come from the timetable.';$('ttPrev').innerHTML='';$('ttPaste').value='';loadStudents();
  });
 };
 /* student list */
@@ -298,9 +305,7 @@ function editForm(s){
  var g='';['6','7','8','9','10','11','12'].forEach(function(v){g+='<option'+(v===String(s.grade)?' selected':'')+'>'+v+'</option>';});
  var ow='';if(ME.role!=='glc'){ow='<div><label>GLC</label><select data-e="owner"><option value="">None</option>'+GLCS.map(function(x){return '<option value="'+x.id+'"'+(x.id===s.owner?' selected':'')+'>'+esc(x.name)+'</option>';}).join('')+'</select></div>';}
  return '<div class="links editf" style="display:block;margin:0" data-card="'+esc(s.card)+'"><div class="grid">'+
-  '<div style="grid-column:span 2"><label>Name</label><input data-e="name" value="'+esc(s.name)+'"></div>'+
-  '<div><label>Grade</label><select data-e="grade"><option value="">Choose</option>'+g+'</select></div>'+
-  '<div><label>Class</label><input data-e="cls" value="'+esc(s.cls)+'"></div>'+
+  '<div style="grid-column:span 2"><label>Student (from timetable)</label><div style="padding:9px 0"><b>'+esc(s.name)+'</b> · Grade '+esc(s.grade)+(s.cls?' · '+esc(s.cls):'')+'</div></div>'+
   '<div><label>Start date</label><input type="date" data-e="start" value="'+esc(s.week)+'"></div>'+
   '<div><label>Monitoring for</label><select data-e="dur">'+d+'</select></div>'+ow+
   '</div><div style="margin-top:8px"><label>CC (can view)</label><div class="ccl">'+ccBoxes(s.cc||[],'ecc')+'</div></div><div class="err"></div><button class="btn sm" data-save>Save changes</button> <button class="btn red sm" data-del>Remove student</button>'+

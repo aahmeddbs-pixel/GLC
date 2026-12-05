@@ -173,6 +173,8 @@ table.lc th{background:var(--navy);color:#fff}
 .viewbtns .vb .btn{margin:2px 4px 0 0}
 #shareBar{display:none;margin-bottom:12px}
 .gone{display:none!important}
+.info .fromtt,.info #gradeSel{pointer-events:none}
+.info .fromtt::placeholder{color:#9aa1ad;font-style:italic}
 .xtrow{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:8px}.xtrow input{padding:8px;border:1px solid #d9dee6;border-radius:8px;font:inherit}
 @media(max-width:600px){.xtrow{grid-template-columns:1fr}}
 .ccbox{border:1px solid #d9dee6;border-radius:10px;padding:10px 12px;margin:10px 0;background:#fff}
@@ -282,9 +284,9 @@ footer a{color:var(--grey);cursor:pointer;text-decoration:underline}
  <div style="flex:1;min-width:220px">
   <h1>Secondary Progress Monitoring<small id="tgtLine">Daily lesson card — Ready · Responsible · Respectful</small></h1>
   <div class="info">
-   <div><label>Name</label><input type="text" data-i="name"></div>
+   <div><label>Name</label><input type="text" data-i="name" class="fromtt" readonly tabindex="-1" placeholder="From timetable"></div>
    <div><label>Grade</label><select data-i="grade" id="gradeSel"><option value="">—</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></div>
-   <div><label>Class</label><input type="text" data-i="cls" list="clsList" maxlength="12" placeholder="e.g. 10B1"><datalist id="clsList"></datalist></div>
+   <div><label>Homeroom</label><input type="text" data-i="cls" class="fromtt" readonly tabindex="-1" placeholder="From timetable"><datalist id="clsList"></datalist></div>
    <div><label>Date issued</label><input type="date" data-i="issued"></div>
    <div><label>GLC</label><select data-i="by" id="glcSel"><option value="">— Select GLC —</option><option>Mr. Ahmed</option></select></div>
    <div><label>Week commencing</label><input type="date" data-i="week"></div>
@@ -685,6 +687,7 @@ function applyMode(){
  showTab(S.tab);
  if(document.querySelector('.pcard'))showWeek();
  if(typeof glcLockSel==='function')glcLockSel();
+ document.querySelectorAll('.info .fromtt').forEach(function(el){el.readOnly=true;});var gsl=document.getElementById('gradeSel');if(gsl)gsl.disabled=true;
 }
 function todayTab(){var w=W(),d=new Date().getDay(),t=d>=1&&d<=5?d-1:(d===0&&TEST_SUNDAY?dayIdx('Sun'):0);
  if(!dayClosed(w,t))return DAYS[t][0];
@@ -1086,7 +1089,7 @@ function linkRow(lbl,u){return '<div class="linkrow"><b>'+lbl+'</b><input type="
 function liveNeed(){API=(document.getElementById('apiUrl').value||'').trim()||API_URL;if(!API){alert('Please paste the school sheet web-app link first.');return false;}lsSet('sisd_pmc_api',API);if(!glcPw()){alert('Please tap Lock, then open the GLC view again with your password, and try again.');return false;}return true;}
 function liveCreate(){
  if(!liveNeed())return;
- if(!S.info.by){alert('Please choose the GLC first.');return;}if(!S.info.issued)S.info.issued=new Date().toISOString().slice(0,10);if(!S.info.name||!S.info.week){alert('Please fill in the student (initials are fine) and the week commencing first.');return;}
+ if(!S.info.by){alert('Please choose the GLC first.');return;}if(!S.info.name||!S.info.grade||!S.info.cls){alert('Please add the student’s timetable first. The name, grade and homeroom come from it.');return;}if(!S.info.issued)S.info.issued=new Date().toISOString().slice(0,10);if(!S.info.name||!S.info.week){alert('Please fill in the student (initials are fine) and the week commencing first.');return;}
  var out=document.getElementById('liveOut');out.innerHTML='<p class="hint">Creating…</p>';
  api({action:'create',k:glcPw(),setup:setupBlob()},function(r){
   if(!r||!r.ok){out.innerHTML='<p class="hint" style="color:var(--no)">'+esc(r&&r.error?r.error:'Could not reach the school sheet.')+'</p>';return;}
@@ -1228,13 +1231,13 @@ function glcLockSel(){
  document.body.classList.toggle('hubglc-me',!!(glc&&GLC_ME));
  var sel=document.getElementById('glcSel'),gs=document.getElementById('gradeSel');if(!sel||ONLINE)return;
  var me=glc&&GLC_ME&&GLC_ME.role==='glc'?GLC_ME:null;
- if(me&&S.info.by!==me.name){S.info.by=me.name;S.info.glcId=me.id;S.info.grade=me.grade;sel.value=me.name;gs.value=me.grade;fillClasses();save();}
+ if(me&&S.info.by!==me.name){S.info.by=me.name;S.info.glcId=me.id;sel.value=me.name;save();}
  if(GLCS.length)drawCc();
- if(!teacherMode()){sel.disabled=!!me;var g=gradeOf(S.info.by);gs.disabled=!!me||!!(g&&g.grade!=='All');}
+ if(!teacherMode()){sel.disabled=!!me;gs.disabled=true;}
 }
 document.getElementById('glcSel').addEventListener('change',function(){
  if(teacherMode())return;
- S.info.by=this.value;if(!S.info.issued){S.info.issued=new Date().toISOString().slice(0,10);var iss=document.querySelector('[data-i=issued]');if(iss)iss.value=S.info.issued;}var g=gradeOf(this.value);S.info.glcId=g?g.id:'';if(g&&g.grade!=='All')S.info.grade=g.grade;
+ S.info.by=this.value;if(!S.info.issued){S.info.issued=new Date().toISOString().slice(0,10);var iss=document.querySelector('[data-i=issued]');if(iss)iss.value=S.info.issued;}var g=gradeOf(this.value);S.info.glcId=g?g.id:'';
  document.getElementById('gradeSel').value=S.info.grade||'';fillClasses();glcLockSel();drawCc();save();
 });
 document.getElementById('gradeSel').addEventListener('change',function(){setTimeout(fillClasses,0);});
@@ -1322,13 +1325,15 @@ function ttFromRows(rows){
  return out;
 }
 function applyInfo(inf){
- if(!inf||(!inf.cls&&!inf.grade&&!inf.name))return '';
+ if(!inf)inf={};
  var me=gradeOf(S.info.by),locked=me&&me.grade!=='All'?me.grade:'',msg=[];
- if(locked&&inf.grade&&inf.grade!==locked)return '<p class="imperr">⚠ This timetable looks like Grade '+esc(inf.grade)+(inf.cls?' ('+esc(inf.cls)+')':'')+', but '+esc(S.info.by)+' is the Grade '+esc(locked)+' GLC. Please check you uploaded the right student’s timetable.</p>';
+ S.info.name='';S.info.cls='';S.info.grade='';['name','cls'].forEach(function(f){var e=document.querySelector('[data-i='+f+']');if(e)e.value='';});document.getElementById('gradeSel').value='';
+ if(locked&&inf.grade&&inf.grade!==locked){save();return '<p class="imperr">⚠ This timetable is for a Grade '+esc(inf.grade)+' student, but '+esc(S.info.by)+' is the Grade '+esc(locked)+' GLC. Please check you uploaded the right student’s timetable.</p>';}
  if(inf.grade){S.info.grade=inf.grade;var gs=document.getElementById('gradeSel');if(gs)gs.value=inf.grade;msg.push('Grade '+inf.grade);fillClasses();}
  if(inf.cls){S.info.cls=inf.cls;var c=document.querySelector('[data-i=cls]');if(c)c.value=inf.cls;msg.push('homeroom '+inf.cls);}
  if(inf.name){S.info.name=inf.name;var nm=document.querySelector('[data-i=name]');if(nm)nm.value=inf.name;msg.unshift('name ('+inf.name+')');}
- save();return '<p class="impok">✓ Filled in '+esc(msg.join(' and '))+' from the timetable.</p>';
+ var miss=[];if(!inf.name)miss.push('name');if(!inf.grade)miss.push('grade');if(!inf.cls)miss.push('homeroom');
+ save();return (msg.length?'<p class="impok">✓ Filled in '+esc(msg.length>1?msg.slice(0,-1).join(', ')+' and '+msg[msg.length-1]:msg[0])+' from the timetable.</p>':'')+(miss.length?'<p class="imperr">⚠ The timetable does not show the student’s '+(miss.length>1?miss.slice(0,-1).join(', ')+' and '+miss[miss.length-1]:miss[0])+'. Please use the full timetable from iSAMS (with the student’s name and homeroom at the top).</p>':'');
 }
 function applyImport(res){
  var o=document.getElementById('ttImpOut');
