@@ -80,7 +80,8 @@ tr.stu:hover{background:#faf3f4}
   <div class="card">
    <h2>Add a student to monitor</h2>
    <div class="grid">
-    <div style="grid-column:span 2"><label>Student name</label><input id="aName" maxlength="80" placeholder="First and last name"></div>
+    <div><label>First name</label><input id="aFirst" maxlength="40"></div>
+    <div><label>Last name</label><input id="aLast" maxlength="40"></div>
     <div><label>Grade</label><select id="aGrade"><option value="">Choose</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></div>
     <div><label>Class</label><input id="aCls" maxlength="20" placeholder="e.g. 10B1"></div>
     <div><label>Start date</label><input type="date" id="aStart"></div>
@@ -94,6 +95,7 @@ tr.stu:hover{background:#faf3f4}
     <p class="hint" style="margin:6px 0 0">🔒 The file is read on this device only and is not uploaded or kept. Nothing about the student is saved by Claude; the timetable is saved only to the school sheet with the student’s card.</p>
    </div>
    <div style="margin-top:10px"><label>CC (can view this student’s card)</label><div class="ccl" id="aCc"></div><p class="hint" id="aCcHint" style="margin:4px 0 0"></p></div>
+   <p class="hint" id="aGlcHint" style="margin:8px 0 0"></p>
    <div class="err" id="addErr"></div>
    <button class="btn" id="addBtn">Save and create links</button>
    <div class="links" id="addOut"></div>
@@ -173,11 +175,11 @@ function showApp(){
  document.querySelectorAll('.superonly').forEach(function(el){el.classList.toggle('hide',ME.role!=='super');});
  document.querySelectorAll('.leadok').forEach(function(el){el.classList.toggle('hide',ME.role==='glc');});
  if(ME.role==='glc'&&ME.grade){$('aGrade').value=ME.grade;$('aGrade').disabled=true;}
- $('fAllW').classList.toggle('hide',!(ME.role==='lead'&&ME.scope&&ME.scope!=='6-12'));
+ $('fAllW').classList.add('hide');
  if(ME.role==='lead'&&ME.scope)$('fAllW').lastChild.textContent=' Show all grades (not just '+ME.scope.replace('-','–')+')';
  $('listTitle').textContent=ME.role==='glc'?'Grade '+ME.grade+' students being monitored':'All monitored students';
  loadGlcs();loadStudents();
- api({action:'glcNames'},function(r){if(r&&r.ok){LEADS=r.glcs.filter(function(g){return g.grade==='All'&&g.id!==ME.id;});$('aCc').innerHTML=ccBoxes([],'acc');}});
+ api({action:'glcNames'},function(r){if(r&&r.ok){ALLG=r.glcs;glcHint();LEADS=r.glcs.filter(function(g){return g.grade==='All'&&g.id!==ME.id;});$('aCc').innerHTML=ccBoxes([],'acc');}});
  $('aCcHint').textContent=ME.role==='glc'?'The other Grade '+ME.grade+' GLC sees your students automatically.':'';
 }
 function login(pw,silent){
@@ -195,15 +197,24 @@ $('tabs').onclick=function(e){var b=e.target.closest('button');if(!b)return;
  document.querySelectorAll('#tabs button').forEach(function(x){x.classList.toggle('on',x===b);});
  $('tab-students').classList.toggle('hide',b.dataset.tab!=='students');$('tab-glcs').classList.toggle('hide',b.dataset.tab!=='glcs');};
 /* add form: timetable */
-var TT=null;
+var TT=null,ALLG=[];
+function glcHint(){
+ var g=$('aGrade').value,pair=ALLG.filter(function(x){return x.grade===g;});
+ if(!g||!pair.length){$('aGlcHint').textContent='';return;}
+ if(ME.role!=='glc'&&$('aOwner').querySelector('option[value="'+pair[0].id+'"]'))$('aOwner').value=pair[0].id;
+ $('aGlcHint').innerHTML='👥 Grade '+esc(g)+' GLCs: <b>'+esc(pair.map(function(x){return x.name;}).join(' and '))+'</b>. Both of them see and manage this student automatically.';
+}
+$('aGrade').addEventListener('change',glcHint);
 function ttDone(res){
  if(!res||!res.n){TT=null;$('ttStat').innerHTML='<span style="color:var(--no)">'+esc((res&&res.err)||'No lessons were found. Please check the file, or paste the timetable instead.')+'</span>';$('ttPrev').innerHTML='';return;}
  TT={tt:res.tt,subj:res.subj,room:res.room,ttMode:res.ab?'AB':'same'};
  var inf=res.info||{},msg=[],warn='';
  if(inf.grade){if(ME.role==='glc'&&ME.grade&&inf.grade!==ME.grade)warn=' ⚠ This timetable looks like Grade '+inf.grade+', not Grade '+ME.grade+'. Please check it is the right student.';else{$('aGrade').value=inf.grade;msg.push('Grade '+inf.grade);}}
  if(inf.cls&&!warn){$('aCls').value=inf.cls;msg.push('homeroom '+inf.cls);}
+ if(inf.first&&!warn){$('aFirst').value=inf.first;$('aLast').value=inf.last||'';msg.unshift('name');}
+ glcHint();
  var tn={};Object.keys(res.tt).forEach(function(k){if(res.tt[k])tn[res.tt[k]]=1;});
- $('ttStat').innerHTML='<span class="okmsg">✓ Timetable added: '+res.n+' lessons, '+Object.keys(tn).length+' teachers'+(msg.length?'. Filled in '+esc(msg.join(' and ')):'')+'.</span>'+(warn?'<span style="color:var(--no)">'+esc(warn)+'</span>':'')+' <button class="btn ghost sm" type="button" id="ttClear">Remove</button>';
+ $('ttStat').innerHTML='<span class="okmsg">✓ Timetable added: '+res.n+' lessons, '+Object.keys(tn).length+' teachers'+(msg.length?'. Filled in the '+esc(msg.length>1?msg.slice(0,-1).join(', ')+' and '+msg[msg.length-1]:msg[0]):'')+'.</span>'+(warn?'<span style="color:var(--no)">'+esc(warn)+'</span>':'')+' <button class="btn ghost sm" type="button" id="ttClear">Remove</button>';
  var pre=res.ab?'A-':'',h='<table class="ttg"><tr><th></th>'+DAYS.map(function(d){return '<th>'+d[1]+'</th>';}).join('')+'</tr>';
  for(var p=0;p<=7;p++){h+='<tr><th>'+(p?'P'+p:'HR')+'</th>'+DAYS.map(function(d){var k=pre+d[0]+'-'+p;if(p>d[2])return '<td style="background:#f4f6f9"></td>';return '<td>'+esc(res.subj[k]||'')+(res.tt[k]?'<br><b>'+esc(res.tt[k])+'</b>':'')+(res.room[k]?'<br><span class="hint">'+esc(res.room[k])+'</span>':'')+'</td>';}).join('')+'</tr>';}
  $('ttPrev').innerHTML='<details style="margin-top:6px"><summary class="hint" style="cursor:pointer">Check the timetable'+(res.ab?' (Week A shown)':'')+'</summary>'+h+'</table></details>';
@@ -232,17 +243,17 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-cp]'
  function fallback(){var i=document.createElement('textarea');i.value=v;document.body.appendChild(i);i.select();try{document.execCommand('copy');}catch(x){}i.remove();done();}
 });
 $('addBtn').onclick=function(){
- var o={action:'hubAdd',k:K,name:$('aName').value.trim(),grade:$('aGrade').value,cls:$('aCls').value.trim(),start:$('aStart').value,dur:$('aDur').value};
+ var o={action:'hubAdd',k:K,name:($('aFirst').value.trim()+' '+$('aLast').value.trim()).trim(),grade:$('aGrade').value,cls:$('aCls').value.trim(),start:$('aStart').value,dur:$('aDur').value};
  if(ME.role!=='glc')o.owner=$('aOwner').value;o.cc=ccPicked($('aCc'),'acc');if(TT){o.tt=TT.tt;o.subj=TT.subj;o.room=TT.room;o.ttMode=TT.ttMode;}
  $('addErr').textContent='';
- if(!o.name){$('addErr').textContent='Please type the student name.';return;}
+ if(!$('aFirst').value.trim()||!$('aLast').value.trim()){$('addErr').textContent='Please type the student’s first and last name (or add the timetable).';return;}
  if(!o.grade){$('addErr').textContent='Please choose the grade.';return;}
  if(!o.start){$('addErr').textContent='Please choose the start date.';return;}
  $('addBtn').disabled=true;$('addBtn').textContent='Saving…';
  api(o,function(r){$('addBtn').disabled=false;$('addBtn').textContent='Save and create links';
   if(!r.ok){$('addErr').textContent=r.error||'Could not save.';return;}
   var out=$('addOut');out.style.display='block';out.innerHTML='<p class="okmsg" style="margin:0 0 8px">✓ Saved. The card is ready.'+(r.ccNames&&r.ccNames.length?' CC: '+esc(r.ccNames.join(', '))+'.':'')+ccMail(r.ccNames,r.ccEmails,o.name,r.links.parent)+'</p>'+linkBox(o.name,r.links);$('aCc').innerHTML=ccBoxes([],'acc');
-  $('aName').value='';$('aCls').value='';TT=null;$('ttStat').textContent='The student’s grade, homeroom, teachers, subjects and rooms fill in from the timetable.';$('ttPrev').innerHTML='';$('ttPaste').value='';loadStudents();
+  $('aFirst').value='';$('aLast').value='';$('aCls').value='';TT=null;glcHint();$('ttStat').textContent='The student’s grade, homeroom, teachers, subjects and rooms fill in from the timetable.';$('ttPrev').innerHTML='';$('ttPaste').value='';loadStudents();
  });
 };
 /* student list */
@@ -264,7 +275,7 @@ function drawStudents(){
    '<td class="hidem">'+nice(s.week)+' to '+nice(endOf(s))+'<br><span class="hint">'+s.dur+' week'+(s.dur>1?'s':'')+'</span></td>'+
    (ME.role!=='glc'?'<td class="hidem">'+esc(s.ownerName)+'</td>':'')+
    '<td>'+s.lessons+(s.pct!==null?'<br><span class="hint">'+s.pct+'% targets met</span>':'')+(s.absent?'<br><span class="hint" style="color:var(--no)">'+s.absent+' absent</span>':'')+'</td>'+
-   '<td style="white-space:nowrap;text-align:right">'+(s.access==='view'?'<span class="pill p-view">View only</span> <button class="btn sm" data-live="'+i+'" style="background:#1f7a45">Live view</button> <button class="btn ghost sm" data-pdf="'+i+'">PDF</button>':'<button class="btn sm" data-open="'+i+'">GLC view</button> <button class="btn sm" data-live="'+i+'" style="background:#1f7a45">Live view</button> <button class="btn ghost sm" data-links="'+i+'">Links</button> <button class="btn ghost sm" data-edit="'+i+'">Edit</button> <button class="btn ghost sm" data-pdf="'+i+'">PDF</button>')+'</td></tr>'+
+   '<td style="white-space:nowrap;text-align:right">'+(s.access==='view'?'<span class="pill p-view">View only</span> <button class="btn sm" data-live="'+i+'" style="background:#1f7a45">Live view</button> <button class="btn ghost sm" data-pdf="'+i+'">PDF</button>':'<button class="btn sm" data-open="'+i+'">GLC view</button> <button class="btn sm" data-live="'+i+'" style="background:#1f7a45">Live view</button> <button class="btn ghost sm" data-links="'+i+'">Links</button> <button class="btn ghost sm" data-edit="'+i+'">Edit</button> <button class="btn ghost sm" data-pdf="'+i+'">PDF</button> <button class="btn red sm" data-del2="'+i+'">Delete</button>')+'</td></tr>'+
    '<tr class="hide" id="x'+i+'"><td colspan="'+(ME.role!=='glc'?6:5)+'"></td></tr>';
  });
  $('list').innerHTML=h+'</tbody></table>';
@@ -272,6 +283,9 @@ function drawStudents(){
 function openCard(s){if(s.access==='view'){window.open(s.links.parent);return;}ss('pmc_k_'+s.card,K);location.href=CARD_PAGE+'?c='+encodeURIComponent(s.card)+(API.indexOf('script.google.com')<0?'&api='+encodeURIComponent(API):'');}
 $('list').addEventListener('click',function(e){
  var b=e.target.closest('button'),tr=e.target.closest('tr.stu');if(!tr)return;var i=+tr.dataset.i,s=STU[i],x=$('x'+i);
+ if(b&&b.dataset.del2!==undefined){
+  if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap again to delete '+s.name.split(' ')[0];setTimeout(function(){b.dataset.sure='';b.textContent='Delete';},4000);return;}
+  b.disabled=true;b.textContent='Deleting…';api({action:'hubRemove',k:K,card:s.card},function(r){if(!r.ok){b.disabled=false;b.textContent='Delete';$('pdfStat').textContent=r.error;return;}$('pdfStat').textContent='✓ '+s.name+' removed from the list. Their lessons stay in the school sheet.';loadStudents();});return;}
  if(b&&b.dataset.live!==undefined){window.open(cardUrl(s.links.parent));return;}
  if(b&&b.dataset.pdf!==undefined){if(PDF_BUSY)return;PDF_BUSY=true;b.disabled=true;makePdf([s],s.name+' monitoring report',function(t){$('pdfStat').textContent=t;}).then(function(){PDF_BUSY=false;b.disabled=false;});return;}
  if(b&&b.dataset.links!==undefined){var c=x.firstChild;if(!x.classList.contains('hide')&&c.dataset.m==='l'){x.classList.add('hide');return;}c.dataset.m='l';c.innerHTML='<div class="links" style="display:block;margin:0">'+linkBox(s.name,s.links)+'</div>';x.classList.remove('hide');return;}
@@ -374,6 +388,17 @@ function detectInfo(rows){
  if(m)o.cls=m[1].replace(/\s+/g,'').toUpperCase();
  var g=/\b(?:grade|year|yr|gr)\s*\.?\s*(6|7|8|9|10|11|12)\b/i.exec(txt);
  o.grade=g?g[1]:(o.cls?/^\d+/.exec(o.cls)[0]:'');
+ /* student name: a labelled name, or the first short run of capitalised words above the timetable */
+ var W="[A-Z][A-Za-zÀ-ÖØ-öø-ÿ'’\\-]+",NM=new RegExp('^('+W+'(?:\\s+'+W+'){0,4})$'),bad=/timetable|week|period|grade|year|home\s*room|tutor|class|room|term|school|sisd|monday|tuesday|wednesday|thursday|friday|student|registration|homeroom|break|lunch|page|printed|academic/i;
+ var lab=new RegExp('\\b(?:[Ss]tudent(?:[ \\t]*[Nn]ame)?|STUDENT|[Pp]upil|[Nn]ame)[ \\t]*[:\\-–][ \\t]*('+W+'(?:,?[ \\t]+'+W+'){0,4})').exec(txt);
+ var cand=lab?lab[1]:'';
+ if(!cand){var stop=false;(rows||[]).some(function(r){if(stop)return true;return (r||[]).some(function(c){c=String(c||'');if(dayOf(c)>=0&&c.trim().length<=12){stop=true;return true;}
+  var parts=c.split(/\s+[-–|]\s+|\s*\(\s*|\)\s*|\t/);for(var i=0;i<parts.length;i++){var x=parts[i].trim().replace(/[,;:]+$/,'');
+   var lc=/^([A-Z][A-Za-zÀ-ÿ'’\-]+(?:\s+[A-Z][A-Za-zÀ-ÿ'’\-]+)*),\s*([A-Z][A-Za-zÀ-ÿ'’\-]+(?:\s+[A-Z][A-Za-zÀ-ÿ'’\-]+)*)$/.exec(x);
+   if(lc&&!bad.test(x)){cand=lc[1]+', '+lc[2];return true;}
+   if(NM.test(x)&&x.split(/\s+/).length>=2&&!bad.test(x)){cand=x;return true;}}
+  return false;});});}
+ if(cand){cand=cand.replace(/\s+/g,' ').trim();var lc2=/^(.+?),\s*(.+)$/.exec(cand);if(lc2){o.first=lc2[2];o.last=lc2[1];}else{var ps=cand.split(' ');o.first=ps[0];o.last=ps.slice(1).join(' ');}o.name=o.first+' '+o.last;}
  return o;
 }
 function ttFromRows(rows){

@@ -1284,6 +1284,17 @@ function detectInfo(rows){
  if(m)o.cls=m[1].replace(/\s+/g,'').toUpperCase();
  var g=/\b(?:grade|year|yr|gr)\s*\.?\s*(6|7|8|9|10|11|12)\b/i.exec(txt);
  o.grade=g?g[1]:(o.cls?/^\d+/.exec(o.cls)[0]:'');
+ /* student name: a labelled name, or the first short run of capitalised words above the timetable */
+ var W="[A-Z][A-Za-zÀ-ÖØ-öø-ÿ'’\\-]+",NM=new RegExp('^('+W+'(?:\\s+'+W+'){0,4})$'),bad=/timetable|week|period|grade|year|home\s*room|tutor|class|room|term|school|sisd|monday|tuesday|wednesday|thursday|friday|student|registration|homeroom|break|lunch|page|printed|academic/i;
+ var lab=new RegExp('\\b(?:[Ss]tudent(?:[ \\t]*[Nn]ame)?|STUDENT|[Pp]upil|[Nn]ame)[ \\t]*[:\\-–][ \\t]*('+W+'(?:,?[ \\t]+'+W+'){0,4})').exec(txt);
+ var cand=lab?lab[1]:'';
+ if(!cand){var stop=false;(rows||[]).some(function(r){if(stop)return true;return (r||[]).some(function(c){c=String(c||'');if(dayOf(c)>=0&&c.trim().length<=12){stop=true;return true;}
+  var parts=c.split(/\s+[-–|]\s+|\s*\(\s*|\)\s*|\t/);for(var i=0;i<parts.length;i++){var x=parts[i].trim().replace(/[,;:]+$/,'');
+   var lc=/^([A-Z][A-Za-zÀ-ÿ'’\-]+(?:\s+[A-Z][A-Za-zÀ-ÿ'’\-]+)*),\s*([A-Z][A-Za-zÀ-ÿ'’\-]+(?:\s+[A-Z][A-Za-zÀ-ÿ'’\-]+)*)$/.exec(x);
+   if(lc&&!bad.test(x)){cand=lc[1]+', '+lc[2];return true;}
+   if(NM.test(x)&&x.split(/\s+/).length>=2&&!bad.test(x)){cand=x;return true;}}
+  return false;});});}
+ if(cand){cand=cand.replace(/\s+/g,' ').trim();var lc2=/^(.+?),\s*(.+)$/.exec(cand);if(lc2){o.first=lc2[2];o.last=lc2[1];}else{var ps=cand.split(' ');o.first=ps[0];o.last=ps.slice(1).join(' ');}o.name=o.first+' '+o.last;}
  return o;
 }
 function ttFromRows(rows){
@@ -1311,11 +1322,12 @@ function ttFromRows(rows){
  return out;
 }
 function applyInfo(inf){
- if(!inf||(!inf.cls&&!inf.grade))return '';
+ if(!inf||(!inf.cls&&!inf.grade&&!inf.name))return '';
  var me=gradeOf(S.info.by),locked=me&&me.grade!=='All'?me.grade:'',msg=[];
  if(locked&&inf.grade&&inf.grade!==locked)return '<p class="imperr">⚠ This timetable looks like Grade '+esc(inf.grade)+(inf.cls?' ('+esc(inf.cls)+')':'')+', but '+esc(S.info.by)+' is the Grade '+esc(locked)+' GLC. Please check you uploaded the right student’s timetable.</p>';
  if(inf.grade){S.info.grade=inf.grade;var gs=document.getElementById('gradeSel');if(gs)gs.value=inf.grade;msg.push('Grade '+inf.grade);fillClasses();}
  if(inf.cls){S.info.cls=inf.cls;var c=document.querySelector('[data-i=cls]');if(c)c.value=inf.cls;msg.push('homeroom '+inf.cls);}
+ if(inf.name){S.info.name=inf.name;var nm=document.querySelector('[data-i=name]');if(nm)nm.value=inf.name;msg.unshift('name ('+inf.name+')');}
  save();return '<p class="impok">✓ Filled in '+esc(msg.join(' and '))+' from the timetable.</p>';
 }
 function applyImport(res){
