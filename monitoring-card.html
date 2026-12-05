@@ -1391,6 +1391,33 @@ build();hydrate();writeNow();
  }).catch(function(){});})();
 if(ONLINE){badge('busy','Connecting…');gate('Connecting to the school sheet…');pull(true);setInterval(function(){if(!syncing)pull();},15000);document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')pull();});}
 window.__snap=snapshot;window.__calc=calc;window.__S=function(){return S};
+/* Data for the PDF reports made in the Monitoring Hub (same numbers as the card shows). */
+window.__ready=function(){return !!(ROLE&&started&&S.info&&S.info.week);};
+window.__report=function(withImg){
+ var n=+S.dur||1,today=ymd(new Date()),weeks=[],AO={clinic:'At clinic',office:'In office',truant:'Truanting'};
+ for(var w=1;w<=n;w++){
+  if(ymd(weekStart(w))>today)break;
+  var r=calc(w),les=[];
+  DAYS.forEach(function(d,i){if(isTest(d[0])||dayClosed(w,i))return;var dt=dkey(w,i);if(dt>today)return;
+   for(var p=0;p<=d[2];p++){var k=d[0]+'-'+p,v=cell('w'+w+'-'+k),li=lateInfo(w,k);
+    les.push({date:dt,day:d[1],p:p,lesson:p?'P'+p:'HR',subj:subjFor(w,d[0],p),teacher:teacherFor(w,d[0],p)||v.tname||'',
+     t:v.t.slice(0,NT),absent:!!v.absent,absOut:AO[v.absOut]||'',arr:v.arr||'',late:!!(li&&li.late),
+     toilet:v.toilet?(toiletMins(v)===null?'yes':toiletMins(v)+' min'):'',water:v.water?(waterMins(v)===null?'yes':waterMins(v)+' min'):'',clinic:!!v.clinic,cmt:v.cmt||''});}});
+  /* numbers for lessons up to today only; % = targets met out of targets marked */
+  var o={w:w,start:ymd(weekStart(w)),total:0,marked:0,full:0,met:0,no:0,per:TFULL.map(function(){return 0;}),perN:TFULL.map(function(){return 0;}),late:0,absent:0,toil:0,tmins:0,water:0,wmins:0,lessons:les};
+  les.forEach(function(l){var v=cell('w'+w+'-'+DAYS.filter(function(d){return d[1]===l.day;})[0][0]+'-'+l.p);
+   if(l.late)o.late++;if(v.toilet){o.toil++;o.tmins+=toiletMins(v)||0;}if(v.water){o.water++;o.wmins+=waterMins(v)||0;}
+   if(!l.p)return;o.total++;
+   if(l.absent){o.absent++;o.marked++;return;}
+   var m=0,nn=0;l.t.forEach(function(x,i){if(x===1){m++;o.per[i]++;o.perN[i]++;}if(x===-1){nn++;o.perN[i]++;}});
+   if(m+nn>0)o.marked++;if(m===NT)o.full++;o.met+=m;o.no+=nn;});
+  o.pct=o.met+o.no?Math.round(o.met/(o.met+o.no)*100):null;
+  o.target=Math.round(TARGET*o.total/TOTAL);o.ok=o.total>0&&o.full>=o.target;
+  if(withImg){try{o.img=snapshot(w).toDataURL('image/jpeg',0.82);}catch(e){}}
+  weeks.push(o);
+ }
+ return {info:JSON.parse(JSON.stringify(S.info||{})),dur:n,targets:TFULL.slice(),weeks:weeks};
+};
 var lastDay=ymd(new Date());
 setInterval(function(){if(ONLINE&&ROLE==='teacher')showWeek();},30000);
 setInterval(function(){refreshAttention();var d=ymd(new Date());if(d!==lastDay){lastDay=d;if(teacherMode())applyMode();}if(ONLINE&&ROLE)pull();},60000);
