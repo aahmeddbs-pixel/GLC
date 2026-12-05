@@ -81,7 +81,7 @@ tr.stu:hover{background:#faf3f4}
   <div class="card">
    <h2>Add a student to monitor</h2>
    <div class="grid">
-    <div><label>First name</label><input id="aFirst" class="fromtt" readonly tabindex="-1" placeholder="From timetable"></div>
+    <div><label>First name / initial</label><input id="aFirst" class="fromtt" readonly tabindex="-1" placeholder="From timetable"></div>
     <div><label>Last name</label><input id="aLast" class="fromtt" readonly tabindex="-1" placeholder="From timetable"></div>
     <div><label>Grade</label><select id="aGrade"><option value="">Choose</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></div>
     <div><label>Homeroom</label><input id="aCls" class="fromtt" readonly tabindex="-1" placeholder="From timetable"></div>
@@ -396,7 +396,17 @@ function detectInfo(rows){
  /* student name: a labelled name, or the first short run of capitalised words above the timetable */
  var W="[A-Z][A-Za-zÀ-ÖØ-öø-ÿ'’\\-]+",NM=new RegExp('^('+W+'(?:\\s+'+W+'){0,4})$'),bad=/timetable|week|period|grade|year|home\s*room|tutor|class|room|term|school|sisd|monday|tuesday|wednesday|thursday|friday|student|registration|homeroom|break|lunch|page|printed|academic/i;
  var lab=new RegExp('\\b(?:[Ss]tudent(?:[ \\t]*[Nn]ame)?|STUDENT|[Pp]upil|[Nn]ame)[ \\t]*[:\\-–][ \\t]*('+W+'(?:,?[ \\t]+'+W+'){0,4})').exec(txt);
- var cand=lab?lab[1]:'';
+ var cand=lab?lab[1]:'',ini=null;
+ /* the timetable shows the student as an initial and a surname at the top right, e.g. "J. Smith" or "J SMITH" */
+ var INI=/^([A-Z])\.?\s+([A-Za-zÀ-ÖØ-öø-ÿ'’\-]{2,}(?:[ \-][A-Za-zÀ-ÖØ-öø-ÿ'’\-]{2,}){0,3})$/,INI2=/^([A-Za-zÀ-ÖØ-öø-ÿ'’\-]{2,}(?:[ \-][A-Za-zÀ-ÖØ-öø-ÿ'’\-]{2,}){0,3}),\s*([A-Z])\.?$/;
+ var hit=false;(rows||[]).some(function(r){var cells=(r||[]).map(function(c){return String(c||'').trim();});
+  if(cells.some(function(c){return dayOf(c)>=0&&c.length<=12;}))return true;
+  for(var j=cells.length-1;j>=0;j--){var parts=cells[j].split(/\s{2,}|\s+[-–|]\s+|\t|\n/);for(var q=parts.length-1;q>=0;q--){var x=parts[q].trim(),a=INI.exec(x),b2=INI2.exec(x);
+   if(a&&!bad.test(x)&&/[a-z]|^[A-Z' -]+$/.test(a[2])){ini={first:a[1]+'.',last:a[2]};hit=true;return true;}
+   if(b2&&!bad.test(x)){ini={first:b2[2]+'.',last:b2[1]};hit=true;return true;}}}
+  return false;});
+ if(ini){var tc=function(w){return w===w.toUpperCase()?w.toLowerCase().replace(/(^|[\s\-'’])([a-zà-ÿ])/g,function(m,p1,p2){return p1+p2.toUpperCase();}):w;};
+  o.first=ini.first;o.last=tc(ini.last);o.name=o.first+' '+o.last;return o;}
  if(!cand){var stop=false;(rows||[]).some(function(r){if(stop)return true;return (r||[]).some(function(c){c=String(c||'');if(dayOf(c)>=0&&c.trim().length<=12){stop=true;return true;}
   var parts=c.split(/\s+[-–|]\s+|\s*\(\s*|\)\s*|\t/);for(var i=0;i<parts.length;i++){var x=parts[i].trim().replace(/[,;:]+$/,'');
    var lc=/^([A-Z][A-Za-zÀ-ÿ'’\-]+(?:\s+[A-Z][A-Za-zÀ-ÿ'’\-]+)*),\s*([A-Z][A-Za-zÀ-ÿ'’\-]+(?:\s+[A-Z][A-Za-zÀ-ÿ'’\-]+)*)$/.exec(x);
@@ -446,11 +456,11 @@ function rowsFromItems(items){
  var hy=Math.max.apply(null,heads.map(function(h){return h.y;}));heads=heads.filter(function(h){return Math.abs(h.y-hy)<8;}).sort(function(a,b){return a.x-b.x;});
  if(heads.length<3)return [];
  var cx=heads.map(function(h){return h.x+h.w/2;}),gap=cx.length>1?(cx[cx.length-1]-cx[0])/(cx.length-1):100,left=cx[0]-gap/2;
- var title=items.filter(function(i){return i.y>hy+2;}).map(function(i){return i.s;}).join(' ');
+ var title=items.filter(function(i){return i.y>hy+2;}).sort(function(a,b){return (b.y-a.y)||(a.x-b.x);}).map(function(i){return i.s;});
  var body=items.filter(function(i){return i.y<hy-2;});
  var labels=body.filter(function(i){return i.x+i.w<=left+4&&periodOf(i.s)!==null;}).sort(function(a,b){return b.y-a.y;});
  var lab=[];labels.forEach(function(l){if(!lab.length||Math.abs(lab[lab.length-1].y-l.y)>6)lab.push(l);});
- var rows=[[title],[''].concat(heads.map(function(h){return h.s;}))];
+ var rows=[title,[''].concat(heads.map(function(h){return h.s;}))];
  lab.forEach(function(l,li){
   var top=li?(lab[li-1].y+l.y)/2:hy-2,bot=li+1<lab.length?(l.y+lab[li+1].y)/2:-1e9,r=[l.s];heads.forEach(function(){r.push('');});
   body.filter(function(i){return i.x+i.w>left+4&&i.y<=Math.max(top,l.y+6)&&i.y>bot;}).sort(function(a,b){return b.y-a.y||a.x-b.x;}).forEach(function(i){
