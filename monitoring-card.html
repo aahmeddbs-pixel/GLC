@@ -173,6 +173,8 @@ table.lc th{background:var(--navy);color:#fff}
 .viewbtns .vb .btn{margin:2px 4px 0 0}
 #shareBar{display:none;margin-bottom:12px}
 .gone{display:none!important}
+.npick{background:#fff8e6;border:1px solid #f0d9a8;border-radius:8px;padding:8px 10px;margin-top:8px;font-size:14px}.npb{border:1px solid #c9ced8;background:#fff;border-radius:99px;padding:5px 11px;margin:4px 4px 0 0;font:inherit;cursor:pointer}.npb:hover{border-color:#7A1F2B;color:#7A1F2B}
+
 .info .fromtt,.info #gradeSel{pointer-events:none}
 .info .fromtt::placeholder{color:#9aa1ad;font-style:italic}
 .xtrow{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:8px}.xtrow input{padding:8px;border:1px solid #d9dee6;border-radius:8px;font:inherit}
@@ -1292,13 +1294,16 @@ function detectInfo(rows){
  var lab=new RegExp('\\b(?:[Ss]tudent(?:[ \\t]*[Nn]ame)?|STUDENT|[Pp]upil|[Nn]ame)[ \\t]*[:\\-–][ \\t]*('+W+'(?:,?[ \\t]+'+W+'){0,4})').exec(txt);
  var cand=lab?lab[1]:'',ini=null;
  /* the timetable shows the student as an initial and a surname at the top right, e.g. "J. Smith" or "J SMITH" */
- var INI=/^([A-Z])\.?\s+([A-Za-zÀ-ÖØ-öø-ÿ'’\-]{2,}(?:[ \-][A-Za-zÀ-ÖØ-öø-ÿ'’\-]{2,}){0,3})$/,INI2=/^([A-Za-zÀ-ÖØ-öø-ÿ'’\-]{2,}(?:[ \-][A-Za-zÀ-ÖØ-öø-ÿ'’\-]{2,}){0,3}),\s*([A-Z])\.?$/;
+ var SN="[A-Za-zÀ-ÖØ-öø-ÿ'’\\-]{2,}(?:[ \\-][A-Za-zÀ-ÖØ-öø-ÿ'’\\-]{2,}){0,3}";
+ var INI=new RegExp('^([A-Z](?:\\.\\s*|\\s+)(?:[A-Z](?:\\.\\s*|\\s+))?)('+SN+')$'),INI2=new RegExp('^('+SN+'),?\\s+([A-Z])\\.?$');
  var hit=false;(rows||[]).some(function(r){var cells=(r||[]).map(function(c){return String(c||'').trim();});
   if(cells.some(function(c){return dayOf(c)>=0&&c.length<=12;}))return true;
   for(var j=cells.length-1;j>=0;j--){var parts=cells[j].split(/\s{2,}|\s+[-–|]\s+|\t|\n/);for(var q=parts.length-1;q>=0;q--){var x=parts[q].trim(),a=INI.exec(x),b2=INI2.exec(x);
-   if(a&&!bad.test(x)&&/[a-z]|^[A-Z' -]+$/.test(a[2])){ini={first:a[1]+'.',last:a[2]};hit=true;return true;}
-   if(b2&&!bad.test(x)){ini={first:b2[2]+'.',last:b2[1]};hit=true;return true;}}}
+   if(a&&!bad.test(x)&&!/\d/.test(x)){ini={first:a[1].replace(/[\s.]/g,'').split('').join('. ')+'.',last:a[2]};hit=true;return true;}
+   if(b2&&!bad.test(x)&&!/\d/.test(x)&&b2[1].length>2){ini={first:b2[2]+'.',last:b2[1]};hit=true;return true;}}}
   return false;});
+ o.top=[];(rows||[]).some(function(r){var cs=(r||[]).map(function(c){return String(c||'').trim();});if(cs.some(function(c){return dayOf(c)>=0&&c.length<=12;}))return true;
+  cs.forEach(function(c){c.split(/\s{2,}|\t|\n/).forEach(function(x){x=x.trim();if(x.length>=3&&x.length<=40&&/[A-Za-z]{2}/.test(x)&&o.top.indexOf(x)<0&&o.top.length<10)o.top.push(x);});});return false;});
  if(ini){var tc=function(w){return w===w.toUpperCase()?w.toLowerCase().replace(/(^|[\s\-'’])([a-zà-ÿ])/g,function(m,p1,p2){return p1+p2.toUpperCase();}):w;};
   o.first=ini.first;o.last=tc(ini.last);o.name=o.first+' '+o.last;return o;}
  if(!cand){var stop=false;(rows||[]).some(function(r){if(stop)return true;return (r||[]).some(function(c){c=String(c||'');if(dayOf(c)>=0&&c.trim().length<=12){stop=true;return true;}
@@ -1329,11 +1334,21 @@ function ttFromRows(rows){
   }
  });
  var out={tt:{},subj:{},room:{},n:0,info:info};
+ Object.keys(raw).some(function(k){if(!/-0$/.test(k))return false;var t=String(raw[k]).replace(/\s+/g,' ').trim(),m1=/^(\d{1,2}[A-Za-z])/.exec(t.replace(/^(\d)\s+([A-Za-z])/,'$1$2')),m2=/(\d+)\s*$/.exec(t.split(/\n/)[0])||/(\d+)\s*$/.exec(t);
+  if(m1&&m2){var hr=(m1[1].length===2&&/^1[0-2]/.test(t)?t.slice(0,3):m1[1]).toUpperCase()+m2[1];if(/^(6|7|8|9|10|11|12)[A-Z]\d+$/.test(hr)){info.cls=hr;info.grade=/^\d+/.exec(hr)[0];return true;}}return false;});
  Object.keys(raw).forEach(function(k){var c=parseCell(raw[k]);if(c.teacher||c.subj){out.tt[k]=c.teacher||'';out.subj[k]=c.subj||'';out.room[k]=c.room||'';out.n++;}});
  var wl={};weeks.forEach(function(w){if(w)wl[w]=1;});out.ab=Object.keys(wl).length>=2;
  if(!out.ab)['tt','subj','room'].forEach(function(f){var o2={};Object.keys(out[f]).forEach(function(k){o2[k.replace(/^[AB]-/,'')]=out[f][k];});out[f]=o2;});
  return out;
 }
+function namePick(top,cb){
+ if(!top||!top.length)return '';
+ window.__namePick=cb;
+ return '<div class="npick"><b>Which of these is the student’s name?</b> Tap it: '+top.map(function(t,i){return '<button type="button" class="npb" data-np="'+i+'">'+esc(t)+'</button>';}).join(' ')+'</div>';
+}
+function splitName(t){t=String(t).replace(/\s+/g,' ').trim();var m=/^([A-Z](?:\.\s*|\s+)(?:[A-Z](?:\.\s*|\s+))?)(.+)$/.exec(t);if(m)return {first:m[1].replace(/[\s.]/g,'').split('').join('. ')+'.',last:m[2]};
+ var c=/^(.+?),\s*(.+)$/.exec(t);if(c)return {first:c[2],last:c[1]};var p=t.split(' ');return {first:p[0],last:p.slice(1).join(' ')};}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-np]');if(!b||!window.__namePick)return;window.__namePick(b.textContent);});
 function applyInfo(inf){
  if(!inf)inf={};
  var me=gradeOf(S.info.by),locked=me&&me.grade!=='All'?me.grade:'',msg=[];
@@ -1342,8 +1357,9 @@ function applyInfo(inf){
  if(inf.grade){S.info.grade=inf.grade;var gs=document.getElementById('gradeSel');if(gs)gs.value=inf.grade;msg.push('Grade '+inf.grade);fillClasses();}
  if(inf.cls){S.info.cls=inf.cls;var c=document.querySelector('[data-i=cls]');if(c)c.value=inf.cls;msg.push('homeroom '+inf.cls);}
  if(inf.name){S.info.name=inf.name;var nm=document.querySelector('[data-i=name]');if(nm)nm.value=inf.name;msg.unshift('name ('+inf.name+')');}
- var miss=[];if(!inf.name)miss.push('name');if(!inf.grade)miss.push('grade');if(!inf.cls)miss.push('homeroom');
- save();return (msg.length?'<p class="impok">✓ Filled in '+esc(msg.length>1?msg.slice(0,-1).join(', ')+' and '+msg[msg.length-1]:msg[0])+' from the timetable.</p>':'')+(miss.length?'<p class="imperr">⚠ The timetable does not show the student’s '+(miss.length>1?miss.slice(0,-1).join(', ')+' and '+miss[miss.length-1]:miss[0])+'. Please use the full timetable from iSAMS (with the student’s name and homeroom at the top).</p>':'');
+ var pk='';if(!inf.name&&inf.top&&inf.top.length)pk=namePick(inf.top,function(t){var n=splitName(t);S.info.name=n.first+' '+n.last;var e=document.querySelector('[data-i=name]');if(e)e.value=S.info.name;save();var q=document.querySelector('.npick');if(q)q.outerHTML='<p class="impok">✓ Name set to '+esc(S.info.name)+'.</p>';});
+ var miss=[];if(!inf.name&&!pk)miss.push('name');if(!inf.grade)miss.push('grade');if(!inf.cls)miss.push('homeroom');
+ save();return (msg.length?'<p class="impok">✓ Filled in '+esc(msg.length>1?msg.slice(0,-1).join(', ')+' and '+msg[msg.length-1]:msg[0])+' from the timetable.</p>':'')+pk+(miss.length?'<p class="imperr">⚠ The timetable does not show the student’s '+(miss.length>1?miss.slice(0,-1).join(', ')+' and '+miss[miss.length-1]:miss[0])+'. Please use the full timetable from iSAMS (with the student’s name and homeroom at the top).</p>':'');
 }
 function applyImport(res){
  var o=document.getElementById('ttImpOut');
@@ -1370,7 +1386,9 @@ function rowsFromItems(items){
  var hy=Math.max.apply(null,heads.map(function(h){return h.y;}));heads=heads.filter(function(h){return Math.abs(h.y-hy)<8;}).sort(function(a,b){return a.x-b.x;});
  if(heads.length<3)return [];
  var cx=heads.map(function(h){return h.x+h.w/2;}),gap=cx.length>1?(cx[cx.length-1]-cx[0])/(cx.length-1):100,left=cx[0]-gap/2;
- var title=items.filter(function(i){return i.y>hy+2;}).sort(function(a,b){return (b.y-a.y)||(a.x-b.x);}).map(function(i){return i.s;});
+ var tops=items.filter(function(i){return i.y>hy+2;}).sort(function(a,b){return (b.y-a.y)||(a.x-b.x);}),title=[],ln=null;
+ tops.forEach(function(i){if(ln&&Math.abs(ln.y-i.y)<=3&&i.x-(ln.x+ln.w)<14){ln.s+=(i.x-(ln.x+ln.w)>1.5?' ':'')+i.s;ln.w=i.x+i.w-ln.x;}else{ln={s:i.s,x:i.x,y:i.y,w:i.w};title.push(ln);}});
+ title=title.map(function(t){return t.s;});
  var body=items.filter(function(i){return i.y<hy-2;});
  var labels=body.filter(function(i){return i.x+i.w<=left+4&&periodOf(i.s)!==null;}).sort(function(a,b){return b.y-a.y;});
  var lab=[];labels.forEach(function(l){if(!lab.length||Math.abs(lab[lab.length-1].y-l.y)>6)lab.push(l);});
