@@ -274,7 +274,8 @@ $('fReset').onclick=function(){$('fErr2').textContent='';if(!/^\d{6}$/.test($('f
 function showApp(){
  $('loginBox').classList.add('hide');$('app').classList.remove('hide');
  $('who').innerHTML=esc(ME.name)+(ME.role==='super'?' (super admin)':ME.role==='lead'?' (all grades)':' (GLC Grade '+esc(ME.grade)+')')+' · <a href="#" id="out" style="color:#fff">Sign out</a>';
- loadTdir();if(ME.backup)$('who').insertAdjacentHTML('beforeend',' · <a href="'+esc(ME.backup)+'" target="_blank" rel="noopener" style="color:#fff" title="'+(ME.role==='glc'?'Daily copy of your grade\u2019s monitoring cards':'Daily copy of every monitoring card')+', kept for 30 days. Open it while signed in to your SISD Google account.">Backups</a>');
+ loadTdir();$('who').insertAdjacentHTML('beforeend',' · <a href="#" id="bkDl" style="color:#fff" title="'+(ME.role==='glc'?'Download every monitoring card for your grade':'Download every monitoring card')+' as a spreadsheet">⬇ Backups</a>');
+ $('bkDl').onclick=function(e){e.preventDefault();downloadBackup(this);};
  $('out').onclick=function(e){e.preventDefault();if(window.__presOff)__presOff();ss('hub_k',null);location.reload();};
  document.querySelectorAll('.superonly').forEach(function(el){el.classList.toggle('hide',ME.role!=='super');});
  document.querySelectorAll('.leadok').forEach(function(el){el.classList.toggle('hide',ME.role==='glc');});
@@ -518,9 +519,10 @@ $('addBtn').onclick=function(){
  if(!$('aGrade').value||!$('aCls').value){$('addErr').textContent='The timetable must show the student’s homeroom (in the Homeroom lesson). Please add the full timetable from iSAMS.';return;}
  
  if(!o.start){$('addErr').textContent='Please choose the start date.';return;}
+ var dp=findDup(o);if(dp){showDup(dp);return;}
  $('addBtn').disabled=true;$('addBtn').textContent='Saving…';
  api(o,function(r){$('addBtn').disabled=false;$('addBtn').textContent='Save and create links';
-  if(!r.ok){$('addErr').textContent=r.error||'Could not save.';return;}
+  if(!r.ok){if(r.duplicate&&r.dup){showDup(r.dup);return;}$('addErr').textContent=r.error||'Could not save.';return;}
   var out=$('addOut');out.style.display='block';out.innerHTML='<p class="okmsg" style="margin:0 0 8px">✓ Saved. The card is ready.'+(r.ccNames&&r.ccNames.length?' CC: '+esc(r.ccNames.join(', '))+'.':'')+ccMail(r.ccNames,r.ccEmails,o.name,r.links.parent,o.owner)+'</p>'+linkBox(o.name,r.links)+previewBox({name:o.name,grade:o.grade,cls:o.cls,week:o.start,dur:+o.dur,owner:o.owner||(ME.role==='glc'?ME.id:''),ownerName:r.ownerName||''},r.links);$('aCc').innerHTML=ccBoxes([],'acc');
   $('aFirst').value='';$('aLast').value='';$('aCls').value='';TT=null;$('ttPick').innerHTML='';glcHint();$('ttStat').textContent='Start here: the student’s name, grade, homeroom, teachers, subjects and rooms all come from the timetable.';$('ttPrev').innerHTML='';$('ttEm').innerHTML='';$('ttPaste').value='';loadStudents();loadTdir();
  });
@@ -529,6 +531,29 @@ $('addBtn').onclick=function(){
 document.addEventListener('change',function(e){var c=e.target.closest&&e.target.closest('[data-onoff]');if(!c)return;var i=+c.dataset.onoff,s=STU[i];if(!s)return;var off=!c.checked;c.disabled=true;
  api({action:'hubEdit',k:K,card:s.card,off:off},function(r){c.disabled=false;if(!r||!r.ok){c.checked=!off;$('pdfStat').textContent=(r&&r.error)||'Could not save. Please try again.';return;}s.off=off;$('pdfStat').textContent='✓ Monitoring for '+s.name+' is now '+(off?'off. The card, its lessons and backups are all kept, and you can switch it back on at any time.':'on again.');loadStudents(true);});});
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-tmail]');if(!b)return;e.preventDefault();e.stopPropagation();var m=PV_MAIL[+b.dataset.tmail];if(m){openEml('',m.subj,m.html,'Monitoring card email');b.textContent='✓ Opened in Outlook: add the teachers and press Send';}});
+/* Backups: downloads the monitoring data this person can see as an Excel spreadsheet (no Google sign in needed) */
+var BK_BUSY=false;
+function loadXlsx(cb){if(window.XLSX)return cb(true);var sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';sc.onload=function(){cb(!!window.XLSX);};sc.onerror=function(){cb(false);};document.head.appendChild(sc);}
+function downloadBackup(a){
+ if(BK_BUSY)return;BK_BUSY=true;var t0=a.textContent;a.textContent='⏳ Preparing…';
+ var done=function(msg){BK_BUSY=false;a.textContent=t0;if(msg)$('pdfStat').textContent=msg;};
+ loadXlsx(function(ok){if(!ok)return done('The spreadsheet tool could not load. Please check the connection and try again.');
+  api({action:'hubExport',k:K},function(r){if(!r||!r.ok)return done((r&&r.error)||'Could not get the data. Please try again.');
+   try{var wb=XLSX.utils.book_new();r.sheets.forEach(function(sh){var ws=XLSX.utils.aoa_to_sheet(sh.rows);ws['!cols']=(sh.rows[0]||[]).map(function(h,j){var w=String(h).length;sh.rows.slice(1,200).forEach(function(row){w=Math.max(w,Math.min(60,String(row[j]||'').length));});return {wch:w+2};});ws['!autofilter']={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:Math.max(0,sh.rows.length-1),c:Math.max(0,(sh.rows[0]||[]).length-1)}})};XLSX.utils.book_append_sheet(wb,ws,sh.name);});
+    XLSX.writeFile(wb,'SISD monitoring backup '+(r.scope||'')+' '+todayIso()+'.xlsx');var n=(r.sheets[0].rows.length||1)-1;done('✓ Backup downloaded: '+n+' student card'+(n===1?'':'s')+' with every lesson ('+r.scope+').');}
+   catch(x){done('Could not build the spreadsheet. Please try again.');}});});
+}
+/* stop two monitoring cards for the same student at the same time */
+function normNm(s){return String(s||'').toLowerCase().replace(/[^a-z]/g,'');}
+function findDup(o){var n=normNm(o.name),s1=o.start,e1=addDays(o.start,7*(+o.dur||1)-3),hit=null;
+ STU.forEach(function(s){if(hit||s.off||normNm(s.name)!==n)return;if(o.grade&&s.grade&&String(o.grade)!==String(s.grade))return;var e2=endOf(s);if(s1<=e2&&s.week<=e1)hit={name:s.name,from:nice(s.week),to:nice(e2),glc:s.ownerName||'',card:s.card};});return hit;}
+function showDup(d){
+ var bg=document.createElement('div');bg.style.cssText='position:fixed;inset:0;background:rgba(20,20,30,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
+ var i=-1;STU.forEach(function(s,ix){if(s.card===d.card)i=ix;});
+ bg.innerHTML='<div role="dialog" aria-modal="true" style="background:#fff;border-radius:14px;max-width:460px;width:100%;padding:22px 22px 18px;box-shadow:0 12px 40px rgba(0,0,0,.3);font:inherit"><h3 style="margin:0 0 8px;color:#8a1c2b">⚠ Duplicate monitoring card</h3><p style="margin:0 0 10px"><b>'+esc(d.name)+'</b> already has a monitoring card from <b>'+esc(d.from)+'</b> to <b>'+esc(d.to)+'</b>'+(d.glc?' (GLC: '+esc(d.glc)+')':'')+'.</p><p style="margin:0 0 14px">A second card for the same student at the same time has <b>not</b> been created. To monitor for longer, use the weeks slider next to their name instead.</p><div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">'+(i>=0&&STU[i].access!=='view'?'<button class="btn ghost" id="dupOpen">Open the existing card</button>':'')+'<button class="btn" id="dupOk">OK</button></div></div>';
+ document.body.appendChild(bg);var close=function(){bg.remove();};$('dupOk').onclick=close;bg.onclick=function(e){if(e.target===bg)close();};$('dupOk').focus();
+ if($('dupOpen'))$('dupOpen').onclick=function(){close();openCard(STU[i]);};
+}
 /* extend or shorten monitoring with the slider next to the name */
 document.addEventListener('input',function(e){var r=e.target.closest&&e.target.closest('[data-ext]');if(!r)return;var s=STU[+r.dataset.ext];if(s)$('extl'+r.dataset.ext).textContent=extLabel(s,+r.value);});
 document.addEventListener('change',function(e){var r=e.target.closest&&e.target.closest('[data-ext]');if(!r)return;var i=+r.dataset.ext,s=STU[i];if(!s||+r.value===+s.dur)return;var d=+r.value;r.disabled=true;$('extl'+i).textContent='Saving…';
