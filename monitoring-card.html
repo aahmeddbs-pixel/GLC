@@ -455,7 +455,7 @@ var PW_VER=2;
 /* SISD 2026-27 non-school days (Eid dates tentative). The GLC can open or close any day. */
 var SCHOOL_OFF=(function(){var o={},r=[['2026-10-12','2026-10-16'],['2026-12-02','2026-12-04'],['2026-12-14','2027-01-01'],['2027-01-07','2027-01-07'],['2027-03-08','2027-03-12'],['2027-04-05','2027-04-09'],['2027-05-17','2027-05-18'],['2027-06-16','2027-06-16'],['2027-07-03','2027-08-31']];
  r.forEach(function(x){var a=x[0].split('-'),b=x[1].split('-'),d=new Date(+a[0],+a[1]-1,+a[2]),e=new Date(+b[0],+b[1]-1,+b[2]);while(d<=e){o[d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)]=1;d.setDate(d.getDate()+1);}});return o;})();
-var CARD_VERSION='2026-12-07b';                   /* bump on every update so open cards refresh themselves */
+var CARD_VERSION='2026-12-07c';                   /* bump on every update so open cards refresh themselves */
 var API_URL='https://script.google.com/macros/s/AKfycbzjtXrIUswR2UqPHj-eildRUCVEWteaXjDB4B0GhFOjoVGmQgtQQVjzrX9TohLG7dOf/exec';                                   /* school sheet web-app link (optional — can also come from the card link) */
 var PRESET=/*@@PRESET@@*/null;                    /* filled in automatically on teacher cards */
 
@@ -1045,6 +1045,8 @@ function createTeacherCard(){
 }
 
 /* ---------- live school sheet ---------- */
+/* a GLC view opened from the Monitoring Hub by the super admin or a leader: the hub hands over its sign-in for this card once */
+(function(){try{var h=JSON.parse(localStorage.getItem('pmc_hand')||'null');if(!h)return;if(h.c===CARD||Date.now()-h.t>120000)localStorage.removeItem('pmc_hand');if(h.c===CARD&&Date.now()-h.t<=120000&&!QS.k)ssSet('pmc_k_'+CARD,h.k);}catch(e){}})();
 var KK=QS.k||ssGet('pmc_k_'+CARD)||'';
 var SENT={},SENT_SETUP=null,syncT=null,syncing=false,started=false;
 function setupBlob(){var o={};Object.keys(S).forEach(function(k){if(['cells','tab','wk','sent','alerts','missing'].indexOf(k)<0)o[k]=S[k];});return o;}
@@ -1060,7 +1062,7 @@ function api(obj,cb){
 }
 function pending(k){return JSON.stringify(S.cells[k])!==SENT[k];}
 function applyServer(r,first){
- ROLE=r.role;glc=(ROLE==='glc');VLINK=r.links&&r.links.viewer||'';setTimeout(drawShare,0);document.body.classList.toggle('hubglc',glc&&!!(r.setup&&r.setup.hub));TLINK=r.links&&r.links.teacher||'';TLINKS={};ME=r.me||'';
+ ROLE=r.role;RO=(ROLE==='glcview');glc=(ROLE==='glc'||RO);document.body.classList.toggle('roglc',RO);if(RO)roBar();VLINK=r.links&&r.links.viewer||'';setTimeout(drawShare,0);document.body.classList.toggle('hubglc',glc&&!!(r.setup&&r.setup.hub));TLINK=r.links&&r.links.teacher||'';TLINKS={};ME=r.me||'';
  document.body.classList.toggle('shared',!!r.shared);
  var tb=document.getElementById('teachbar');if(tb&&ME)tb.innerHTML='✏️ '+esc(ME)+' — you can fill in your own lessons today (marked “Your lesson”). Other lessons are view only. Everything saves automatically.<br><span style="font-weight:normal;background:#FFFF00;color:#000">This card is a live document, so all entries must be accurate.</span>';
  var hb=JSON.stringify(started?homeDay():null);
@@ -1085,7 +1087,14 @@ function pull(first,cb){
  });
 }
 function gate(t){document.getElementById('gateTxt').textContent=t;document.getElementById('gate').classList.add('on');document.getElementById('panels').style.display='none';document.getElementById('tabs').style.display='none';}
-function queueSync(){if(!ONLINE||!ROLE||ROLE==='viewer')return;badge('busy','Saving…');clearTimeout(syncT);syncT=setTimeout(sync,600);}
+var RO=false;
+function roBar(){if(document.getElementById('robar'))return;var d=document.createElement('div');d.id='robar';d.className='noprint';d.style.cssText='position:sticky;top:0;z-index:50;background:#5b3a99;color:#fff;font-weight:700;padding:9px 14px;border-radius:0 0 10px 10px;margin:0 auto 10px;max-width:1150px;text-align:center';d.textContent='👀 View only: this is the GLC view. Only the grade\u2019s GLC can make changes.';var w=document.querySelector('.wrap');(w||document.body).insertBefore(d,(w||document.body).firstChild);}
+/* view only GLC view: nothing can be ticked, typed or changed */
+['mousedown','click','keydown','change','input','paste','drop'].forEach(function(ev){document.addEventListener(ev,function(e){if(!RO)return;var t=e.target;if(!t||!t.closest)return;
+ if(t.closest('.tab,[data-wk],#printBtn,#snapBtn,#lockBtn,[data-cp],[data-copy],a,summary,[data-eye],#pwBox,#robar'))return;
+ if(ev==='keydown'&&(e.key==='Tab'||e.key==='Escape'))return;
+ if(t.closest('input,select,textarea,button,[contenteditable]')){e.preventDefault();e.stopPropagation();}},true);});
+function queueSync(){if(!ONLINE||!ROLE||ROLE==='viewer'||ROLE==='glcview')return;badge('busy','Saving…');clearTimeout(syncT);syncT=setTimeout(sync,600);}
 function sync(){
  syncT=null;
  if(syncing){syncT=setTimeout(sync,800);return;}
@@ -1118,7 +1127,7 @@ function liveCreate(){
   var L=cardLinks(r.card,r.teacherKey,r.viewKey),nm=S.info.name;
   ssSet('pmc_k_'+r.card,glcPw());
   wipeDraft();
-  var ccb='';if(r.ccEmails&&r.ccEmails.length){var gb=gradeOf((GLC_ME&&GLC_ME.name)||'');var me=String((GLC_ME&&GLC_ME.name)||'').replace(/^(Mr|Ms|Mrs|Miss|Dr)\.?\s+/i,'').split(' ')[0]||'Abdul';
+  var ccb='';if(r.ccEmails&&r.ccEmails.length){var gb=gradeOf((GLC_ME&&GLC_ME.name)||'');var me=signName();
    var body='Hi,\n\nI have set up a live monitoring card for '+nm+' and added you so you can follow it. You can view it any time here:\n\n'+L.view+'\n\nIt updates live as teachers fill it in. It is also in your list in the Monitoring Hub: https://sisd-monitoring.github.io\n\nRegards,\n'+me;
    ccb='<p style="margin:8px 0 0"><b>CC:</b> '+esc(r.ccNames.join(', '))+' can now view this card. <a class="btn ghost" style="padding:5px 10px" href="mailto:'+r.ccEmails.map(encodeURIComponent).join(',')+'?subject='+encodeURIComponent('Monitoring card for '+nm)+'&body='+encodeURIComponent(body)+'">✉ Let them know in Outlook</a></p>';}
   out.innerHTML='<p class="impok"><b>✓ Live card created for '+esc(nm)+'.</b> The draft has been deleted from this device.</p>'+ccb+viewButtons(L)+'<p class="hint">Find these links again any time with <b>Show my live cards</b>, or in the Monitoring Hub.</p>';
