@@ -316,8 +316,8 @@ function loadTdir(){api({action:'hubTemails',k:K},function(r){if(r&&r.ok)TDIR=r.
 function drawTem(names){
  if(!names.length){$('ttEm').innerHTML='';return;}
  var cur={};[].slice.call(document.querySelectorAll('[data-tem]')).forEach(function(x){cur[x.dataset.tem]=x.value;});
- $('ttEm').innerHTML='<div style="margin-top:10px"><label>Teacher emails</label><p class="hint" style="margin:2px 0 4px">You get an email 5 minutes before each lesson and 5 minutes after it (only if the teacher has not filled in the card), with a button that opens it in Outlook ready to send on to the teacher. Emails used before fill in by themselves, and anything you add here is remembered for next time.</p><table class="temtab">'+
-  names.map(function(t){var v=cur[t]!==undefined?cur[t]:(TDIR[t]||'');return '<tr><td style="width:40%">'+esc(t)+'</td><td><input type="email" data-tem="'+esc(t)+'" value="'+esc(v)+'" placeholder="name@sisd.ae"></td></tr>';}).join('')+'</table></div>';
+ $('ttEm').innerHTML='<div style="margin-top:10px"><label>Teacher emails</label><p class="hint" style="margin:2px 0 4px">You get an email 5 minutes before each lesson and 5 minutes after it (only if the teacher has not filled in the card), with a button that opens it in Outlook ready to send on to the teacher. Emails fill in by themselves from the school staff list. If one is blank or wrong, type it here and it is remembered for next time.</p><table class="temtab">'+
+  names.map(function(t){var v=cur[t]||TDIR[t]||'';return '<tr><td style="width:40%">'+esc(t)+'</td><td><input type="email" data-tem="'+esc(t)+'" value="'+esc(v)+'" placeholder="name@sisd.ae"></td></tr>';}).join('')+'</table></div>';
 }
 function temPicked(){var o={};[].slice.call(document.querySelectorAll('[data-tem]')).forEach(function(x){var v=x.value.trim();if(v)o[x.dataset.tem]=v;});return o;}
 function glcHint(){
@@ -341,7 +341,7 @@ function ttDone(res){
   if(miss.length)warn=' ⚠ The timetable does not show the student’s '+(miss.length>1?miss.slice(0,-1).join(', ')+' and '+miss[miss.length-1]:miss[0])+'. Please use the full timetable from iSAMS (with the student’s name and homeroom at the top).';
  }
  glcHint();
- var tn={};Object.keys(res.tt).forEach(function(k){if(res.tt[k])tn[res.tt[k]]=1;});if(TT)drawTem(Object.keys(tn).sort());else $('ttEm').innerHTML='';
+ var tn={};Object.keys(res.tt).forEach(function(k){if(res.tt[k])tn[res.tt[k]]=1;});if(TT){var tnm=Object.keys(tn).sort();drawTem(tnm);api({action:'hubTemails',k:K,names:tnm},function(r){if(r&&r.ok&&TT){Object.keys(r.dir||{}).forEach(function(t){TDIR[t]=r.dir[t];});drawTem(tnm);}});}else $('ttEm').innerHTML='';
  $('ttStat').innerHTML='<span class="okmsg">✓ Timetable added: '+res.n+' lessons, '+Object.keys(tn).length+' teachers'+(msg.length?'. Filled in the '+esc(msg.length>1?msg.slice(0,-1).join(', ')+' and '+msg[msg.length-1]:msg[0]):'')+'.</span>'+(warn?'<span style="color:var(--no)">'+esc(warn)+'</span>':'')+' <button class="btn ghost sm" type="button" id="ttClear">Remove</button>';
  var pre=res.ab?'A-':'',h='<table class="ttg"><tr><th></th>'+DAYS.map(function(d){return '<th>'+d[1]+'</th>';}).join('')+'</tr>';
  for(var p=0;p<=7;p++){h+='<tr><th>'+(p?'P'+p:'HR')+'</th>'+DAYS.map(function(d){var k=pre+d[0]+'-'+p;if(p>d[2])return '<td style="background:#f4f6f9"></td>';return '<td>'+esc(res.subj[k]||'')+(res.tt[k]?'<br><b>'+esc(res.tt[k])+'</b>':'')+(res.room[k]?'<br><span class="hint">'+esc(res.room[k])+'</span>':'')+'</td>';}).join('')+'</tr>';}
@@ -692,7 +692,8 @@ function parseCell(txt){
   var tm=/\b((?:Mr|Ms|Mrs|Miss|Dr)\.?\s+[A-Z][\w'’-]+(?:\s+[A-Z][\w'’-]+)?)/.exec(l);if(!o.teacher&&tm){o.teacher=tm[1];l=l.replace(tm[0],'').replace(/[\s,–-]+$/,'').trim();}
   if(l)rest.push(l);
  });
- if(rest.length){o.subj=rest[0];if(!o.teacher&&rest.length>1)o.teacher=rest[1];if(!o.room&&rest.length>2)o.room=rest[2];}
+ /* a teacher always comes with Mr/Ms/Mrs/Miss/Dr; lines without one are the subject name wrapped over several lines */
+ if(rest.length){o.subj=rest.join(' ').replace(/\s+/g,' ').replace(/\s*[-–]\s*$/,'').trim();}
  return o;
 }
 function segments(rows){
