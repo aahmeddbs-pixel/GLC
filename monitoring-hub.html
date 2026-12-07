@@ -370,13 +370,23 @@ function teacherMail(st,L){var me=cardSign(st);
  var who=st.name+(st.cls?' ('+st.cls+')':st.grade?' (Grade '+st.grade+')':'');
  var subj='Monitoring card for '+who+': please fill in each lesson';
  var body='Hi all,\n\n'+who+' is on a progress monitoring card'+(st.week?' from '+niceD(st.week):'')+(st.dur?' for '+st.dur+' week'+(st.dur>1?'s':''):'')+'. Please fill in the card for each lesson you teach them, using this link:\n\n'+L.teacher+
-  '\n\nHow it works:\n• Your lesson opens 5 minutes before it starts and stays open until 15 minutes after it ends.\n• Type your name, then mark each target as met or not met. Add a short comment when a target is not met.\n• If the student is absent, tick Absent so it can be followed up.\n• You can also see what other teachers have entered.\n\nThank you for your support.\n\nRegards,\n'+me;
- return {subj:subj,body:body,href:'mailto:?subject='+encodeURIComponent(subj)+'&body='+encodeURIComponent(body)};}
-function previewBox(st,L){var m=teacherMail(st,L);
+  '\n\nHow it works:\n• Your lesson opens 5 minutes before it starts and stays open until 15 minutes after it ends.\n• Type your name, then mark each target as met or not met. Add a short comment when a target is not met.\n• If the student is absent, tick Absent so it can be followed up.\n• You can also see what other teachers have entered.\n\n'+LIVE_NOTE+'\n\nThank you for your support.\n\nRegards,\n'+me;
+ var html='<div style="font-family:\'Times New Roman\',Times,serif;font-size:12pt;color:#000;line-height:1.4">'+body.split('\n\n').map(function(par){if(par===LIVE_NOTE)return '<p><span style="background-color:#FFFF00">'+esc(par)+'</span></p>';if(/^How it works:/.test(par))return '<p>How it works:</p><ul>'+par.split('\n').slice(1).map(function(l){return '<li>'+esc(l.replace(/^• /,''))+'</li>';}).join('')+'</ul>';if(par===L.teacher)return '<p><a href="'+esc(par)+'">'+esc(par)+'</a></p>';return '<p>'+esc(par).replace(/\n/g,'<br>')+'</p>';}).join('')+'</div>';
+ return {subj:subj,body:body,html:html};}
+/* staff emails always carry this line highlighted in yellow */
+var LIVE_NOTE='Please keep in mind that the card is a live document, so it is really important that everything entered is accurate.';
+function b64u(t){return btoa(unescape(encodeURIComponent(t))).replace(/(.{76})/g,'$1\r\n');}
+/* opens a ready-written, formatted message in the Outlook app (from the user's own SISD email): just add the recipients and press Send */
+function openEml(to,subject,html,file){
+ var eml='X-Unsent: 1\r\nTo: '+(to||'')+'\r\nSubject: =?UTF-8?B?'+btoa(unescape(encodeURIComponent(subject)))+'?=\r\nMIME-Version: 1.0\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n'+b64u('<html><body>'+html+'</body></html>')+'\r\n';
+ var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([eml],{type:'message/rfc822'}));a.download=(file||'Email')+'.eml';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},4000);
+}
+var PV_MAIL=[];
+function previewBox(st,L){var m=teacherMail(st,L),mi=PV_MAIL.push(m)-1;
  return '<div class="pv" data-tl="'+esc(cardUrl(L.teacher))+'" data-pl="'+esc(cardUrl(L.parent))+'"><p style="margin:0"><b>👁 Preview</b> <span class="hint">This is a sample of what will be seen. Nothing here can be changed.</span></p>'+
   '<div class="pvtabs"><button type="button" class="on" data-pv="mail">✉ What teachers get</button><button type="button" data-pv="teacher">👩‍🏫 Teacher view</button><button type="button" data-pv="live">👀 Live view (student and parents)</button></div>'+
-  '<div data-pp="mail"><div class="mail"><div class="mailhd"><div><span>To:</span>the student’s teachers</div><div><span>Subject:</span><b>'+esc(m.subj)+'</b></div></div><div class="mailbd">'+esc(m.body)+'</div></div>'+
-  '<p style="margin:8px 0 0"><a class="btn sm" href="'+esc(m.href)+'">✉ Open this email in Outlook</a> <span class="hint">Add the teachers’ emails, then press Send.</span></p></div>'+
+  '<div data-pp="mail"><div class="mail"><div class="mailhd"><div><span>To:</span>the student’s teachers</div><div><span>Subject:</span><b>'+esc(m.subj)+'</b></div></div><div class="mailbd">'+esc(m.body).replace(esc(LIVE_NOTE),'<mark style="background:#FFFF00">'+esc(LIVE_NOTE)+'</mark>')+'</div></div>'+
+  '<p style="margin:8px 0 0"><button type="button" class="btn sm" data-tmail="'+mi+'">✉ Open this email in Outlook</button> <span class="hint">Add the teachers’ emails, then press Send.</span></p></div>'+
   '<div data-pp="teacher" class="hide"><p class="hint" style="margin:0 0 6px">What teachers see when they open the link. Only the lesson happening now can be filled in.</p><div class="shot"><span class="tag">Teacher view · preview</span><div class="wait">Loading…</div></div></div>'+
   '<div data-pp="live" class="hide"><p class="hint" style="margin:0 0 6px">What the student and parents see. It updates live as teachers fill it in.</p><div class="shot"><span class="tag">Live view · preview</span><div class="wait">Loading…</div></div></div></div>';}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-pv]');if(!b)return;e.stopPropagation();var pv=b.closest('.pv'),k=b.dataset.pv;
@@ -518,6 +528,7 @@ $('addBtn').onclick=function(){
 /* switch monitoring on or off: off stops the teacher link and the morning email; everything stays saved and backed up */
 document.addEventListener('change',function(e){var c=e.target.closest&&e.target.closest('[data-onoff]');if(!c)return;var i=+c.dataset.onoff,s=STU[i];if(!s)return;var off=!c.checked;c.disabled=true;
  api({action:'hubEdit',k:K,card:s.card,off:off},function(r){c.disabled=false;if(!r||!r.ok){c.checked=!off;$('pdfStat').textContent=(r&&r.error)||'Could not save. Please try again.';return;}s.off=off;$('pdfStat').textContent='✓ Monitoring for '+s.name+' is now '+(off?'off. The card, its lessons and backups are all kept, and you can switch it back on at any time.':'on again.');loadStudents(true);});});
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-tmail]');if(!b)return;e.preventDefault();e.stopPropagation();var m=PV_MAIL[+b.dataset.tmail];if(m){openEml('',m.subj,m.html,'Monitoring card email');b.textContent='✓ Opened in Outlook: add the teachers and press Send';}});
 /* extend or shorten monitoring with the slider next to the name */
 document.addEventListener('input',function(e){var r=e.target.closest&&e.target.closest('[data-ext]');if(!r)return;var s=STU[+r.dataset.ext];if(s)$('extl'+r.dataset.ext).textContent=extLabel(s,+r.value);});
 document.addEventListener('change',function(e){var r=e.target.closest&&e.target.closest('[data-ext]');if(!r)return;var i=+r.dataset.ext,s=STU[i];if(!s||+r.value===+s.dur)return;var d=+r.value;r.disabled=true;$('extl'+i).textContent='Saving…';
