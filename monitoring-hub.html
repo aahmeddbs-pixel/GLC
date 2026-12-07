@@ -160,8 +160,7 @@ tr.stu.ended .ext{color:#7a2030;font-weight:600}tr.stu.ended .ext input{filter:n
     <div class="leadok"><label>GLC</label><select id="aOwner"></select></div>
    </div>
    <div class="ttbox" id="ttBox">
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label class="btn ghost" style="cursor:pointer;margin:0;display:inline-block;color:var(--maroon)">📄 Add timetable<input type="file" id="ttFile" accept=".pdf,.xlsx,.xls,.csv,.txt,.htm,.html" hidden></label><button class="btn ghost sm" type="button" id="ttPasteOpen">or paste it</button><span class="hint" id="ttStat" style="margin:0">Start here: the student’s name, grade, homeroom, teachers, subjects and rooms all come from the timetable.</span></div>
-    <div id="ttPasteWrap" class="hide" style="margin-top:8px"><textarea id="ttPaste" rows="3" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;font:inherit" placeholder="Paste the whole timetable here, including the day names"></textarea><button class="btn ghost sm" type="button" id="ttPasteUse" style="margin-top:6px">Use pasted timetable</button></div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label class="btn ghost" style="cursor:pointer;margin:0;display:inline-block;color:var(--maroon)">📄 Add timetable PDF<input type="file" id="ttFile" accept=".pdf,application/pdf" hidden></label><span class="hint" id="ttStat" style="margin:0">Start here: add the student’s timetable as a PDF exported from iSAMS. The name, grade, homeroom, teachers, subjects and rooms all come from it.</span></div>
     <div id="ttPick"></div>
     <div id="ttPrev"></div>
     <div id="ttEm"></div>
@@ -363,9 +362,6 @@ $('ttFile').addEventListener('change',function(e){var f=e.target.files[0];e.targ
  if(/\.xlsx?$/.test(n)){rd.onload=function(){var go=function(){try{var wb=XLSX.read(new Uint8Array(rd.result),{type:'array'}),rows=[];wb.SheetNames.forEach(function(sn){rows=rows.concat(XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:'',raw:false}));});ttDone(ttFromRows(rows));}catch(x){ttDone({err:'This spreadsheet could not be read.'});}};
   if(window.XLSX)go();else loadScript('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js',function(ok){if(ok)go();else ttDone({err:'The spreadsheet reader could not load. Please check the internet connection.'});});};rd.readAsArrayBuffer(f);return;}
  rd.onload=function(){var t=String(rd.result),l1=t.split('\n')[0];ttDone(ttFromRows(/<table/i.test(t)?rowsFromHtml(t):parseDelim(t,/\t/.test(t)?'\t':(/;/.test(l1)&&!/,/.test(l1)?';':','))));};rd.readAsText(f);});
-$('ttPasteOpen').onclick=function(){$('ttPasteWrap').classList.toggle('hide');};
-$('ttPasteUse').onclick=function(){var t=$('ttPaste').value;if(!t.trim())return;ttDone(ttFromRows(parseDelim(t,/\t/.test(t)?'\t':',')));};
-$('ttPaste').addEventListener('paste',function(e){var h=e.clipboardData&&e.clipboardData.getData('text/html');if(h&&/<table/i.test(h)){var rows=rowsFromHtml(h);if(rows.length){e.preventDefault();this.value='(table pasted)';ttDone(ttFromRows(rows));}}});
 document.addEventListener('click',function(e){if(e.target&&e.target.id==='ttClear'){TT=null;TTRES=null;$('aWk').value='';$('aWkWrap').classList.add('hide');$('ttEm').innerHTML='';$('ttStat').textContent='Timetable removed.';$('ttPrev').innerHTML='';}});
 /* add form */
 (function(){var h='';for(var i=1;i<=12;i++)h+='<option value="'+i+'">'+i+' week'+(i>1?'s':'')+'</option>';$('aDur').innerHTML=h;$('aDur').value='2';$('aStart').value=todayIso();})();
@@ -534,7 +530,7 @@ $('addBtn').onclick=function(){
  api(o,function(r){$('addBtn').disabled=false;$('addBtn').textContent='Save and create links';
   if(!r.ok){if(r.duplicate&&r.dup){showDup(r.dup);return;}$('addErr').textContent=r.error||'Could not save.';return;}
   var out=$('addOut');out.style.display='block';out.innerHTML='<p class="okmsg" style="margin:0 0 8px">✓ Saved. The card is ready.'+(r.ccNames&&r.ccNames.length?' CC: '+esc(r.ccNames.join(', '))+'.':'')+ccMail(r.ccNames,r.ccEmails,o.name,r.links.parent,o.owner)+'</p>'+linkBox(o.name,r.links)+previewBox({name:o.name,grade:o.grade,cls:o.cls,week:o.start,dur:+o.dur,owner:o.owner||(ME.role==='glc'?ME.id:''),ownerName:r.ownerName||''},r.links);$('aCc').innerHTML=ccBoxes([],'acc');
-  $('aFirst').value='';$('aLast').value='';$('aCls').value='';TT=null;TTRES=null;$('aWk').value='';$('aWkWrap').classList.add('hide');$('ttPick').innerHTML='';glcHint();$('ttStat').textContent='Start here: the student’s name, grade, homeroom, teachers, subjects and rooms all come from the timetable.';$('ttPrev').innerHTML='';$('ttEm').innerHTML='';$('ttPaste').value='';loadStudents();loadTdir();
+  $('aFirst').value='';$('aLast').value='';$('aCls').value='';TT=null;TTRES=null;$('aWk').value='';$('aWkWrap').classList.add('hide');$('ttPick').innerHTML='';glcHint();$('ttStat').textContent='Start here: add the student’s timetable as a PDF exported from iSAMS. The name, grade, homeroom, teachers, subjects and rooms all come from it.';$('ttPrev').innerHTML='';$('ttEm').innerHTML='';loadStudents();loadTdir();
  });
 };
 /* switch monitoring on or off: off stops the teacher link and the morning email; everything stays saved and backed up */

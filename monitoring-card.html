@@ -346,10 +346,8 @@ footer a{color:var(--grey);cursor:pointer;text-decoration:underline}
  </div>
  <div class="impbox noprint" id="impBox">
   <h3>Import the student’s timetable</h3>
-  <p class="hint" style="margin-top:0">Upload the student’s timetable (PDF, Excel, CSV or a saved web page from iSAMS), or copy the timetable and paste it in the box. The student’s year and homeroom fill in at the top automatically, and the teachers, subjects and rooms fill the grid below for you to check.</p>
-  <div class="actions" style="margin-top:6px"><label class="btn ghost" style="cursor:pointer">📄 Choose timetable file<input type="file" id="ttFile" accept=".pdf,.xlsx,.xls,.csv,.txt,.htm,.html" hidden></label></div>
-  <textarea id="ttPaste" rows="3" placeholder="…or paste the timetable here (copy the whole table, including the day names)"></textarea>
-  <div class="actions" style="margin-top:6px"><button class="btn ghost" id="ttPasteBtn" type="button">Use pasted timetable</button><button class="btn ghost" id="ttClearBtn" type="button">Clear timetable</button></div>
+  <p class="hint" style="margin-top:0">Upload the student’s timetable as a PDF exported from iSAMS. The student’s year and homeroom fill in at the top automatically, and the teachers, subjects and rooms fill the grid below for you to check.</p>
+  <div class="actions" style="margin-top:6px"><label class="btn ghost" style="cursor:pointer">📄 Choose timetable PDF<input type="file" id="ttFile" accept=".pdf,application/pdf" hidden></label></div>
   <div id="ttImpOut"></div>
   <p class="privacy">🔒 <b>Privacy:</b> the file is read on this device only and is not uploaded anywhere. The details are saved only to the school sheet when you create the live card, and the draft on this device is then deleted.</p>
  </div>
@@ -1286,7 +1284,7 @@ fillClasses();
 function wipeDraft(){
  var keep={times:S.times,ends:S.ends,grace:S.grace,set:S.set,pin:S.pin,pinV:S.pinV,xt:[],info:{by:S.info.by,glcId:S.info.glcId,grade:S.info.grade}};
  load(keep);try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}hydrate();
- document.getElementById('ttPaste').value='';document.getElementById('ttImpOut').innerHTML='';
+ document.getElementById('ttImpOut').innerHTML='';
 }
 /* ---------- timetable import: everything happens in this browser ---------- */
 var DAYRX=[/^\s*mon/i,/^\s*tue/i,/^\s*wed/i,/^\s*thu/i,/^\s*fri/i];
@@ -1471,9 +1469,6 @@ document.getElementById('ttFile').addEventListener('change',function(e){
   if(window.XLSX)go();else loadScript('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js',function(ok){if(ok)go();else applyImport({err:'The spreadsheet reader could not load. Please check the internet connection.'});});};rd.readAsArrayBuffer(f);return;}
  rd.onload=function(){var t=String(rd.result),l1=t.split('\n')[0];applyImport(ttFromRows(/<table/i.test(t)?rowsFromHtml(t):parseDelim(t,/\t/.test(t)?'\t':(/;/.test(l1)&&!/,/.test(l1)?';':','))));};rd.readAsText(f);
 });
-document.getElementById('ttPasteBtn').addEventListener('click',function(){var t=document.getElementById('ttPaste').value;if(!t.trim()){applyImport({err:'Please paste the timetable first.'});return;}applyImport(ttFromRows(parseDelim(t,/\t/.test(t)?'\t':',')));});
-document.getElementById('ttPaste').addEventListener('paste',function(e){var h=e.clipboardData&&e.clipboardData.getData('text/html');if(h&&/<table/i.test(h)){var rows=rowsFromHtml(h);if(rows.length){e.preventDefault();this.value=(e.clipboardData.getData('text/plain')||'').slice(0,4000);applyImport(ttFromRows(rows));}}});
-document.getElementById('ttClearBtn').addEventListener('click',function(){S.tt={};S.subj={};S.room={};renderTT();showWeek();save();document.getElementById('ttImpOut').innerHTML='';});
 
 if(teacherMode()){var td0=homeDay();if(td0){S.wk=td0.w;S.tab=DAYS[td0.i][0];}}
 if(!CAN_SAVE&&!ONLINE)document.getElementById('nosave').classList.add('on');
