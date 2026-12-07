@@ -173,6 +173,13 @@ table.lc th{background:var(--navy);color:#fff}
 .viewbtns .vb .btn{margin:2px 4px 0 0}
 #shareBar{display:none;margin-bottom:12px}
 .gone{display:none!important}
+.irbox{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;background:#f3eefb;border:1px solid #d9cdf0;border-radius:10px;padding:8px 12px;margin:6px 0 10px;font-size:14px}
+.irbox label{display:inline-flex;align-items:center;gap:5px;cursor:pointer}.irmode{display:none;gap:14px}.irbox.on .irmode{display:inline-flex}
+.irbanner{display:none;background:#5b3a99;color:#fff;font-weight:700;border-radius:10px;padding:10px 14px;margin:6px 0 10px}.panel.irday .irbanner{display:block}
+.irles{display:none;font-size:13px;margin:-2px 0 6px;color:#5b3a99;cursor:pointer;align-items:center;gap:5px}.panel.irsel .irles{display:inline-flex}
+.pcard.ir{position:relative;background:#f6f2fc}.pcard.ir>*:not(.phead):not(.irles){opacity:.35;pointer-events:none}
+.pcard.ir .chip{background:#5b3a99!important;color:#fff!important}
+body.viewer .irbox,body.viewer .irles{display:none!important}
 .npick{background:#fff8e6;border:1px solid #f0d9a8;border-radius:8px;padding:8px 10px;margin-top:8px;font-size:14px}.npb{border:1px solid #c9ced8;background:#fff;border-radius:99px;padding:5px 11px;margin:4px 4px 0 0;font:inherit;cursor:pointer}.npb:hover{border-color:#7A1F2B;color:#7A1F2B}
 
 .info .fromtt,.info #gradeSel{pointer-events:none}
@@ -448,7 +455,7 @@ var PW_VER=2;
 /* SISD 2026-27 non-school days (Eid dates tentative). The GLC can open or close any day. */
 var SCHOOL_OFF=(function(){var o={},r=[['2026-10-12','2026-10-16'],['2026-12-02','2026-12-04'],['2026-12-14','2027-01-01'],['2027-01-07','2027-01-07'],['2027-03-08','2027-03-12'],['2027-04-05','2027-04-09'],['2027-05-17','2027-05-18'],['2027-06-16','2027-06-16'],['2027-07-03','2027-08-31']];
  r.forEach(function(x){var a=x[0].split('-'),b=x[1].split('-'),d=new Date(+a[0],+a[1]-1,+a[2]),e=new Date(+b[0],+b[1]-1,+b[2]);while(d<=e){o[d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)]=1;d.setDate(d.getDate()+1);}});return o;})();
-var CARD_VERSION='2026-12-05a';                   /* bump on every update so open cards refresh themselves */
+var CARD_VERSION='2026-12-07b';                   /* bump on every update so open cards refresh themselves */
 var API_URL='https://script.google.com/macros/s/AKfycbzjtXrIUswR2UqPHj-eildRUCVEWteaXjDB4B0GhFOjoVGmQgtQQVjzrX9TohLG7dOf/exec';                                   /* school sheet web-app link (optional — can also come from the card link) */
 var PRESET=/*@@PRESET@@*/null;                    /* filled in automatically on teacher cards */
 
@@ -500,7 +507,7 @@ function load(obj){
  Object.keys(DEF_START).forEach(function(k){if(!S.times[k])S.times[k]=DEF_START[k];if(!S.ends[k])S.ends[k]=DEF_END[k];});
  if(!S.set.friEnd)S.set.friEnd=S.ends['4'];
  delete S.days;
- S.dayOff=S.dayOff||{};
+ S.dayOff=S.dayOff||{};S.ir=S.ir||{};
  if(!S.enabled){S.enabled={};S.enabled[S.active||1]=true;}
  if(S.pinV!==PW_VER||!S.pin){S.pin=hash(DEF_PW);S.pinV=PW_VER;}
  if(typeof setTargets==='function'&&typeof ONLINE!=='undefined')try{setTargets();}catch(e){}
@@ -524,12 +531,16 @@ function wkOpen(w){return !!S.enabled[w];}
 function openWeeks(){var n=+S.dur||1,o=[];for(var i=1;i<=n;i++)if(wkOpen(i))o.push(i);return o;}
 function teacherWeek(){var c=curWeek(),o=openWeeks();if(wkOpen(c))return c;if(!o.length)return c;var b=o.filter(function(x){return x<=c});return b.length?b[b.length-1]:o[0];}
 function dkey(w,i){return ymd(dayDate(w,i));}
+/* Internal Reflection: S.ir[date] = {mode:'day'} or {mode:'lessons',p:[0,2,...]} set by the GLC */
+function irDay(w,i){var x=(S.ir||{})[dkey(w,i)];return x&&(x.mode==='day'||x.mode==='lessons')?x:null;}
+function irOf(w,i,p){var x=irDay(w,i);if(!x)return false;if(x.mode==='day')return true;return (x.p||[]).map(String).indexOf(String(p))>=0;}
 function dayClosed(w,i){var k=dkey(w,i);if(S.dayOff.hasOwnProperty(k))return !!S.dayOff[k];return !!SCHOOL_OFF[k];}
 function lessonWin(w,i,p){var st=mins(S.times[String(p)]),e=lessonEnd(w,i,p);if(st===null||!e)return null;var a=dayDate(w,i);a.setHours(Math.floor(st/60),st%60,0,0);return {open:new Date(a.getTime()-OPEN_BEFORE*60000),close:new Date(e.getTime()+OPEN_AFTER*60000)};}
 function hm(d){return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);}
 /* teachers: only the lesson happening now (by the clock) can be filled in */
 function lockWhy(w,i,p){
  if(!(ONLINE&&ROLE==='teacher')||p===undefined)return '';
+ if(irOf(w,i,p))return 'IR · Internal Reflection, nothing to fill in';
  if(ME&&teacherFor(w,DAYS[i][0],+p)!==ME)return 'View only · another teacher’s lesson';
  var t=todayWI();if(!t||t.w!==w||t.i!==i)return '';
  var x=lessonWin(w,i,p),n=new Date();if(!x)return '';
@@ -642,6 +653,7 @@ function build(){
    var tr='';for(var i=0;i<MAXT;i++)tr+='<div class="trow" data-ti="'+i+'"><span class="tname">'+(TN[i]||'')+'</span><button class="tb ok" data-t="'+i+'" data-v="1" aria-label="'+TFULL[i]+' met">✓</button><button class="tb no" data-t="'+i+'" data-v="-1" aria-label="'+TFULL[i]+' not met">✗</button><span class="vres" id="vr-'+k+'-'+i+'"></span></div>';
    g+='<div class="pcard" data-k="'+k+'">'+
     '<div class="phead"><b>'+(p?'Period '+p:'Homeroom')+'<span class="tnm" id="tn-'+k+'"></span></b><span class="chip" id="chip-'+k+'">Not marked</span></div>'+
+    '<label class="irles adm noprint"><input type="checkbox" data-irl="'+k+'"> IR this lesson</label>'+
     '<div class="pteach" id="pt-'+k+'"></div>'+
     '<input type="text" class="tname" data-f="tname" maxlength="60" placeholder="Teacher name (type yours)">'+
     '<label class="absrow"><input type="checkbox" data-f="absent"> Absent — missed this lesson</label>'+
@@ -661,7 +673,7 @@ function build(){
      '<div class="row"><span class="lbl">Back in</span><input type="time" data-f="wback"><button class="now" data-now="wback">Now</button><span id="wdur-'+k+'"></span></div>'+
     '</div></div>';
   }
-  panels+='<section class="panel" data-panel="'+d[0]+'"><div class="dayhead"><h2 class="dayh" id="dh-'+d[0]+'">'+d[1]+'</h2><button class="btn ghost adm daytog" data-daytog="'+d[0]+'"></button></div><div class="closedmsg" id="cm-'+d[0]+'"></div><div class="grid">'+g+'</div><div class="dayalert" id="alert-'+d[0]+'"></div></section>';
+  panels+='<section class="panel" data-panel="'+d[0]+'"><div class="dayhead"><h2 class="dayh" id="dh-'+d[0]+'">'+d[1]+'</h2><button class="btn ghost adm daytog" data-daytog="'+d[0]+'"></button></div><div class="irbox adm noprint" id="irb-'+d[0]+'"><label class="irtick"><input type="checkbox" data-ir="'+d[0]+'"> <b>IR</b> Internal Reflection</label><span class="irmode" id="irm-'+d[0]+'"><label><input type="radio" name="irm-'+d[0]+'" value="day" data-irmode="'+d[0]+'"> Whole day</label><label><input type="radio" name="irm-'+d[0]+'" value="lessons" data-irmode="'+d[0]+'"> Select lessons</label></span><span class="hint irhint" id="irh-'+d[0]+'"></span></div><div class="irbanner" id="irban-'+d[0]+'">IR · Internal Reflection all day. Teachers do not need to fill in this day.</div><div class="closedmsg" id="cm-'+d[0]+'"></div><div class="grid">'+g+'</div><div class="dayalert" id="alert-'+d[0]+'"></div></section>';
  });
  tabs+='<button class="tab adm" data-tab="ov">Week overview</button>';
  panels+='<section class="panel adm" data-panel="ov"><h2 class="dayh" id="ovh">Week overview</h2><div class="ovwrap"><table class="ov" id="ovt"></table></div><p class="hint">Each cell shows targets met out of 3. ⏰ = late arrival · 🚻 = toilet visit (minutes out) · 💧 = out for water · 💬 = teacher comment.</p></section>';
@@ -741,6 +753,10 @@ function showWeek(){
   document.querySelector('.panel[data-panel="'+d[0]+'"]').classList.toggle('closed',cl);
   document.getElementById('cm-'+d[0]).textContent=cl?(tm?'No lessons to record — this day is closed'+(hol?' (school holiday)':'')+'.':'This day is closed to teachers'+(hol?' (SISD calendar: school holiday)':'')+' and is not counted in the weekly total.'):'';
   var tg=document.querySelector('[data-daytog="'+d[0]+'"]');tg.textContent=cl?'Open this day for teachers':'Close this day (no school)';
+  var ix=irDay(w,i),pn3=document.querySelector('.panel[data-panel="'+d[0]+'"]'),ib=document.getElementById('irb-'+d[0]);
+  pn3.classList.toggle('irday',!!ix&&ix.mode==='day');pn3.classList.toggle('irsel',!!ix&&ix.mode==='lessons'&&!tm);var irSet=!!(S.ir||{})[dkey(w,i)];ib.classList.toggle('on',irSet);
+  ib.querySelector('[data-ir]').checked=irSet;ib.querySelectorAll('[data-irmode]').forEach(function(r){r.checked=!!ix&&r.value===ix.mode;});
+  document.getElementById('irh-'+d[0]).textContent=irSet&&!ix?'Choose Whole day or Select lessons.':ix&&ix.mode==='lessons'?((ix.p||[]).length?(ix.p.length+' lesson'+(ix.p.length>1?'s':'')+' marked IR. Tick “IR this lesson” on each lesson.'):'Now tick “IR this lesson” on the lessons the student is in IR.'):'';
  });
  if(tm&&!dayVis(w,dayIdx(S.tab))){var hd=homeDay();if(hd&&hd.w===w)showTab(DAYS[hd.i][0]);else{for(var j=DAYS.length-1;j>=0;j--)if(dayVis(w,j)){showTab(DAYS[j][0]);break;}}}
  DAYS.forEach(function(d,i){document.getElementById('dh-'+d[0]).textContent=d[1]+' '+fmtDate(dayDate(w,i)).replace(/^\w+, /,'')+(n>1?' · Week '+w+' of '+n:'')+(wkType(w)?' · Timetable week '+wkType(w):'');});
@@ -751,6 +767,7 @@ function showWeek(){
   var v=cell('w'+w+'-'+c.dataset.k);
   c.querySelectorAll('[data-f]').forEach(function(el){if(el===document.activeElement)return;if(el.type==='checkbox')el.checked=!!v[el.dataset.f];else el.value=v[el.dataset.f]||'';});
   var kk=c.dataset.k.split('-'),di=dayIdx(kk[0]),ed=canEdit(w,di,kk[1]);c.querySelectorAll('input,button,textarea').forEach(function(el){el.disabled=!ed;});
+  var irk=irOf(w,di,kk[1]);c.classList.toggle('ir',irk);var il=c.querySelector('[data-irl]');if(il)il.checked=irk&&irDay(w,di).mode==='lessons';
   var lw=lockWhy(w,di,kk[1]);c.dataset.lock=lw;c.classList.toggle('notmine',!!lw);c.classList.toggle('ismine',ONLINE&&ROLE==='teacher'&&ed);
   refreshCard(c.dataset.k);
  });
@@ -773,6 +790,7 @@ function toiletMins(v){var o=mins(v.out),b=mins(v.back);return (v.toilet&&o!==nu
 
 function refreshCard(k){
  var w=W(),c=document.querySelector('.pcard[data-k="'+k+'"]'),v=cell('w'+w+'-'+k);
+ var kk0=k.split('-');if(irOf(w,dayIdx(kk0[0]),kk0[1])){var ch0=document.getElementById('chip-'+k);ch0.className='chip';ch0.textContent='IR · Internal Reflection';return;}
  c.querySelectorAll('.tb').forEach(function(b){b.classList.toggle('on',v.t[+b.dataset.t]===+b.dataset.v);});
  var met=v.t.filter(function(x){return x===1}).length,no=v.t.filter(function(x){return x===-1}).length;
  var chip=document.getElementById('chip-'+k);
@@ -808,6 +826,7 @@ function calc(w){
   var k=d[0]+'-'+p,v=cell('w'+w+'-'+k),m=0,n=0;
   v.t.forEach(function(x){if(x===1)m++;if(x===-1)n++;});
   if(cl){r.cells[k]={m:0,n:0,late:false,toilet:false,tm:null,closed:true};continue;}
+  if(!tst&&irOf(w,di,p)){if(p>0){r.total--;r.dayIr=r.dayIr||{};r.dayIr[d[0]]=(r.dayIr[d[0]]||0)+1;}r.ir=(r.ir||0)+1;r.cells[k]={m:0,n:0,late:false,toilet:false,tm:null,ir:true};continue;}
   if(tst){r.cells[k]={m:m,n:n,late:false,toilet:!!v.toilet,tm:toiletMins(v),water:!!v.water,abs:!!v.absent};continue;}
   if(v.absent){if(p>0){r.absent++;r.marked++;}r.cells[k]={m:0,n:0,late:false,toilet:false,tm:null,water:false,abs:true};continue;}
   if(p>0){v.t.forEach(function(x,i){if(x===1&&i<NT)r.per[i]++;});r.met+=m;r.no+=n;if(m===NT)r.full++;if(m+n>0)r.marked++;r.dayMet[d[0]]=(r.dayMet[d[0]]||0)+m;}
@@ -847,7 +866,7 @@ function refreshAll(){
   ov+='<tr><td class="p">'+(p?'P'+p:'HR')+'</td>';
   DAYS.forEach(function(d){
    if(p>d[2]){ov+='<td class="na">—</td>';return;}
-   var c=r.cells[d[0]+'-'+p];if(c.closed){ov+='<td class="na">Closed</td>';return;}var cls=c.m===NT?'c3':(c.n>0?'cx':'');
+   var c=r.cells[d[0]+'-'+p];if(c.closed){ov+='<td class="na">Closed</td>';return;}if(c.ir){ov+='<td class="na" style="background:#efe8fa;color:#5b3a99;font-weight:700">IR</td>';return;}var cls=c.m===NT?'c3':(c.n>0?'cx':'');
    ov+='<td class="'+(c.abs?'cx':cls)+'">'+(c.abs?'Absent':'')+(c.m+c.n?c.m+'/'+NT:'')+(c.water?' 💧':'')+(c.late?' ⏰':'')+(c.clinic?' 🩺':'')+(c.toilet?' 🚻'+(c.tm!==null?c.tm+'m':''):'')+(cell('w'+w+'-'+d[0]+'-'+p).cmt?' 💬':'')+'</td>';
   });
   ov+='</tr>';
@@ -856,7 +875,7 @@ function refreshAll(){
  var cl=[];DAYS.forEach(function(d,i){for(var p=0;p<=d[2];p++){var v=cell('w'+w+'-'+d[0]+'-'+p),t=(v.cmt||'').trim();if(t)cl.push('<li><b>'+d[1]+' '+(p?'P'+p:'Homeroom')+'</b> <span class="who">'+esc([subjFor(w,d[0],p),teacherFor(w,d[0],p)].filter(Boolean).join(' · '))+'</span><br>'+esc(t)+'</li>');}});
  document.getElementById('cmts').innerHTML='<b style="color:var(--navy)">Lesson comments</b>'+(cl.length?'<ul>'+cl.join('')+'</ul>':'<p class="hint">No comments this week yet.</p>');
  DAYS.forEach(function(d){
-  document.getElementById('mini-'+d[0]).textContent=r.closed[d[0]]?'closed':(r.dayMet[d[0]]||0)+'/'+(d[2]*NT);
+  document.getElementById('mini-'+d[0]).textContent=r.closed[d[0]]?'closed':(((r.dayIr||{})[d[0]]||0)>=d[2]?'IR':(r.dayMet[d[0]]||0)+'/'+((d[2]-((r.dayIr||{})[d[0]]||0))*NT));
   var f=toiletFlags(w,d[0]),al=document.getElementById('alert-'+d[0]);
   al.classList.toggle('on',f.length>0);
   al.textContent=f.length?'🚻 Frequent toilet visits: '+f.map(function(x){return 'periods '+x.periods.join(', ')}).join(' · ')+' — please let the Grade Coordinator know.':'';
@@ -906,6 +925,7 @@ function snapshot(w){
    if(p>d[2]){R(cx,yy,ww,rh-4,'#eceef2',4);T('—',cx+ww/2,yy+31,'16px Arial','#9aa1ad','center');cx+=cw[i+1];return;}
    var cc=r.cells[d[0]+'-'+p];
    if(cc.closed){R(cx,yy,ww,rh-4,'#eceef2',4);T('Closed',cx+ww/2,yy+31,'15px Arial','#9aa1ad','center');cx+=cw[i+1];return;}
+   if(cc.ir){R(cx,yy,ww,rh-4,'#efe8fa',4);T('IR',cx+ww/2,yy+31,'bold 15px Arial','#5b3a99','center');cx+=cw[i+1];return;}
    R(cx,yy,ww,rh-4,cc.m===NT?'#e3f5ea':(cc.n>0?'#fde6e8':'#f5f7fb'),4);
    var txt=cc.abs?'Absent':(cc.m+cc.n?cc.m+'/'+NT+' met':'Not marked')+(cc.late?'  · Late':'')+(cc.toilet?'  · Toilet'+(cc.tm!==null?' '+cc.tm+'m':''):'');
    T(txt,cx+ww/2,yy+31,(cc.m+cc.n?'bold ':'')+'15px Arial',cc.m===NT?'#1f8a4c':(cc.n>0?'#c62836':'#9aa1ad'),'center');
@@ -1198,6 +1218,12 @@ document.getElementById('clearBtn').onclick=function(){
  var keep={times:S.times,ends:S.ends,grace:S.grace,set:S.set,tt:S.tt,subj:S.subj,room:S.room||{},temail:S.temail,ttMode:S.ttMode,firstWk:S.firstWk,pin:S.pin};if(IS_TEACHER_CARD){keep.info=S.info;keep.dur=S.dur;}load(keep);hydrate();save();
 };
 
+/* ---------- Internal Reflection (GLC) ---------- */
+document.addEventListener('change',function(e){var el=e.target;if(!el.dataset||teacherMode())return;
+ if(el.dataset.ir!==undefined){var di=dayIdx(el.dataset.ir),k=dkey(W(),di);S.ir=S.ir||{};if(el.checked)S.ir[k]={mode:'',p:[]};else delete S.ir[k];showWeek();save();return;}
+ if(el.dataset.irmode!==undefined){var di2=dayIdx(el.dataset.irmode),k2=dkey(W(),di2);S.ir=S.ir||{};var cur=S.ir[k2]||{p:[]};S.ir[k2]={mode:el.value,p:el.value==='day'?[]:(cur.p||[])};showWeek();save();return;}
+ if(el.dataset.irl!==undefined){var kk=el.dataset.irl.split('-'),di3=dayIdx(kk[0]),k3=dkey(W(),di3);S.ir=S.ir||{};var x=S.ir[k3]||{mode:'lessons',p:[]};x.mode='lessons';x.p=(x.p||[]).map(String).filter(function(q){return q!==kk[1];});if(el.checked)x.p.push(kk[1]);x.p.sort();S.ir[k3]=x;showWeek();save();return;}
+});
 /* ---------- extra targets (GLC) ---------- */
 document.addEventListener('input',function(e){var el=e.target;if(!el.dataset||el.dataset.xt===undefined||teacherMode())return;
  var xt=[0,1].map(function(i){var n=document.querySelector('[data-xt="'+i+'"][data-xf="n"]').value.trim(),d=document.querySelector('[data-xt="'+i+'"][data-xf="d"]').value.trim();return n?{n:n,d:d}:null;}).filter(Boolean);
@@ -1459,12 +1485,13 @@ window.__report=function(withImg){
   var r=calc(w),les=[];
   DAYS.forEach(function(d,i){if(isTest(d[0])||dayClosed(w,i))return;var dt=dkey(w,i);if(dt>today)return;
    for(var p=0;p<=d[2];p++){var k=d[0]+'-'+p,v=cell('w'+w+'-'+k),li=lateInfo(w,k);
+    if(irOf(w,i,p)){les.push({date:dt,day:d[1],p:p,lesson:p?'P'+p:'HR',subj:subjFor(w,d[0],p),teacher:teacherFor(w,d[0],p)||'',t:[],absent:false,absOut:'',arr:'',late:false,toilet:'',water:'',clinic:false,cmt:'',ir:true});continue;}
     les.push({date:dt,day:d[1],p:p,lesson:p?'P'+p:'HR',subj:subjFor(w,d[0],p),teacher:teacherFor(w,d[0],p)||v.tname||'',
      t:v.t.slice(0,NT),absent:!!v.absent,absOut:AO[v.absOut]||'',arr:v.arr||'',late:!!(li&&li.late),
      toilet:v.toilet?(toiletMins(v)===null?'yes':toiletMins(v)+' min'):'',water:v.water?(waterMins(v)===null?'yes':waterMins(v)+' min'):'',clinic:!!v.clinic,cmt:v.cmt||''});}});
   /* numbers for lessons up to today only; % = targets met out of targets marked */
   var o={w:w,start:ymd(weekStart(w)),total:0,marked:0,full:0,met:0,no:0,per:TFULL.map(function(){return 0;}),perN:TFULL.map(function(){return 0;}),late:0,absent:0,toil:0,tmins:0,water:0,wmins:0,lessons:les};
-  les.forEach(function(l){var v=cell('w'+w+'-'+DAYS.filter(function(d){return d[1]===l.day;})[0][0]+'-'+l.p);
+  les.forEach(function(l){if(l.ir){if(l.p)o.ir=(o.ir||0)+1;return;}var v=cell('w'+w+'-'+DAYS.filter(function(d){return d[1]===l.day;})[0][0]+'-'+l.p);
    if(l.late)o.late++;if(v.toilet){o.toil++;o.tmins+=toiletMins(v)||0;}if(v.water){o.water++;o.wmins+=waterMins(v)||0;}
    if(!l.p)return;o.total++;
    if(l.absent){o.absent++;o.marked++;return;}
