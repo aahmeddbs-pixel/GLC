@@ -150,6 +150,10 @@ table.lc th{background:var(--navy);color:#fff}
 .gate{display:none;background:#fff;border-radius:12px;padding:20px;margin-top:14px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.06)}
 .gate.on{display:block}
 .cmtreq{display:none;margin-top:4px;font-size:12px;font-weight:bold;color:var(--no)}
+.treq{display:none;margin:4px 0 6px;padding:6px 9px;border-radius:8px;background:#fff5f6;color:var(--no);font-size:13px;font-weight:bold}
+.pcard.part .treq{display:block}
+.pcard.part .trow.need{background:#fff5f6;border-radius:8px;box-shadow:inset 0 0 0 2px var(--no)}
+body.viewer .treq{display:none!important}
 .pcard.needc .cmtreq{display:block}
 .pcard.needc .pcmt{border-color:var(--no);background:#fff5f6}
 .pcmt{width:100%;min-height:0;margin-top:6px;padding:7px 9px;border:1px solid var(--line);border-radius:7px;font:inherit;font-size:13px;resize:vertical}
@@ -453,7 +457,7 @@ var PW_VER=2;
 /* SISD 2026-27 non-school days (Eid dates tentative). The GLC can open or close any day. */
 var SCHOOL_OFF=(function(){var o={},r=[['2026-10-12','2026-10-16'],['2026-12-02','2026-12-04'],['2026-12-14','2027-01-01'],['2027-01-07','2027-01-07'],['2027-03-08','2027-03-12'],['2027-04-05','2027-04-09'],['2027-05-17','2027-05-18'],['2027-06-16','2027-06-16'],['2027-07-03','2027-08-31']];
  r.forEach(function(x){var a=x[0].split('-'),b=x[1].split('-'),d=new Date(+a[0],+a[1]-1,+a[2]),e=new Date(+b[0],+b[1]-1,+b[2]);while(d<=e){o[d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)]=1;d.setDate(d.getDate()+1);}});return o;})();
-var CARD_VERSION='2026-12-07h';                   /* bump on every update so open cards refresh themselves */
+var CARD_VERSION='2026-12-07t';                   /* bump on every update so open cards refresh themselves */
 var API_URL='https://script.google.com/macros/s/AKfycbzjtXrIUswR2UqPHj-eildRUCVEWteaXjDB4B0GhFOjoVGmQgtQQVjzrX9TohLG7dOf/exec';                                   /* school sheet web-app link (optional — can also come from the card link) */
 var PRESET=/*@@PRESET@@*/null;                    /* filled in automatically on teacher cards */
 
@@ -658,7 +662,7 @@ function build(){
     '<div class="absout"><select data-f="absOut" aria-label="Absence outcome"><option value="">Absence outcome — still investigating</option><option value="clinic">At clinic</option><option value="office">In office</option><option value="truant">Truanting</option></select><span class="aotxt" id="ao-'+k+'"></span></div>'+
     '<div class="vline" id="va-'+k+'"></div>'+
     '<div class="row"><span class="lbl">Arrival</span><input type="time" data-f="arr"><button class="now" data-now="arr">Now</button><span id="late-'+k+'"></span></div>'+
-    tr+
+    tr+'<div class="treq" id="tq-'+k+'"></div>'+
     '<textarea class="pcmt" data-f="cmt" rows="2" maxlength="300" placeholder="Comment (optional, short)"></textarea><div class="cmtreq">✍ Effort not met — please add a comment</div>'+
     '<div class="vline" id="vc-'+k+'"></div><div class="vline" id="vt-'+k+'"></div><div class="vline" id="vw-'+k+'"></div><div class="vline" id="vk-'+k+'"></div>'+
     '<div class="toils"><label class="toil"><input type="checkbox" data-f="toilet"> Toilet visit</label><label class="toil"><input type="checkbox" data-f="water"> Water (out of class)</label><label class="toil clin"><input type="checkbox" data-f="clinic"> Clinic visit request</label></div>'+
@@ -798,6 +802,13 @@ function refreshCard(k){
  if(v.absent){chip.textContent='Absent';chip.className='chip no';}
  c.classList.toggle('absent',!!v.absent);
  c.classList.toggle('all',met===NT&&!v.absent);
+ /* every target (Ready, Responsible, Respectful and any the GLC added) needs a ✓ or ✗ */
+ var mk=0;for(var q=0;q<NT;q++)if(v.t[q]===1||v.t[q]===-1)mk++;
+ var part=!v.absent&&mk<NT&&(mk>0||!!v.arr||!!(v.cmt||'').trim());
+ c.classList.toggle('part',part);if(!part)document.getElementById('tq-'+k).textContent='';
+ c.querySelectorAll('.trow').forEach(function(r){var i=+r.dataset.ti;r.classList.toggle('need',i<NT&&!v.absent&&v.t[i]!==1&&v.t[i]!==-1);});
+ if(part){var left=NT-mk;chip.textContent='Incomplete · '+mk+'/'+NT+' marked';chip.className='chip no';
+  document.getElementById('tq-'+k).textContent='⚠ Please pick ✓ or ✗ for every target — '+left+' still to mark ('+TFULL.slice(0,NT).filter(function(n,i){return v.t[i]!==1&&v.t[i]!==-1;}).join(', ')+').';}
  var nc=needsCmt(v);c.classList.toggle('needc',nc);var ta=c.querySelector('.pcmt');ta.placeholder=EFF>=0&&v.t[EFF]===-1?'Comment required — why was '+TFULL[EFF].toLowerCase()+' not met?':'Comment (optional, short)';if(nc){chip.textContent='Comment needed';chip.className='chip no';}c.classList.toggle('miss',no>0);
  var kp=k.split('-'),tn=teacherFor(w,kp[0],kp[1]),sj=subjFor(w,kp[0],kp[1]),pn=kp[1];var vv=cell('w'+w+'-'+k);var tnm=tn||vv.tname||'';document.getElementById('tn-'+k).textContent=tnm?' · '+tnm:'';var ti=document.querySelector('.pcard[data-k="'+k+'"] .tname');if(ti)ti.style.display=tn?'none':'';var tt2=(S.times[pn]&&S.ends[pn])?S.times[pn]+'–'+S.ends[pn]:'';document.getElementById('pt-'+k).textContent=[sj,roomText(roomFor(w,kp[0],kp[1])),tt2].filter(Boolean).join(' · ');
  var li=lateInfo(w,k),le=document.getElementById('late-'+k);
@@ -816,6 +827,10 @@ function refreshCard(k){
  if(v.absent)document.getElementById('va-'+k).innerHTML='<b style="color:var(--no)">Absent — missed this lesson</b><br><span style="color:#8a4b00;font-weight:bold">'+(v.absOut?'Outcome: '+AOL[v.absOut]:'Being investigated by the Grade Level Coordinator')+'</span>';
  document.getElementById('vt-'+k).innerHTML=v.toilet?'<b>🚻 Toilet visit:</b> '+(v.out?esc(v.out):'?')+' – '+(v.back?esc(v.back):'?')+(tmn!==null?' ('+tmn+' min)':''):'';
 }
+
+/* warn a teacher who leaves while a lesson they started is only part marked */
+function partLessons(){if(document.body.classList.contains('viewer'))return 0;var n=0;document.querySelectorAll('.pcard.part').forEach(function(){n++;});return n;}
+window.addEventListener('beforeunload',function(e){if(partLessons()){e.preventDefault();e.returnValue='A lesson is not complete: please pick ✓ or ✗ for every target.';return e.returnValue;}});
 
 /* ---------- calculations ---------- */
 function calc(w){
