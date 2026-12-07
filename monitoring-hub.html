@@ -40,7 +40,7 @@ tr.stu{cursor:pointer}
 tr.stu:hover{background:#faf3f4}
 .pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600}
 tr.stu.ended td{background:#f2f3f5;color:#8a8f98}tr.stu.ended b{color:#6b7078}tr.stu.ended .btn{filter:grayscale(1);opacity:.8}
-.ext{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12px;color:var(--mut);cursor:default}.ext input[type=range]{width:110px;accent-color:var(--maroon)}.ext span{white-space:nowrap}
+.ext{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12px;color:var(--mut);cursor:default}.ext input[type=range]{width:110px;accent-color:var(--maroon)}.ext span{white-space:nowrap}.onoff{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;font-weight:600;color:var(--ok);margin-top:6px;user-select:none}.onoff input{appearance:none;width:34px;height:18px;border-radius:9px;background:#c9ccd2;position:relative;cursor:pointer;margin:0;transition:background .15s}.onoff input:checked{background:#1f8a4c}.onoff input::after{content:'';position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .15s}.onoff input:checked::after{left:18px}.onoff.off{color:#8a8f98}tr.stu.ended .onoff input{filter:none;opacity:1}
 tr.stu.ended .ext{color:#7a2030;font-weight:600}tr.stu.ended .ext input{filter:none;opacity:1}
 .temtab{border-collapse:collapse;margin-top:6px;width:100%;max-width:560px}.temtab td{padding:3px 6px;border-bottom:1px solid var(--line);font-size:13px}.temtab input{width:100%;padding:5px 7px;border:1px solid var(--line);border-radius:6px;font:inherit}
 .p-live{background:#e6f4ec;color:var(--ok)}.p-soon{background:#fff4e0;color:var(--amber)}.p-done{background:#eef0f3;color:var(--mut)}
@@ -238,7 +238,7 @@ function addDays(s,n){var d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);ret
 function nice(s){if(!s)return '';var d=new Date(s+'T12:00:00');return d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});}
 function extLabel(s,d){var t=todayIso(),e=addDays(s.week,7*d-3),done=t>e;return (done&&+d===+s.dur?'Monitoring ended. Slide to extend: ':'')+d+' week'+(d>1?'s':'')+' · ends '+nice(e);}
 function endOf(st){return addDays(st.week,7*st.dur-3);} /* Friday of last week */
-function status(st){var t=todayIso();if(t<st.week)return ['p-soon','Starts '+nice(st.week)];if(t>endOf(st))return ['p-done','Finished'];return ['p-live','Live now'];}
+function status(st){if(st.off)return ['p-done','Monitoring off'];var t=todayIso();if(t<st.week)return ['p-soon','Starts '+nice(st.week)];if(t>endOf(st))return ['p-done','Finished'];return ['p-live','Live now'];}
 /* show / hide password */
 document.addEventListener('click',function(e){var b=e.target.closest('[data-eye]');if(!b)return;var i=$(b.dataset.eye),show=i.type==='password';
  i.type=show?'text':'password';b.textContent=show?'🙈':'👁';b.setAttribute('aria-label',show?'Hide password':'Show password');b.title=b.getAttribute('aria-label');i.focus();});
@@ -274,7 +274,7 @@ $('fReset').onclick=function(){$('fErr2').textContent='';if(!/^\d{6}$/.test($('f
 function showApp(){
  $('loginBox').classList.add('hide');$('app').classList.remove('hide');
  $('who').innerHTML=esc(ME.name)+(ME.role==='super'?' (super admin)':ME.role==='lead'?' (all grades)':' (GLC Grade '+esc(ME.grade)+')')+' · <a href="#" id="out" style="color:#fff">Sign out</a>';
- loadTdir();if(ME.role==='super'&&ME.backup)$('who').insertAdjacentHTML('beforeend',' · <a href="'+esc(ME.backup)+'" target="_blank" rel="noopener" style="color:#fff" title="Daily copy of every monitoring card, kept for 30 days">Backups</a>');
+ loadTdir();if(ME.backup)$('who').insertAdjacentHTML('beforeend',' · <a href="'+esc(ME.backup)+'" target="_blank" rel="noopener" style="color:#fff" title="'+(ME.role==='glc'?'Daily copy of your grade\u2019s monitoring cards':'Daily copy of every monitoring card')+', kept for 30 days. Open it while signed in to your SISD Google account.">Backups</a>');
  $('out').onclick=function(e){e.preventDefault();if(window.__presOff)__presOff();ss('hub_k',null);location.reload();};
  document.querySelectorAll('.superonly').forEach(function(el){el.classList.toggle('hide',ME.role!=='super');});
  document.querySelectorAll('.leadok').forEach(function(el){el.classList.toggle('hide',ME.role==='glc');});
@@ -316,7 +316,7 @@ function loadTdir(){api({action:'hubTemails',k:K},function(r){if(r&&r.ok)TDIR=r.
 function drawTem(names){
  if(!names.length){$('ttEm').innerHTML='';return;}
  var cur={};[].slice.call(document.querySelectorAll('[data-tem]')).forEach(function(x){cur[x.dataset.tem]=x.value;});
- $('ttEm').innerHTML='<div style="margin-top:10px"><label>Teacher emails</label><p class="hint" style="margin:2px 0 4px">You get an email 5 minutes before each lesson and 5 minutes after it (only if the teacher has not filled in the card), with a button that opens it in Outlook ready to send on to the teacher. Emails fill in by themselves from the school staff list. If one is blank or wrong, type it here and it is remembered for next time.</p><table class="temtab">'+
+ $('ttEm').innerHTML='<div style="margin-top:10px"><label>Teacher emails</label><p class="hint" style="margin:2px 0 4px">Each school morning at 7:00 you get one email with every lesson of the day for your students on monitoring. Each lesson has a button that opens a message to the teacher in Outlook, from your own SISD email, ready to send. Emails fill in by themselves from the school staff list. If one is blank or wrong, type it here and it is remembered for next time.</p><table class="temtab">'+
   names.map(function(t){var v=cur[t]||TDIR[t]||'';return '<tr><td style="width:40%">'+esc(t)+'</td><td><input type="email" data-tem="'+esc(t)+'" value="'+esc(v)+'" placeholder="name@sisd.ae"></td></tr>';}).join('')+'</table></div>';
 }
 function temPicked(){var o={};[].slice.call(document.querySelectorAll('[data-tem]')).forEach(function(x){var v=x.value.trim();if(v)o[x.dataset.tem]=v;});return o;}
@@ -515,6 +515,9 @@ $('addBtn').onclick=function(){
   $('aFirst').value='';$('aLast').value='';$('aCls').value='';TT=null;$('ttPick').innerHTML='';glcHint();$('ttStat').textContent='Start here: the student’s name, grade, homeroom, teachers, subjects and rooms all come from the timetable.';$('ttPrev').innerHTML='';$('ttEm').innerHTML='';$('ttPaste').value='';loadStudents();loadTdir();
  });
 };
+/* switch monitoring on or off: off stops the teacher link and the morning email; everything stays saved and backed up */
+document.addEventListener('change',function(e){var c=e.target.closest&&e.target.closest('[data-onoff]');if(!c)return;var i=+c.dataset.onoff,s=STU[i];if(!s)return;var off=!c.checked;c.disabled=true;
+ api({action:'hubEdit',k:K,card:s.card,off:off},function(r){c.disabled=false;if(!r||!r.ok){c.checked=!off;$('pdfStat').textContent=(r&&r.error)||'Could not save. Please try again.';return;}s.off=off;$('pdfStat').textContent='✓ Monitoring for '+s.name+' is now '+(off?'off. The card, its lessons and backups are all kept, and you can switch it back on at any time.':'on again.');loadStudents(true);});});
 /* extend or shorten monitoring with the slider next to the name */
 document.addEventListener('input',function(e){var r=e.target.closest&&e.target.closest('[data-ext]');if(!r)return;var s=STU[+r.dataset.ext];if(s)$('extl'+r.dataset.ext).textContent=extLabel(s,+r.value);});
 document.addEventListener('change',function(e){var r=e.target.closest&&e.target.closest('[data-ext]');if(!r)return;var i=+r.dataset.ext,s=STU[i];if(!s||+r.value===+s.dur)return;var d=+r.value;r.disabled=true;$('extl'+i).textContent='Saving…';
@@ -542,7 +545,8 @@ function drawStudents(){
  if(!STU.length){$('list').innerHTML='<div class="empty">No students yet. Add one above.</div>';return;}
  var h='<table><thead><tr><th>Student</th><th>Grade / class</th><th class="hidem">Monitoring</th>'+(ME.role!=='glc'?'<th class="hidem">GLC</th>':'')+'<th>Lessons logged</th><th></th></tr></thead><tbody>';
  sh.forEach(function(x){var s=x[0],i=x[1],st=status(s);
-  var ended=st[0]==='p-done',ext=s.access!=='view'?'<div class="ext" title="Slide to change how many weeks this student is monitored for"><input type="range" min="1" max="12" step="1" value="'+s.dur+'" data-ext="'+i+'" aria-label="Weeks of monitoring for '+esc(s.name)+'"><span id="extl'+i+'">'+extLabel(s,s.dur)+'</span></div>':'';
+  var tog=s.access!=='view'?'<label class="onoff'+(s.off?' off':'')+'" title="Switch monitoring off when it is over. Everything stays saved and backed up."><input type="checkbox" data-onoff="'+i+'"'+(s.off?'':' checked')+'><span>'+(s.off?'Monitoring off':'Monitoring on')+'</span></label>':'';
+  var ended=st[0]==='p-done',ext=s.access!=='view'?tog+'<div class="ext" title="Slide to change how many weeks this student is monitored for"><input type="range" min="1" max="12" step="1" value="'+s.dur+'" data-ext="'+i+'" aria-label="Weeks of monitoring for '+esc(s.name)+'"><span id="extl'+i+'">'+extLabel(s,s.dur)+'</span></div>':'';
   h+='<tr class="stu'+(ended?' ended':'')+'" data-i="'+i+'"><td><b>'+esc(s.name)+'</b><br><span class="pill '+st[0]+'">'+st[1]+'</span>'+ext+(s.ccNames&&s.ccNames.length&&s.access!=='view'?'<br><span class="hint">CC: '+esc(s.ccNames.join(', '))+'</span>':'')+'</td>'+
    '<td>'+esc(s.grade?'G'+s.grade:'')+(s.cls?' · '+esc(s.cls):'')+'</td>'+
    '<td class="hidem">'+nice(s.week)+' to '+nice(endOf(s))+'<br><span class="hint">'+s.dur+' week'+(s.dur>1?'s':'')+'</span></td>'+
@@ -565,7 +569,7 @@ $('list').addEventListener('click',function(e){
  if(b&&b.dataset.pdf!==undefined){if(PDF_BUSY)return;PDF_BUSY=true;b.disabled=true;makePdf([s],s.name+' monitoring report',function(t){$('pdfStat').textContent=t;}).then(function(){PDF_BUSY=false;b.disabled=false;});return;}
  if(b&&b.dataset.links!==undefined){var c=x.firstChild;if(!x.classList.contains('hide')&&c.dataset.m==='l'){x.classList.add('hide');return;}c.dataset.m='l';c.innerHTML='<div class="links" style="display:block;margin:0">'+linkBox(s.name,s.links)+(s.links.teacher?previewBox(s,s.links):'')+'</div>';x.classList.remove('hide');return;}
  if(b&&b.dataset.edit!==undefined){var c2=x.firstChild;if(!x.classList.contains('hide')&&c2.dataset.m==='e'){x.classList.add('hide');return;}c2.dataset.m='e';c2.innerHTML=editForm(s);x.classList.remove('hide');return;}
- if(e.target.closest('.links,.editf,.ext'))return;
+ if(e.target.closest('.links,.editf,.ext,.onoff'))return;
  openCard(s);
 });
 function editForm(s){

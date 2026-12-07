@@ -355,7 +355,7 @@ footer a{color:var(--grey);cursor:pointer;text-decoration:underline}
  </div>
  <p class="hint" style="margin-top:12px"><b>Timetable</b> — the teacher (and subject) for each lesson. Teachers see this on the card, and the GLC “Needs attention” panel names the teacher of any lesson left unfilled.</p>
  <div id="ttWrap"></div>
- <p class="hint" style="margin-top:14px"><b>Teacher emails</b> — for each lesson you (the GLC) get an email 5 minutes before it starts, and 5 minutes after it ends if the teacher has not filled in the card. Each email has a button that opens it in Outlook, addressed to the teacher, ready to send. Emails fill in by themselves from the school staff list. If one is blank or wrong, type it here and it is remembered for your next cards. They are also used by the <b>Email</b> buttons in the “Needs attention” panel.</p>
+ <p class="hint" style="margin-top:14px"><b>Teacher emails</b> — each school morning at 7:00 you (the GLC) get one email with every lesson of the day. Each lesson has a <b>Before lesson</b> and a <b>Not filled in</b> button that open a message to the teacher in Outlook, from your own SISD email, ready to send. Emails fill in by themselves from the school staff list. If one is blank or wrong, type it here and it is remembered for your next cards. They are also used by the <b>Email</b> buttons in the “Needs attention” panel.</p>
  <div class="ovwrap"><table class="tt" id="emTable" style="max-width:640px"></table></div>
  <div class="livebox" id="liveBox">
   <h3>Live cards (school sheet)</h3>
@@ -455,7 +455,7 @@ var PW_VER=2;
 /* SISD 2026-27 non-school days (Eid dates tentative). The GLC can open or close any day. */
 var SCHOOL_OFF=(function(){var o={},r=[['2026-10-12','2026-10-16'],['2026-12-02','2026-12-04'],['2026-12-14','2027-01-01'],['2027-01-07','2027-01-07'],['2027-03-08','2027-03-12'],['2027-04-05','2027-04-09'],['2027-05-17','2027-05-18'],['2027-06-16','2027-06-16'],['2027-07-03','2027-08-31']];
  r.forEach(function(x){var a=x[0].split('-'),b=x[1].split('-'),d=new Date(+a[0],+a[1]-1,+a[2]),e=new Date(+b[0],+b[1]-1,+b[2]);while(d<=e){o[d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)]=1;d.setDate(d.getDate()+1);}});return o;})();
-var CARD_VERSION='2026-12-07e';                   /* bump on every update so open cards refresh themselves */
+var CARD_VERSION='2026-12-07f';                   /* bump on every update so open cards refresh themselves */
 var API_URL='https://script.google.com/macros/s/AKfycbzjtXrIUswR2UqPHj-eildRUCVEWteaXjDB4B0GhFOjoVGmQgtQQVjzrX9TohLG7dOf/exec';                                   /* school sheet web-app link (optional — can also come from the card link) */
 var PRESET=/*@@PRESET@@*/null;                    /* filled in automatically on teacher cards */
 
