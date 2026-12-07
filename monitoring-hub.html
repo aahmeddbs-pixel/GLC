@@ -156,6 +156,7 @@ tr.stu.ended .ext{color:#7a2030;font-weight:600}tr.stu.ended .ext input{filter:n
     <div><label>Homeroom</label><input id="aCls" class="fromtt" readonly tabindex="-1" placeholder="From timetable"></div>
     <div><label>Start date</label><input type="date" id="aStart"></div>
     <div><label>Monitoring for</label><select id="aDur"></select></div>
+    <div id="aWkWrap" class="hide"><label>Start week is</label><select id="aWk"><option value="">Choose A or B</option><option value="A">Week A</option><option value="B">Week B</option></select><p class="hint" style="margin:4px 0 0">The week of the start date. Weeks then alternate A, B, A, B…</p></div>
     <div class="leadok"><label>GLC</label><select id="aOwner"></select></div>
    </div>
    <div class="ttbox" id="ttBox">
@@ -330,7 +331,7 @@ function glcHint(){
 $('aGrade').addEventListener('change',glcHint);
 function ttDone(res){
  if(!res||!res.n){TT=null;$('ttStat').innerHTML='<span style="color:var(--no)">'+esc((res&&res.err)||'No lessons were found. Please check the file, or paste the timetable instead.')+'</span>';$('ttPrev').innerHTML='';return;}
- TT={tt:res.tt,subj:res.subj,room:res.room,ttMode:res.ab?'AB':'same'};
+ TT={tt:res.tt,subj:res.subj,room:res.room,ttMode:res.ab?'AB':'same'};TTRES=res;$('aWk').value='';$('aWkWrap').classList.toggle('hide',!res.ab);
  var inf=res.info||{},msg=[],warn='',miss=[],pk='';
  $('aFirst').value='';$('aLast').value='';$('aGrade').value='';$('aCls').value='';
  if(inf.grade&&ME.role==='glc'&&ME.grade&&inf.grade!==ME.grade){warn=' ⚠ This timetable is for a Grade '+inf.grade+' student. You can only add Grade '+ME.grade+' students.';TT=null;}
@@ -344,11 +345,19 @@ function ttDone(res){
  glcHint();
  var tn={};Object.keys(res.tt).forEach(function(k){if(res.tt[k])tn[res.tt[k]]=1;});if(TT){var tnm=Object.keys(tn).sort();drawTem(tnm);api({action:'hubTemails',k:K,names:tnm},function(r){if(r&&r.ok&&TT){Object.keys(r.dir||{}).forEach(function(t){TDIR[t]=r.dir[t];});drawTem(tnm);}});}else $('ttEm').innerHTML='';
  $('ttStat').innerHTML='<span class="okmsg">✓ Timetable added: '+res.n+' lessons, '+Object.keys(tn).length+' teachers'+(msg.length?'. Filled in the '+esc(msg.length>1?msg.slice(0,-1).join(', ')+' and '+msg[msg.length-1]:msg[0]):'')+'.</span>'+(warn?'<span style="color:var(--no)">'+esc(warn)+'</span>':'')+' <button class="btn ghost sm" type="button" id="ttClear">Remove</button>';
- var pre=res.ab?'A-':'',h='<table class="ttg"><tr><th></th>'+DAYS.map(function(d){return '<th>'+d[1]+'</th>';}).join('')+'</tr>';
- for(var p=0;p<=7;p++){h+='<tr><th>'+(p?'P'+p:'HR')+'</th>'+DAYS.map(function(d){var k=pre+d[0]+'-'+p;if(p>d[2])return '<td style="background:#f4f6f9"></td>';return '<td>'+esc(res.subj[k]||'')+(res.tt[k]?'<br><b>'+esc(res.tt[k])+'</b>':'')+(res.room[k]?'<br><span class="hint">'+esc(res.room[k])+'</span>':'')+'</td>';}).join('')+'</tr>';}
  $('ttPick').innerHTML=pk||'';
- $('ttPrev').innerHTML='<details style="margin-top:6px"><summary class="hint" style="cursor:pointer">Check the timetable'+(res.ab?' (Week A shown)':'')+'</summary>'+h+'</table></details>';
+ drawTTPrev(false);
 }
+/* timetable preview: a two-week rota shows the week chosen as the start week (Week A until one is chosen), with buttons to look at either week */
+var TTRES=null;
+function drawTTPrev(open,wk){var res=TTRES;if(!res||!TT){$('ttPrev').innerHTML='';return;}
+ wk=wk||$('aWk').value||'A';var pre=res.ab?wk+'-':'',h='<table class="ttg"><tr><th></th>'+DAYS.map(function(d){return '<th>'+d[1]+'</th>';}).join('')+'</tr>';
+ for(var p=0;p<=7;p++){h+='<tr><th>'+(p?'P'+p:'HR')+'</th>'+DAYS.map(function(d){var k=pre+d[0]+'-'+p;if(p>d[2])return '<td style="background:#f4f6f9"></td>';return '<td>'+esc(res.subj[k]||'')+(res.tt[k]?'<br><b>'+esc(res.tt[k])+'</b>':'')+(res.room[k]?'<br><span class="hint">'+esc(res.room[k])+'</span>':'')+'</td>';}).join('')+'</tr>';}
+ var sw=res.ab?'<div style="margin:6px 0">'+['A','B'].map(function(x){return '<button type="button" class="btn sm '+(x===wk?'':'ghost')+'" data-ttwk="'+x+'">Week '+x+'</button> ';}).join('')+(($('aWk').value)?'<span class="hint">The card starts on Week '+esc($('aWk').value)+'.</span>':'<span class="hint">Choose the start week above.</span>')+'</div>':'';
+ $('ttPrev').innerHTML='<details style="margin-top:6px"'+(open?' open':'')+'><summary class="hint" style="cursor:pointer">Check the timetable'+(res.ab?' (Week '+wk+' shown)':'')+'</summary>'+sw+h+'</table></details>';
+}
+$('aWk').addEventListener('change',function(){var d=$('ttPrev').querySelector('details');drawTTPrev(!!(d&&d.open));});
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-ttwk]');if(!b)return;e.preventDefault();drawTTPrev(true,b.dataset.ttwk);});
 $('ttFile').addEventListener('change',function(e){var f=e.target.files[0];e.target.value='';if(!f)return;var n=f.name.toLowerCase(),rd=new FileReader();$('ttStat').textContent='Reading '+f.name+'…';
  if(/\.pdf$/.test(n)){rd.onload=function(){rowsFromPdf(new Uint8Array(rd.result),function(rows){ttDone(rows&&rows.length?ttFromRows(rows):{err:'The timetable could not be read from this PDF. Please try the Excel version, or paste it.'});});};rd.readAsArrayBuffer(f);return;}
  if(/\.xlsx?$/.test(n)){rd.onload=function(){var go=function(){try{var wb=XLSX.read(new Uint8Array(rd.result),{type:'array'}),rows=[];wb.SheetNames.forEach(function(sn){rows=rows.concat(XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:'',raw:false}));});ttDone(ttFromRows(rows));}catch(x){ttDone({err:'This spreadsheet could not be read.'});}};
@@ -357,7 +366,7 @@ $('ttFile').addEventListener('change',function(e){var f=e.target.files[0];e.targ
 $('ttPasteOpen').onclick=function(){$('ttPasteWrap').classList.toggle('hide');};
 $('ttPasteUse').onclick=function(){var t=$('ttPaste').value;if(!t.trim())return;ttDone(ttFromRows(parseDelim(t,/\t/.test(t)?'\t':',')));};
 $('ttPaste').addEventListener('paste',function(e){var h=e.clipboardData&&e.clipboardData.getData('text/html');if(h&&/<table/i.test(h)){var rows=rowsFromHtml(h);if(rows.length){e.preventDefault();this.value='(table pasted)';ttDone(ttFromRows(rows));}}});
-document.addEventListener('click',function(e){if(e.target&&e.target.id==='ttClear'){TT=null;$('ttEm').innerHTML='';$('ttStat').textContent='Timetable removed.';$('ttPrev').innerHTML='';}});
+document.addEventListener('click',function(e){if(e.target&&e.target.id==='ttClear'){TT=null;TTRES=null;$('aWk').value='';$('aWkWrap').classList.add('hide');$('ttEm').innerHTML='';$('ttStat').textContent='Timetable removed.';$('ttPrev').innerHTML='';}});
 /* add form */
 (function(){var h='';for(var i=1;i<=12;i++)h+='<option value="'+i+'">'+i+' week'+(i>1?'s':'')+'</option>';$('aDur').innerHTML=h;$('aDur').value='2';$('aStart').value=todayIso();})();
 function linkBox(name,L){
@@ -512,19 +521,20 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-cp]'
 });
 $('addBtn').onclick=function(){
  var o={action:'hubAdd',k:K,name:($('aFirst').value.trim()+' '+$('aLast').value.trim()).trim(),grade:$('aGrade').value,cls:$('aCls').value.trim(),start:$('aStart').value,dur:$('aDur').value};
- if(ME.role!=='glc')o.owner=$('aOwner').value;o.cc=ccPicked($('aCc'),'acc');if(TT){o.tt=TT.tt;o.subj=TT.subj;o.room=TT.room;o.ttMode=TT.ttMode;o.temail=temPicked();}
+ if(ME.role!=='glc')o.owner=$('aOwner').value;o.cc=ccPicked($('aCc'),'acc');if(TT){o.tt=TT.tt;o.subj=TT.subj;o.room=TT.room;o.ttMode=TT.ttMode;o.temail=temPicked();if(TT.ttMode==='AB')o.firstWk=$('aWk').value;}
  $('addErr').textContent='';
  if(!TT){$('addErr').textContent='Please add the student’s timetable first.';return;}
  if(!$('aFirst').value.trim()||!$('aLast').value.trim()){$('addErr').textContent='Please tap the student’s name under the timetable button.';return;}
  if(!$('aGrade').value||!$('aCls').value){$('addErr').textContent='The timetable must show the student’s homeroom (in the Homeroom lesson). Please add the full timetable from iSAMS.';return;}
  
  if(!o.start){$('addErr').textContent='Please choose the start date.';return;}
+ if(TT.ttMode==='AB'&&!o.firstWk){$('addErr').textContent='This is a two-week timetable. Please choose whether the start date is in Week A or Week B.';$('aWk').focus();return;}
  var dp=findDup(o);if(dp){showDup(dp);return;}
  $('addBtn').disabled=true;$('addBtn').textContent='Saving…';
  api(o,function(r){$('addBtn').disabled=false;$('addBtn').textContent='Save and create links';
   if(!r.ok){if(r.duplicate&&r.dup){showDup(r.dup);return;}$('addErr').textContent=r.error||'Could not save.';return;}
   var out=$('addOut');out.style.display='block';out.innerHTML='<p class="okmsg" style="margin:0 0 8px">✓ Saved. The card is ready.'+(r.ccNames&&r.ccNames.length?' CC: '+esc(r.ccNames.join(', '))+'.':'')+ccMail(r.ccNames,r.ccEmails,o.name,r.links.parent,o.owner)+'</p>'+linkBox(o.name,r.links)+previewBox({name:o.name,grade:o.grade,cls:o.cls,week:o.start,dur:+o.dur,owner:o.owner||(ME.role==='glc'?ME.id:''),ownerName:r.ownerName||''},r.links);$('aCc').innerHTML=ccBoxes([],'acc');
-  $('aFirst').value='';$('aLast').value='';$('aCls').value='';TT=null;$('ttPick').innerHTML='';glcHint();$('ttStat').textContent='Start here: the student’s name, grade, homeroom, teachers, subjects and rooms all come from the timetable.';$('ttPrev').innerHTML='';$('ttEm').innerHTML='';$('ttPaste').value='';loadStudents();loadTdir();
+  $('aFirst').value='';$('aLast').value='';$('aCls').value='';TT=null;TTRES=null;$('aWk').value='';$('aWkWrap').classList.add('hide');$('ttPick').innerHTML='';glcHint();$('ttStat').textContent='Start here: the student’s name, grade, homeroom, teachers, subjects and rooms all come from the timetable.';$('ttPrev').innerHTML='';$('ttEm').innerHTML='';$('ttPaste').value='';loadStudents();loadTdir();
  });
 };
 /* switch monitoring on or off: off stops the teacher link and the morning email; everything stays saved and backed up */
@@ -617,7 +627,8 @@ function editForm(s){
   '<div><label>Grade</label><select data-e="grade" data-was="'+esc(s.grade)+'">'+(s.grade?'':'<option value="">Choose</option>')+g+'</select></div>'+
   '<div><label>Homeroom</label><input data-e="cls" maxlength="12" value="'+esc(s.cls||'')+'" placeholder="e.g. 10Z1"></div>'+
   '<div><label>Start date</label><input type="date" data-e="start" value="'+esc(s.week)+'"></div>'+
-  '<div><label>Monitoring for</label><select data-e="dur">'+d+'</select></div>'+ow+
+  '<div><label>Monitoring for</label><select data-e="dur">'+d+'</select></div>'+
+  (s.ab?'<div><label>Start week is</label><select data-e="firstWk">'+['A','B'].map(function(x){return '<option value="'+x+'"'+((s.firstWk||'A')===x?' selected':'')+'>Week '+x+'</option>';}).join('')+'</select></div>':'')+ow+
   '</div>'+(ME.role==='glc'?'<p class="hint gmove hide" style="margin:6px 0 0">⚠ Moving this student to another grade hands them to that grade’s GLCs, and they leave your list.</p>':'')+'<div style="margin-top:8px"><label>CC (can view)</label><div class="ccl">'+ccBoxes(s.cc||[],'ecc')+'</div></div><div class="err"></div><button class="btn sm" data-save>Save and close</button> <span class="hint" style="margin:0">Changes save automatically.</span> <button class="btn red sm" data-del>Remove student</button>'+
   '<p class="hint">Removing takes the student off the list and stops the links working. The lessons already logged stay in the school sheet.</p></div>';
 }
