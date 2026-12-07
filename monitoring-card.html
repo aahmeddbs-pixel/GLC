@@ -455,7 +455,7 @@ var PW_VER=2;
 /* SISD 2026-27 non-school days (Eid dates tentative). The GLC can open or close any day. */
 var SCHOOL_OFF=(function(){var o={},r=[['2026-10-12','2026-10-16'],['2026-12-02','2026-12-04'],['2026-12-14','2027-01-01'],['2027-01-07','2027-01-07'],['2027-03-08','2027-03-12'],['2027-04-05','2027-04-09'],['2027-05-17','2027-05-18'],['2027-06-16','2027-06-16'],['2027-07-03','2027-08-31']];
  r.forEach(function(x){var a=x[0].split('-'),b=x[1].split('-'),d=new Date(+a[0],+a[1]-1,+a[2]),e=new Date(+b[0],+b[1]-1,+b[2]);while(d<=e){o[d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)]=1;d.setDate(d.getDate()+1);}});return o;})();
-var CARD_VERSION='2026-12-07g';                   /* bump on every update so open cards refresh themselves */
+var CARD_VERSION='2026-12-07h';                   /* bump on every update so open cards refresh themselves */
 var API_URL='https://script.google.com/macros/s/AKfycbzjtXrIUswR2UqPHj-eildRUCVEWteaXjDB4B0GhFOjoVGmQgtQQVjzrX9TohLG7dOf/exec';                                   /* school sheet web-app link (optional — can also come from the card link) */
 var PRESET=/*@@PRESET@@*/null;                    /* filled in automatically on teacher cards */
 
@@ -1518,6 +1518,25 @@ window.__report=function(withImg){
 };
 var lastDay=ymd(new Date());
 setInterval(function(){if(ONLINE&&ROLE==='teacher'&&!document.hidden)showWeek();},30000);
+/* refresh the whole card every minute so everyone always sees the latest version and entries.
+   It waits while someone is typing, a change is still saving, or the password box is open, and keeps the day, week and scroll position. */
+(function(){
+ if(!ONLINE||window.top!==window.self)return;   /* live cards only; never inside the hub's previews or PDF maker */
+ try{var sv=sessionStorage.getItem('pmc_scroll_'+location.search);if(sv!==null){sessionStorage.removeItem('pmc_scroll_'+location.search);var o=JSON.parse(sv),y=+o.y||0;
+  var go=function(n){window.scrollTo(0,y);if(n>0&&Math.abs(window.scrollY-y)>4)setTimeout(function(){go(n-1);},300);};
+  var wait=function(n){if(!started){if(n>0)setTimeout(function(){wait(n-1);},250);return;}
+   if(!teacherMode()&&o.wk){if(o.wk!==S.wk){S.wk=o.wk;showWeek();}if(o.tab&&o.tab!==S.tab)showTab(o.tab);}   /* GLC: stay on the same week and day */
+   setTimeout(function(){go(10);},150);};
+  wait(60);}}catch(e){}
+ var lastInput=0;['input','keydown','mousedown','touchstart','change'].forEach(function(ev){document.addEventListener(ev,function(){lastInput=Date.now();},true);});
+ function busy(){var a=document.activeElement,t=a&&a.tagName;
+  if(t==='TEXTAREA'||t==='SELECT'||(t==='INPUT'&&!/^(checkbox|radio|button|submit|range)$/i.test(a.type)))return true;
+  if(Date.now()-lastInput<20000)return true;                         /* someone is in the middle of something */
+  if(typeof syncT!=='undefined'&&syncT)return true;if(typeof syncing!=='undefined'&&syncing)return true;   /* a change is still saving */
+  var pw=document.getElementById('pwbg');if(pw&&pw.classList.contains('on'))return true;   /* password box open */
+  return false;}
+ setInterval(function(){if(busy())return;try{sessionStorage.setItem('pmc_scroll_'+location.search,JSON.stringify({y:window.scrollY,tab:S.tab,wk:S.wk}));}catch(e){}location.reload();},60000);
+})();
 setInterval(function(){refreshAttention();var d=ymd(new Date());if(d!==lastDay){lastDay=d;if(teacherMode())applyMode();}if(ONLINE&&ROLE&&!document.hidden)pull();},60000);
 })();
 </script>
