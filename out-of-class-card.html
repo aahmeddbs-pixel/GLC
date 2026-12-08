@@ -313,7 +313,7 @@ function render(){
  $('pickCard').classList.toggle('hide',ROLE==='parent');if(ROLE!=='parent')renderPick();
  if(ROLE==='parent')$('subtitle').textContent=(ME_STU?ME_STU.name+' · ':'')+'Time spent out of lessons';
  var rb='';
- if(ROLE==='teacher')rb='<div class="bar navy">✏️ Pick the grade you are teaching, then tap the reason next to the student as they leave <b>the lesson happening now</b>, and tap <b>Back</b> when they return. <b>Toilet and water: 5 minutes at most</b>, after that you will be alerted to issue an intervention. <b>Counsellor: only with a booking.</b> Students are not sent out of lessons. A lesson opens 5 minutes before it starts and closes 15 minutes after it ends. You can change only the entries you recorded yourself.</div><div class="bar blue"><span class="hl">This card is a live document, so all entries must be accurate.</span></div>';
+ if(ROLE==='teacher')rb='<div class="bar navy">✏️ Pick the grade you are teaching, then tap the reason next to the student as they leave <b>the lesson happening now</b>, and tap <b>Back</b> when they return. <b>Toilet and water: 5 minutes at most</b>, after that you will be alerted to issue an intervention. <b>Counsellor: only with a confirmed booking</b> (emailed to you, the student shows you their confirmation email, or the counsellor collects them). <b>Students are not sent out of lessons.</b> A lesson opens 5 minutes before it starts and closes 15 minutes after it ends. You can change only the entries you recorded yourself.</div><div class="bar blue"><span class="hl">This card is a live document, so all entries must be accurate.</span></div>';
  if(ROLE==='glc')rb='<div class="bar navy">🔑 GLC view: in '+(FULLG==='all'?'every grade':(FULLG.length?'Grade '+FULLG.join(', '):'your grade'))+' you can change today and earlier days. Switch the grade to record students you teach in other grades: there, like any teacher, you can add trips in the lesson happening now and change only your own entries.</div>';
  if(ROLE==='parent')rb='<div class="bar blue">👁 This shows any time your child spent out of lessons, updated live by teachers. Any concern is followed up by the Grade Level Coordinator.</div>';
  $('rolebar').innerHTML=rb;
@@ -423,8 +423,8 @@ function reasonCheck(name,reason,go){
  if(TIMED[reason]){var t=nowHM();ask({blue:true,title:(reason==='Toilet'?'🚻':'💧')+' Before '+esc(name)+' leaves',
   body:'<p>Please tell the student:</p><p class="big">“Be back within 5 minutes, by '+backBy(t)+'.<br>If you take longer, an intervention will be set.”</p>',
   btns:[{t:'I told them · record it',cls:'keep',f:function(){go('');}},{t:'Cancel',cls:'emer'}]});return;}
- if(reason==='Counsellor'){ask({blue:true,title:'💬 Counsellor booking',body:'<p>Students may only leave to see the counsellor <b>if they have a booking</b>.</p><p>Does <b>'+esc(name)+'</b> have a booking now?</p>',
-  btns:[{t:'Yes, they have a booking',cls:'keep',f:function(){go('Counsellor booking confirmed by the teacher');}},{t:'No booking: keep in class',cls:'emer'}]});return;}
+ if(reason==='Counsellor'){ask({blue:true,title:'💬 Counsellor booking',body:'<p>Students may only leave to see the counsellor with a <b>confirmed booking</b>:</p><ul style="margin:0 0 12px;padding-left:18px;line-height:1.5"><li>the confirmation has been emailed to you, or</li><li>the student shows you the confirmation email they received, or</li><li>the counsellor has come to collect them.</li></ul><p>Is <b>'+esc(name)+'</b>’s booking confirmed in one of these ways?</p>',
+  btns:[{t:'Yes, booking confirmed',cls:'keep',f:function(){go('Counsellor booking confirmed by the teacher');}},{t:'Not confirmed: keep in class',cls:'emer'}]});return;}
  go('');}
 /* one tap: the student leaves now for this reason */
 function quickAdd(sid,p,reason){
