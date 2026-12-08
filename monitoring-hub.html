@@ -244,6 +244,12 @@ tr.ooff td{color:#9aa1ad}
   </div>
  </div>
  <div id="tab-glcs" class="hide">
+  <div class="card" id="stoCard">
+   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">School sheet storage</h2><button class="btn ghost sm" type="button" id="stoRefresh">↻ Check</button></div>
+   <div style="height:14px;background:#eef0f3;border-radius:7px;overflow:hidden;margin:10px 0 6px"><span id="stoBar" style="display:block;height:100%;width:0;background:var(--ok);border-radius:7px;transition:width .6s"></span></div>
+   <p class="hint" id="stoTxt" style="margin:0">Checking…</p>
+   <div id="stoArch" class="hint"></div>
+  </div>
   <div class="card">
    <h2>Add a GLC</h2>
    <div class="grid">
@@ -352,7 +358,7 @@ $('pw').addEventListener('keydown',function(e){if(e.key==='Enter')$('loginBtn').
 /* tabs */
 $('tabs').onclick=function(e){var b=e.target.closest('button');if(!b)return;
  document.querySelectorAll('#tabs button').forEach(function(x){x.classList.toggle('on',x===b);});
- $('tab-students').classList.toggle('hide',b.dataset.tab!=='students');$('tab-glcs').classList.toggle('hide',b.dataset.tab!=='glcs');$('tab-ooc').classList.toggle('hide',b.dataset.tab!=='ooc');if(b.dataset.tab==='ooc')oocOpenTab();};
+ $('tab-students').classList.toggle('hide',b.dataset.tab!=='students');$('tab-glcs').classList.toggle('hide',b.dataset.tab!=='glcs');$('tab-ooc').classList.toggle('hide',b.dataset.tab!=='ooc');if(b.dataset.tab==='ooc')oocOpenTab();if(b.dataset.tab==='glcs')loadStorage();};
 /* add form: timetable */
 function namePick(top,cb){
  if(!top||!top.length)return '';
@@ -658,6 +664,13 @@ $('oocMon').addEventListener('click',function(e){var b=e.target.closest('button'
   b.disabled=true;api(y.on?{action:'hubOocEdit',k:K,id:y.id,from:f,until:u}:{action:'hubOocAdd',k:K,ids:[y.id],from:f,until:u},function(r){if(!r.ok){alert(r.error||'Not saved.');b.disabled=false;return;}oocLoad();});}});
 $('oocCopy').onclick=function(){var v=OOC.tlink;if(!v)return;var done=function(){$('oocCopyOk').textContent='✓ Teacher link copied';};
  if(navigator.clipboard)navigator.clipboard.writeText(v).then(done,function(){prompt('Copy this link:',v);});else prompt('Copy this link:',v);};
+/* ---------- storage gauge (super admin) ---------- */
+function loadStorage(){if(!ME||ME.role!=='super')return;$('stoTxt').textContent='Checking…';api({action:'hubStorage',k:K},function(r){
+ if(!r.ok){$('stoTxt').textContent=r.error==='Unknown action'?'Turns on after the next server update.':(r.error||'Could not check.');return;}
+ var pc=r.pct,b=$('stoBar');b.style.width=Math.max(1,Math.min(100,pc))+'%';b.style.background=pc>=r.moveAt?'var(--no)':pc>=50?'var(--amber)':'var(--ok)';
+ $('stoTxt').textContent=pc+'% of the 10 million cells a Google spreadsheet can hold. At '+r.moveAt+'% older records move to an archive spreadsheet automatically (checked every evening), so it never fills up.';
+ $('stoArch').innerHTML=(r.archives||[]).length?'Archives: '+r.archives.map(function(a){return '<a href="'+esc(a.url)+'" target="_blank" rel="noopener">'+esc(a.name)+'</a>';}).join(' · '):'No archives needed yet.';});}
+$('stoRefresh').onclick=loadStorage;
 /* ---------- end of day / end of week reports ---------- */
 function oocRange(kind){var t=todayIso(),d=new Date(t+'T12:00:00'),dw=d.getDay();if(kind==='day')return [t,t];var mon=addDays(t,dw===0?1:1-dw);return [mon,addDays(mon,4)<t?addDays(mon,4):t];}
 function niceDate(s){return new Date(s+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});}
