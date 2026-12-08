@@ -89,6 +89,11 @@ body.teacher .panel.closed .grid{display:none}
 .panel h2.dayh{margin:0 0 12px;color:var(--maroon);font-size:20px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
 .pcard{border:1px solid var(--line);border-radius:10px;padding:12px;background:#fff}
+.pwarn{position:fixed;inset:0;background:rgba(20,24,33,.55);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px}
+.pwarn>div{background:#fff;border-radius:14px;max-width:440px;width:100%;padding:20px;border-top:6px solid #b3261e;box-shadow:0 10px 40px rgba(0,0,0,.3);font-family:inherit}
+.pwarn h3{margin:0 0 8px;color:#b3261e;font-size:19px}.pwarn p{margin:0 0 14px;font-size:15px;line-height:1.45;color:#1d2433}
+.pwarn .pwb{display:flex;gap:8px;flex-wrap:wrap}.pwarn button{flex:1;min-width:150px;min-height:46px;border-radius:9px;font:inherit;font-weight:bold;cursor:pointer;font-size:15px}
+.pwarn .keep{background:#1f7a45;color:#fff;border:0}.pwarn .emer{background:#fff;color:#b3261e;border:2px solid #b3261e}
 .pcard.nowles{outline:3px solid var(--no);outline-offset:2px;position:relative}
 .pcard.nowles::after{content:'\25CF  Lesson happening now';position:absolute;top:-12px;right:12px;background:var(--no);color:#fff;font-size:11px;font-weight:bold;padding:2px 9px;border-radius:10px}
 @media print{.pcard.nowles{outline:none}.pcard.nowles::after{display:none}}
@@ -916,6 +921,10 @@ function showTab(t){
  document.querySelectorAll('.panel').forEach(function(p){p.classList.toggle('on',p.dataset.panel===t);});
  markNow();
 }
+/* pop-up: the student was already out of class in the previous lesson */
+function prevWarn(name,what,onKeep,onEmergency){if(document.getElementById('pwarn'))return;var d=document.createElement('div');d.className='pwarn';d.id='pwarn';d.setAttribute('role','alertdialog');d.setAttribute('aria-modal','true');
+ d.innerHTML='<div><h3>\u26A0 Already out of class last lesson</h3><p><b>'+esc(name)+'</b> '+esc(what)+'.</p><p>Please keep them in class. Only record it if it is an <b>emergency</b>.</p><div class="pwb"><button type="button" class="keep">Keep in class</button><button type="button" class="emer">Emergency: record it</button></div></div>';
+ document.body.appendChild(d);var close=function(){d.remove();};d.querySelector('.keep').onclick=function(){close();if(onKeep)onKeep();};d.querySelector('.emer').onclick=function(){close();if(onEmergency)onEmergency();};d.querySelector('.keep').focus();}
 /* red border round the lesson happening right now (today only, by the bell times) */
 function markNow(){try{var w=W(),now=new Date(),nm=now.getHours()*60+now.getMinutes(),t0=new Date();t0.setHours(0,0,0,0);
  document.querySelectorAll('.pcard[data-k]').forEach(function(c){var k=c.dataset.k.split('-'),i=dayIdx(k[0]),p=+k[1],d=dayDate(w,i);d.setHours(0,0,0,0);
@@ -1194,7 +1203,12 @@ function handle(e){
  else if(el.id==='grace'){S.grace=+el.value||0;showWeek();}
  else if(el.id==='friEnd'){S.set.friEnd=el.value;mailStatus();}
  else if(/^b[12][ab]$/.test(el.id)){var b=el.id[1]==='1'?'b1':'b2';S.set[b][el.id[2]==='a'?0:1]=+el.value||1;refreshAll();}
- else if(el.dataset.f){var k=el.closest('.pcard').dataset.k;if(!canEdit(w,dayIdx(k.split('-')[0]),k.split('-')[1])){showWeek();return;}var k2=k,v=cell('w'+w+'-'+k);v[el.dataset.f]=el.type==='checkbox'?el.checked:el.value;refreshCard(k);refreshAll();queueChecks();if(el.dataset.f==='absent'&&el.checked&&!teacherMode()&&!v.absOut)aoAsk('w'+w+'-'+k);}
+ else if(el.dataset.f){var k=el.closest('.pcard').dataset.k;if(!canEdit(w,dayIdx(k.split('-')[0]),k.split('-')[1])){showWeek();return;}var k2=k,v=cell('w'+w+'-'+k);
+  if(/^(toilet|water|clinic)$/.test(el.dataset.f)&&el.checked&&!v.ovr){var kp=k.split('-'),pp=+kp[1],pv=pp>0?S.cells['w'+w+'-'+kp[0]+'-'+(pp-1)]:null;
+   if(pv&&!pv.absent&&(pv.toilet||pv.water||pv.clinic)){var fld=el.dataset.f,what=[pv.toilet?'the toilet':'',pv.water?'get water':'',pv.clinic?'the clinic':''].filter(Boolean).join(' and ');
+    el.checked=false;if(document.getElementById('pwarn'))return;
+    prevWarn(S.info.name||'This student','already went to '+what+' in '+(pp-1?'Period '+(pp-1):'Homeroom'),null,function(){v.ovr=true;v[fld]=true;el.checked=true;refreshCard(k);refreshAll();queueChecks();save();});
+    return;}}v[el.dataset.f]=el.type==='checkbox'?el.checked:el.value;refreshCard(k);refreshAll();queueChecks();if(el.dataset.f==='absent'&&el.checked&&!teacherMode()&&!v.absOut)aoAsk('w'+w+'-'+k);}
  else return;
  save();
 }

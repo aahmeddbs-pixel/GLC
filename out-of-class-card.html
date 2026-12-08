@@ -45,6 +45,12 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--red);outline-off
 .tabs button.today{box-shadow:inset 0 -3px 0 var(--navy)}
 .pblock{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px;background:#fff}
 .pblock.open{border:3px solid var(--no)}
+.pwarn{position:fixed;inset:0;background:rgba(20,24,33,.55);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px}
+.pwarn>div{background:#fff;border-radius:14px;max-width:440px;width:100%;padding:20px;border-top:6px solid #b3261e;box-shadow:0 10px 40px rgba(0,0,0,.3);font-family:inherit}
+.pwarn h3{margin:0 0 8px;color:#b3261e;font-size:19px}.pwarn p{margin:0 0 14px;font-size:15px;line-height:1.45;color:#1d2433}
+.pwarn .pwb{display:flex;gap:8px;flex-wrap:wrap}.pwarn button{flex:1;min-width:150px;min-height:46px;border-radius:9px;font:inherit;font-weight:bold;cursor:pointer;font-size:15px}
+.pwarn .keep{background:#1f7a45;color:#fff;border:0}.pwarn .emer{background:#fff;color:#b3261e;border:2px solid #b3261e}
+.ovrtag{font-size:11px;font-weight:bold;color:#b3261e;background:#fff5f6;border-radius:10px;padding:2px 8px;margin-left:4px}
 .fromcard{font-size:12px;font-weight:bold;color:var(--navy);background:#e8eefb;border-radius:12px;padding:3px 9px;white-space:nowrap}
 .pblock.closed{background:#f8f9fb}
 .phead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
@@ -283,7 +289,7 @@ function entryRow(e,canEdit){
  if(e.src==='card')canEdit=false;
  var del=DELARM===e.id;
  return '<tr><td><b>'+esc(BYID[e.sid]||'?')+'</b><div class="muted">'+esc(e.reason)+'</div></td>'+
-  '<td class="'+(e.out&&!e.back?'still':'')+'">'+esc(timeTxt(e))+'</td>'+
+  '<td class="'+(e.out&&!e.back?'still':'')+'">'+esc(timeTxt(e))+(e.ovr?'<span class="ovrtag">Emergency</span>':'')+'</td>'+
   '<td>'+esc(e.teacher||'')+(e.cmt?'<div class="muted">'+esc(e.cmt)+'</div>':'')+'</td>'+
   '<td class="acts">'+(e.src==='card'?'<span class="fromcard" title="Change it on the student’s monitoring card">From monitoring card</span>':'')+(canEdit?(e.out&&!e.back?'<button class="btn red small" data-back="'+e.id+'">Back now</button> ':'')+
    '<button class="btn ghost small" data-edit="'+e.id+'">Edit</button> <button class="btn ghost small" data-del="'+e.id+'">'+(del?'Tap again to delete':'Delete')+'</button>':'')+'</td></tr>';
@@ -372,6 +378,17 @@ function renderStudent(id){
 function copy(t,btn){var done=function(){if(btn){var o=btn.textContent;btn.textContent='✓ Copied';setTimeout(function(){btn.textContent=o;},1500);}};
  if(navigator.clipboard)navigator.clipboard.writeText(t).then(done,function(){prompt('Copy this:',t);});else{var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();done();}}
 /* ---------- auto-save: the entry saves itself as soon as it has a student and a time out; every change after that saves too ---------- */
+/* pop-up: the student was already out of class in the previous lesson */
+function prevWarn(name,what,onKeep,onEmergency){if(document.getElementById('pwarn'))return;var d=document.createElement('div');d.className='pwarn';d.id='pwarn';d.setAttribute('role','alertdialog');d.setAttribute('aria-modal','true');
+ d.innerHTML='<div><h3>\u26A0 Already out of class last lesson</h3><p><b>'+esc(name)+'</b> '+esc(what)+'.</p><p>Please keep them in class. Only record it if it is an <b>emergency</b>.</p><div class="pwb"><button type="button" class="keep">Keep in class</button><button type="button" class="emer">Emergency: record it</button></div></div>';
+ document.body.appendChild(d);var close=function(){d.remove();};d.querySelector('.keep').onclick=function(){close();if(onKeep)onKeep();};d.querySelector('.emer').onclick=function(){close();if(onEmergency)onEmergency();};d.querySelector('.keep').focus();}
+function prevTrip(){if(!FORM||FORM.e.id||FORM.ovr||FORM.p<1)return null;var f=$('fStu');var nm=f?f.value.trim().toLowerCase():'';if(!nm||!BYNAME[nm])return null;
+ for(var i=0;i<ENTRIES.length;i++){var e=ENTRIES[i];if(e.d===FORM.d&&+e.p===FORM.p-1&&(BYID[e.sid]||'').toLowerCase()===nm)return e;}return null;}
+function checkPrev(){var e=prevTrip();if(!e)return false;var form=FORM;
+ prevWarn($('fStu').value.trim(),'already left '+pLabel(e.p)+' ('+e.reason+(e.out?', '+timeTxt(e):'')+')',
+  function(){if(FORM===form){clearTimeout(DEB);DEB=null;FORM=null;render();}},
+  function(){if(FORM===form){form.ovr=true;fstat('Emergency: recording it.','wait');autoSave();}});
+ return true;}
 var SAVING=false,AGAIN=false,DEB=null;
 function fstat(t,cls){var x=$('fErr');if(x){x.textContent=t;x.className='fstat'+(cls?' '+cls:'');}}
 function formData(){
@@ -380,11 +397,12 @@ function formData(){
  if(!tch&&ROLE==='teacher')return {wait:'Type your name to save'};
  if(!$('fOut').value)return {wait:'Tap Time out to save'};
  if($('fBack').value&&$('fBack').value<$('fOut').value)return {err:'Time back is before time out'};
- return {e:{id:FORM.e.id||'',d:FORM.d,p:FORM.p,sid:sid,teacher:tch,reason:$('fRsn').value,out:$('fOut').value,back:$('fBack').value,cmt:$('fCmt').value.trim()}};
+ return {e:{id:FORM.e.id||'',d:FORM.d,p:FORM.p,sid:sid,teacher:tch,reason:$('fRsn').value,out:$('fOut').value,back:$('fBack').value,cmt:$('fCmt').value.trim(),ovr:!!(FORM.ovr||FORM.e.ovr)}};
 }
 function autoSave(){
  clearTimeout(DEB);DEB=null;
  if(!FORM||!$('theForm'))return;
+ if(checkPrev()){fstat('Waiting: this student was out of class last lesson.','wait');return;}
  if(SAVING){AGAIN=true;return;}
  var r=formData();
  if(r.wait){fstat(r.wait+'.',FORM.e.id?'':'wait');return;}
