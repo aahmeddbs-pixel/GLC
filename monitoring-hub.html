@@ -212,6 +212,7 @@ tr.ooff td{color:#9aa1ad}
    <h2>Out of Class Monitoring</h2>
    <p class="hint" style="margin:0 0 10px">Students on this list show up for every teacher on the Out of Class card on the dates you choose, so each toilet, water, clinic or other trip out of a lesson is logged with times.</p>
    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="oocAddBtn">+ Add students</button><a class="btn ghost" id="oocOpen" target="_blank" rel="noopener">Open the teacher card</a><button class="btn ghost" id="oocCopy" type="button">Copy teacher link</button><span id="oocCopyOk" class="okmsg" style="align-self:center"></span></div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><b style="align-self:center;font-size:14px">Reports:</b><button class="btn ghost" type="button" data-orep="day">📊 End of day</button><button class="btn ghost" type="button" data-orep="week">📊 End of week</button><button class="btn ghost" type="button" data-oxls="week">⬇ Week as spreadsheet</button><span id="oocRepMsg" class="hint" style="align-self:center;margin:0"></span></div>
    <div id="oocPick" class="hide" style="margin-top:14px;border-top:1px solid var(--line);padding-top:14px">
     <div class="grid">
      <div><label>Grade</label><select id="oocGrade"></select></div>
@@ -628,6 +629,71 @@ $('oocMon').addEventListener('click',function(e){var b=e.target.closest('button'
   b.disabled=true;api(y.on?{action:'hubOocEdit',k:K,id:y.id,from:f,until:u}:{action:'hubOocAdd',k:K,ids:[y.id],from:f,until:u},function(r){if(!r.ok){alert(r.error||'Not saved.');b.disabled=false;return;}oocLoad();});}});
 $('oocCopy').onclick=function(){var v=OOC.tlink;if(!v)return;var done=function(){$('oocCopyOk').textContent='✓ Teacher link copied';};
  if(navigator.clipboard)navigator.clipboard.writeText(v).then(done,function(){prompt('Copy this link:',v);});else prompt('Copy this link:',v);};
+/* ---------- end of day / end of week reports ---------- */
+function oocRange(kind){var t=todayIso(),d=new Date(t+'T12:00:00'),dw=d.getDay();if(kind==='day')return [t,t];var mon=addDays(t,dw===0?1:1-dw);return [mon,addDays(mon,4)<t?addDays(mon,4):t];}
+function niceDate(s){return new Date(s+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});}
+function pName(p){return +p===0?'Homeroom':'P'+p;}
+function oocAnalyse(r){var by={},days={};
+ (r.monitored||[]).forEach(function(m){var k=m.name.toLowerCase();by[k]=by[k]||{name:m.name,grade:m.grade,hr:m.hr,mon:true,list:[]};});
+ r.entries.forEach(function(e){var k=e.name.toLowerCase();var s=by[k]||(by[k]={name:e.name,grade:e.grade,hr:'',mon:false,list:[]});s.list.push(e);days[e.d]=1;});
+ var nDays=Math.max(1,Object.keys(days).length);
+ return Object.keys(by).map(function(k){var s=by[k],L=s.list,why={},per={},perDay={},mins=0,tmin=0,timed=0,open=0,ovr=0,longest=0;
+  L.forEach(function(e){why[e.reason]=(why[e.reason]||0)+1;per[e.p]=per[e.p]||{};per[e.p][e.d]=1;perDay[e.d]=(perDay[e.d]||0)+1;if(e.mins!=null){mins+=e.mins;if(e.reason!=='Clinic'){timed++;tmin+=e.mins;if(e.mins>longest)longest=e.mins;}}if(e.out&&!e.back&&e.reason!=='Clinic')open++;if(e.ovr)ovr++;});
+  var n=L.length,avg=timed?Math.round(tmin/timed):0,maxDay=Object.keys(perDay).reduce(function(a,d){return Math.max(a,perDay[d]);},0);
+  var rep=Object.keys(per).filter(function(p){return Object.keys(per[p]).length>=2;}).map(pName);
+  var flags=[],steps=[];
+  if(!n){steps.push(s.mon?'No trips out of class were logged. If this continues, consider ending Out of Class monitoring and praising the student.':'No trips logged.');}
+  else{
+   if(maxDay>=3||n/nDays>=2){flags.push('Frequent');steps.push('Meet the student to agree a plan: toilet and water at break and lunch, and one trip per lesson at most. Let parents know about the pattern.');}
+   if(avg>=10||longest>=15){flags.push('Long time out');steps.push('Time out of lessons is long (average '+avg+' min, longest '+longest+' min). Find out where the student goes, agree a time limit (for example 5 minutes) and ask teachers to record the return time.');}
+   if((why.Clinic||0)>=2){flags.push('Clinic');steps.push('Repeated clinic visits: check with the school nurse whether there is a health need to plan for, and contact parents.');}
+   if(rep.length){flags.push('Pattern');steps.push('Often out in '+rep.join(', ')+'. Speak with the teacher of that lesson and check whether the student is avoiding the work or needs support there.');}
+   if((why.Water||0)>=3)steps.push('Ask the student to bring a full water bottle to every lesson.');
+   if(ovr){flags.push('Emergency');steps.push(ovr+' trip'+(ovr>1?'s were':' was')+' recorded as an emergency after already being out the lesson before. Discuss this with the student and, if it continues, with parents and the school nurse.');}
+   if(open)steps.push(open+' trip'+(open>1?'s have':' has')+' no return time. Remind teachers to tap Back when the student returns.');
+   if(!flags.length)steps.push('Within expected levels. Keep monitoring and recognise the improvement with the student.');}
+  return {name:s.name,grade:s.grade,hr:s.hr,mon:s.mon,n:n,why:why,mins:mins,avg:avg,longest:longest,maxDay:maxDay,perDay:perDay,ovr:ovr,open:open,rep:rep,flags:flags,steps:steps,list:L};
+ }).sort(function(a,b){return b.n-a.n||a.name.localeCompare(b.name);});}
+function oocReportHtml(r,kind){var A=oocAnalyse(r),E=r.entries,tot=E.length,why={},per={},dayN={};
+ E.forEach(function(e){why[e.reason]=(why[e.reason]||0)+1;per[e.p]=(per[e.p]||0)+1;dayN[e.d]=(dayN[e.d]||0)+1;});
+ var maxN=A.reduce(function(m,s){return Math.max(m,s.n);},1),title=(kind==='day'?'End of day':'End of week')+' report · Out of Class Monitoring';
+ var range=r.from===r.to?niceDate(r.from):niceDate(r.from)+' to '+niceDate(r.to);
+ var bars=function(obj,lab){var ks=Object.keys(obj),mx=ks.reduce(function(m,k){return Math.max(m,obj[k]);},1);return ks.map(function(k){return '<div class="br"><span class="bl">'+esc(lab?lab(k):k)+'</span><span class="bt"><span style="width:'+Math.round(100*obj[k]/mx)+'%"></span></span><b>'+obj[k]+'</b></div>';}).join('')||'<p class="mut">Nothing logged.</p>';};
+ var top=Object.keys(why).sort(function(a,b){return why[b]-why[a];})[0],busy=Object.keys(per).sort(function(a,b){return per[b]-per[a];})[0];
+ var h='<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>'+esc(title)+'</title><style>'+
+  'body{font:14px/1.45 system-ui,Segoe UI,Arial,sans-serif;color:#1d2430;margin:0;background:#f4f6f9}.wrap{max-width:900px;margin:0 auto;padding:20px}'+
+  'header{background:#7A1F2B;color:#fff;padding:16px 20px;border-radius:12px}header h1{margin:0;font-size:20px}header p{margin:4px 0 0;opacity:.95}'+
+  '.bar{display:flex;gap:8px;margin:12px 0}.bar button{border:0;border-radius:8px;padding:9px 14px;font:inherit;font-weight:600;cursor:pointer;background:#7A1F2B;color:#fff}'+
+  '.k{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}.k div{background:#fff;border:1px solid #d9dee6;border-radius:10px;padding:10px}.k b{display:block;font-size:24px}.k span{font-size:12px;color:#5f6b7a}'+
+  '.sec{background:#fff;border:1px solid #d9dee6;border-radius:12px;padding:14px 16px;margin:12px 0;page-break-inside:avoid}h2{font-size:16px;margin:0 0 8px;color:#7A1F2B}h3{font-size:15px;margin:0}'+
+  '.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.br{display:flex;align-items:center;gap:8px;margin:4px 0}.bl{width:130px;font-size:13px}.bt{flex:1;height:12px;background:#eef0f3;border-radius:6px;overflow:hidden}.bt span{display:block;height:100%;background:#7A1F2B}'+
+  '.tag{display:inline-block;font-size:11px;font-weight:700;border-radius:99px;padding:2px 8px;margin-left:6px;background:#fff5f6;color:#b3261e}.ok{background:#e6f4ec;color:#1f7a45}.mut{color:#5f6b7a}'+
+  'table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px}th,td{text-align:left;padding:5px 6px;border-bottom:1px solid #e3e7ee}th{color:#5f6b7a;font-size:11px;text-transform:uppercase}'+
+  'ul{margin:6px 0 0;padding-left:18px}li{margin:3px 0}@media print{.bar{display:none}body{background:#fff}.sec,.k div{border-color:#ccc}}'+
+  '</style></head><body><div class="wrap"><header><h1>'+esc(title)+'</h1><p>'+esc(range)+' · '+esc(r.scope)+' · made '+new Date().toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'})+'</p></header>'+
+  '<div class="bar"><button onclick="print()">Save as PDF / Print</button></div>'+
+  '<div class="k"><div><b>'+A.length+'</b><span>Students</span></div><div><b>'+tot+'</b><span>Trips out of class</span></div><div><b>'+E.reduce(function(m,e){return m+(e.mins||0);},0)+'</b><span>Minutes out in total</span></div><div><b>'+A.filter(function(s){return s.flags.length;}).length+'</b><span>Students flagged</span></div></div>'+
+  '<div class="sec"><h2>Summary</h2><p style="margin:0">'+(tot?tot+' trip'+(tot>1?'s':'')+' out of class were logged'+(top?'; the most common reason was <b>'+esc(top)+'</b>':'')+(busy!==undefined?' and the busiest lesson was <b>'+pName(busy)+'</b>':'')+'. '+A.filter(function(s){return s.flags.length;}).length+' student(s) need follow-up (see below).':'No trips out of class were logged for this period.')+'</p></div>'+
+  '<div class="two"><div class="sec"><h2>Trips by student</h2>'+bars(A.reduce(function(o,s){o[s.name]=s.n;return o;},{}))+'</div><div class="sec"><h2>Trips by reason</h2>'+bars(why)+'<h2 style="margin-top:12px">Trips by lesson</h2>'+bars(per,pName)+(kind==='week'?'<h2 style="margin-top:12px">Trips by day</h2>'+bars(dayN,niceDate):'')+'</div></div>';
+ A.forEach(function(s){
+  h+='<div class="sec"><h3>'+esc(s.name)+' <span class="mut" style="font-weight:400">· Grade '+esc(s.grade)+(s.hr?' · '+esc(s.hr):'')+(s.mon?'':' · not on the Out of Class list')+'</span>'+(s.flags.length?s.flags.map(function(f){return '<span class="tag">'+esc(f)+'</span>';}).join(''):'<span class="tag ok">No concerns</span>')+'</h3>'+
+   '<p class="mut" style="margin:4px 0 0">'+s.n+' trip'+(s.n===1?'':'s')+(s.n?' · '+Object.keys(s.why).map(function(k){return esc(k)+' '+s.why[k];}).join(', ')+' · '+s.mins+' min out'+(s.avg?' (average '+s.avg+' min a trip, not counting clinic)':'')+(kind==='week'?' · most in one day: '+s.maxDay:''):'')+'</p>'+
+   '<b style="display:block;margin-top:8px;font-size:13px">Suggested next steps</b><ul>'+s.steps.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>'+
+   (s.list.length?'<table><thead><tr><th>Day</th><th>Lesson</th><th>Reason</th><th>Out</th><th>Back</th><th>Min</th><th>Teacher</th><th>From</th></tr></thead><tbody>'+s.list.map(function(e){return '<tr><td>'+esc(niceDate(e.d))+'</td><td>'+pName(e.p)+'</td><td>'+esc(e.reason)+(e.ovr?' <span class="tag">Emergency</span>':'')+'</td><td>'+esc(e.out)+'</td><td>'+esc(e.back||'—')+'</td><td>'+(e.mins==null?'':e.mins)+'</td><td>'+esc(e.teacher)+'</td><td>'+esc(e.src)+'</td></tr>';}).join('')+'</tbody></table>':'')+'</div>';});
+ return h+'<p class="mut" style="font-size:12px">Suggested next steps are prompts for the GLC’s judgement, worked out from the times logged by teachers.</p></div></body></html>';}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-orep],[data-oxls]');if(!b||!ME)return;
+ var kind=b.dataset.orep||b.dataset.oxls,rg=oocRange(kind),xls=!!b.dataset.oxls,w=xls?null:window.open('','_blank');
+ if(w)w.document.write('<p style="font:16px system-ui;padding:20px">Preparing the report…</p>');
+ $('oocRepMsg').textContent='Preparing…';
+ api({action:'hubOocReport',k:K,from:rg[0],to:rg[1]},function(r){$('oocRepMsg').textContent='';
+  if(!r.ok){if(w)w.close();$('oocRepMsg').textContent=r.error||'Could not make the report.';return;}
+  if(!xls){if(!w){$('oocRepMsg').textContent='Please allow pop-ups for this page to see the report.';return;}w.document.open();w.document.write(oocReportHtml(r,kind));w.document.close();return;}
+  loadXlsx(function(ok){if(!ok){$('oocRepMsg').textContent='The spreadsheet tool could not load. Please check the connection.';return;}
+   var A=oocAnalyse(r),wb=XLSX.utils.book_new();
+   var sum=[['Student','Grade','Homeroom','Trips','Toilet','Water','Clinic','Other','Minutes out','Average minutes','Most in one day','Emergencies','Flags','Suggested next steps']].concat(A.map(function(s){var o=s.n-(s.why.Toilet||0)-(s.why.Water||0)-(s.why.Clinic||0);return [s.name,s.grade,s.hr,s.n,s.why.Toilet||0,s.why.Water||0,s.why.Clinic||0,o,s.mins,s.avg,s.maxDay,s.ovr,s.flags.join(', '),s.steps.join(' ')];}));
+   var all=[['Date','Lesson','Student','Grade','Reason','Time out','Time back','Minutes','Teacher','Recorded on','Emergency','Comment']].concat(r.entries.map(function(e){return [e.d,pName(e.p),e.name,e.grade,e.reason,e.out,e.back,e.mins==null?'':e.mins,e.teacher,e.src,e.ovr?'Yes':'',e.cmt];}));
+   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(sum),'Summary');XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(all),'All trips');
+   XLSX.writeFile(wb,'Out of class '+rg[0]+(rg[1]!==rg[0]?' to '+rg[1]:'')+'.xlsx');$('oocRepMsg').textContent='✓ Spreadsheet downloaded';});});});
 /* class lists: read the file on this device, send only the four columns */
 function clsCounts(){api({action:'hubClassList',k:K,grade:''},function(r){if(!r.ok)return;var c=r.counts||{},g=Object.keys(c).sort(function(a,b){return a-b;});
  $('clsCounts').textContent=g.length?'In the school sheet now: '+g.map(function(x){return 'Grade '+x+' ('+c[x]+')';}).join(', '):'No class lists uploaded yet.';});}
