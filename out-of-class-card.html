@@ -56,6 +56,12 @@ table.ents td.acts{text-align:right;white-space:nowrap}
 .still{color:var(--no);font-weight:bold}
 .muted{color:var(--grey);font-size:13px}
 .form{background:#f7f9fc;border:1px dashed var(--line);border-radius:10px;padding:12px;margin-top:10px}
+.monpick{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}.monpick b{font-size:12px;color:var(--navy);width:100%}
+.monpick button{border:1px solid var(--maroon);background:#fff;color:var(--maroon);border-radius:20px;padding:7px 12px;font:inherit;font-size:14px;font-weight:bold;cursor:pointer;min-height:38px}
+.monpick button.on{background:var(--maroon);color:#fff}
+.monbar{background:#fbf4f5;border:1px solid #ecd3d7;border-radius:10px;padding:10px 14px;margin-top:10px;font-size:14px;color:#5c1620}
+body{-webkit-user-select:none;user-select:none}input,textarea,select{-webkit-user-select:text;user-select:text}
+@media print{body{display:none!important}}
 .form .row{margin-top:8px}
 .stamp{width:100%;padding:12px 10px;font-size:15px;background:#fff;color:var(--navy);border:2px dashed var(--line)}
 .stamp.set{background:var(--okbg);color:var(--ok);border:2px solid var(--ok)}
@@ -288,6 +294,7 @@ function renderDay(){
  if(ROLE==='glc')h+='<span>'+(sch?'<button class="btn ghost small" data-dayoff="off">Mark as no school</button>':'<button class="btn ghost small" data-dayoff="on">Make this a school day</button>')+(DAYSOFF[s]?' <button class="btn ghost small" data-dayoff="default">Use calendar</button>':'')+'</span>';
  h+='</div>';
  if(!sch)h+='<p class="muted">'+esc(holidayOf(s)||'Marked as no school')+'. Teachers do not see this day.</p>';
+ if(sch&&s===localToday()&&ROLE!=='parent'){var ml=monList();if(ml.length)h+='<div class="monbar"><b>On Out of Class Monitoring today ('+ml.length+'):</b> '+ml.map(function(x){return esc(x.name)+(x.grade?' (G'+esc(x.grade)+')':'');}).join(', ')+'. Please record every time they leave your lesson.</div>';}
  var out=dayEntries(s).filter(function(e){return e.out&&!e.back;});
  if(out.length&&s===localToday())h+='<div class="alertbox"><b>🚪 Still out of class now ('+out.length+')</b><ul>'+out.map(function(e){return '<li>'+esc(BYID[e.sid]||'?')+' · '+esc(e.reason)+' · '+pLabel(e.p)+' · '+esc(timeTxt(e))+'</li>';}).join('')+'</ul></div>';
  h+='</div>';
@@ -309,10 +316,13 @@ function stampField(id,lbl,v){
  return '<div><label class="l">'+lbl+'</label><button type="button" class="btn stamp'+(v?' set':'')+'" data-stamp="'+id+'" data-lbl="'+lbl+'">'+stampLabel(lbl,v)+'</button>'+
   (ROLE==='glc'?'<input type="time" id="'+id+'" value="'+esc(v||'')+'" class="glctime" title="GLC: change the time">':'<input type="hidden" id="'+id+'" value="'+esc(v||'')+'">')+'</div>';
 }
+function monList(){return STUDENTS.filter(function(s){return s.mon;}).sort(function(a,b){return a.name.localeCompare(b.name);});}
+function monPicks(e){var m=monList();if(!m.length||e.id)return '';var cur=e.sid?BYID[e.sid]:'';
+ return '<div class="monpick"><b>On Out of Class Monitoring today: tap a name</b>'+m.map(function(s){return '<button type="button" data-pickstu="'+esc(s.name)+'" class="'+(s.name===cur?'on':'')+'">'+esc(s.name)+(s.grade?' · G'+esc(s.grade):'')+'</button>';}).join('')+'</div>';}
 function formHTML(){
  var e=FORM.e,tn=localStorage.getItem('ooc_teacher')||'';
  return '<div class="form" id="theForm"><b>'+(e.id?'Edit entry':'Student leaving the lesson')+'</b> <span class="muted">· saves automatically</span>'+
-  '<div class="row"><div><label class="l">Student</label><input type="text" id="fStu" list="roster" value="'+esc(e.sid?BYID[e.sid]:'')+'" placeholder="Start typing a name" autocomplete="off"></div>'+
+  monPicks(e)+'<div class="row"><div><label class="l">Student</label><input type="text" id="fStu" list="roster" value="'+esc(e.sid?BYID[e.sid]:'')+'" placeholder="Start typing a name" autocomplete="off"></div>'+
   '<div><label class="l">Your name</label><input type="text" id="fTch" value="'+esc(e.teacher||tn)+'" placeholder="e.g. Mr Wigmore"></div></div>'+
   '<div class="row"><div><label class="l">Reason</label><select id="fRsn">'+REASONS.map(function(r){return '<option'+(r===e.reason?' selected':'')+'>'+esc(r)+'</option>';}).join('')+'</select></div>'+
   stampField('fOut','Time out',e.out)+stampField('fBack','Time back',e.back)+'</div>'+
@@ -416,6 +426,7 @@ document.addEventListener('click',function(ev){
  if(b.dataset.back){quickBack(b.dataset.back);return;}
  if(b.dataset.del){del(b.dataset.del);return;}
  if(b.dataset.stamp){var inp=$(b.dataset.stamp);inp.value=nowHM();b.textContent=stampLabel(b.dataset.lbl,inp.value);b.classList.add('set');autoSave();return;}
+ if(b.dataset.pickstu!==undefined){var fs=$('fStu');if(fs){fs.value=b.dataset.pickstu;document.querySelectorAll('[data-pickstu]').forEach(function(x){x.classList.toggle('on',x===b);});if(BYNAME[fs.value.trim().toLowerCase()])autoSave();$('fTch').focus();}return;}
  if(b.id==='fDone'){closeForm();return;}
  if(b.id==='fCancel'){clearTimeout(DEB);DEB=null;FORM=null;render();return;}
  if(b.dataset.copy){copy($(b.dataset.copy).value,b);return;}
@@ -432,6 +443,10 @@ document.addEventListener('input',function(ev){var t=ev.target;
  if(t.id==='fStu'){if(BYNAME[t.value.trim().toLowerCase()])autoSave();return;}
  autoSaveSoon(t.id==='fCmt'?1500:1000);});
 document.addEventListener('change',function(ev){if(FORM&&ev.target.id==='fRsn')autoSave();});
+(function(){function field(t){return t&&t.closest&&t.closest('input,textarea,select');}
+ ['copy','cut'].forEach(function(n){document.addEventListener(n,function(e){if(!field(e.target)&&!field(document.activeElement))e.preventDefault();});});
+ document.addEventListener('contextmenu',function(e){if(!field(e.target))e.preventDefault();});
+ document.addEventListener('dragstart',function(e){e.preventDefault();});})();
 document.addEventListener('keydown',function(ev){if(ev.key==='Enter'&&FORM&&ev.target.id==='fStu'){ev.preventDefault();$('fTch').focus();}});
 
 /* who is opening the card? */
