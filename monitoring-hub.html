@@ -61,6 +61,17 @@ tr.stu.ended .ext{color:#7a2030;font-weight:600}tr.stu.ended .ext input{filter:n
 .otag{display:inline-block;font-size:12px;font-weight:600;border-radius:99px;padding:3px 9px;background:#eef0f3;color:var(--mut)}
 .otag.live{background:#e6f4ec;color:var(--ok)}.otag.out{background:#fff4e0;color:#8a4b00}.otag.flag{background:#fff5f6;color:var(--no)}
 tr.ooff td{color:#9aa1ad}
+.lbrow{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:#fff;flex-wrap:wrap;will-change:transform}
+.lbrow.lbmuted{background:#f7f8fa;color:#7b8494}.lbrow.lbhot{border-color:var(--no);box-shadow:inset 4px 0 0 var(--no)}
+.lbrank{width:38px;height:38px;border-radius:50%;background:var(--maroon);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:17px;flex:none}
+.lbmuted .lbrank{background:#c9ced6}.lbmain{flex:1 1 260px;min-width:0}.lbname b{font-size:15px}
+.lbbar{height:9px;background:#eef0f3;border-radius:5px;overflow:hidden;margin-top:5px;max-width:420px}.lbbar span{display:block;height:100%;background:var(--maroon);border-radius:5px;transition:width .6s}
+.lbhot .lbbar span{background:var(--no)}.lbscore{text-align:center;min-width:54px}.lbscore b{display:block;font-size:24px;line-height:1}.lbscore small{font-size:11px;color:var(--mut)}
+.lbedit{font-size:12px}.lbedit input[type=date]{width:140px;padding:5px 6px;font-size:13px}
+.lbup{color:var(--ok);font-weight:800;font-size:12px}.lbdn{color:var(--no);font-weight:800;font-size:12px}
+@keyframes lbpulse{0%{background:#fff4e0}100%{background:#fff}}.lbbump{animation:lbpulse 2.5s ease-out}
+.livedot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--ok);margin-right:8px;vertical-align:middle;animation:ldot 1.6s infinite}@keyframes ldot{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.lbrow{transition:none!important}.lbbump,.livedot{animation:none}}
 .empty{color:var(--mut);padding:14px 4px}
 .edit td{background:#fbfbfd}
 .npick{background:#fff8e6;border:1px solid #f0d9a8;border-radius:8px;padding:8px 10px;margin-top:8px;font-size:14px}.npb{border:1px solid #c9ced8;background:#fff;border-radius:99px;padding:5px 11px;margin:4px 4px 0 0;font:inherit;cursor:pointer}.npb:hover{border-color:#7A1F2B;color:#7A1F2B}
@@ -227,8 +238,8 @@ tr.ooff td{color:#9aa1ad}
    </div>
   </div>
   <div class="card">
-   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0" id="oocTitle">On the list</h2><button class="btn ghost sm" id="oocRefresh" type="button">↻ Refresh</button></div>
-   <p class="hint">Today’s trips update as teachers log them. Removing a student keeps everything already logged.</p>
+   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0" id="oocTitle">Live board</h2><span><span class="hint" id="oocUpd" style="margin:0 8px 0 0"></span><span class="livedot"></span><button class="btn ghost sm" id="oocRefresh" type="button">↻ Refresh</button></span></div>
+   <p class="hint">Updates every 15 seconds. Students move up the board as their trips out of class today go up, like a live scoreboard. Removing a student keeps everything already logged.</p>
    <div id="oocMon"><div class="empty">Loading…</div></div>
   </div>
  </div>
@@ -581,22 +592,40 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
 /* Backups: downloads the monitoring data this person can see as an Excel spreadsheet (no Google sign in needed) */
 var BK_BUSY=false;
 /* ---------- Out of Class Monitoring ---------- */
-var OOC={list:[],pick:{},stu:[],grades:[],tlink:'',loaded:false};
+var OOC={list:[],pick:{},stu:[],grades:[],tlink:'',loaded:false,rank:{},ptrips:{},busy:false};
 function oocOpenTab(){if(!OOC.loaded){OOC.loaded=true;oocLoad();if(ME.role==='super')clsCounts();}}
 function oocLoad(){api({action:'hubOocList',k:K},function(r){if(!r.ok){$('oocMon').innerHTML='<div class="err">'+esc(r.error||'Could not load.')+'</div>';return;}
  OOC.list=r.students||[];OOC.tlink=r.teacherLink||'';$('oocOpen').href=OOC.tlink;oocDraw();});}
-function oocDraw(){var L=OOC.list,live=L.filter(function(x){return x.live;}).length;
- $('oocTitle').textContent='On the list ('+live+' being monitored today)';
+function oocRank(L){var t=todayIso();return L.slice().sort(function(a,b){return (b.live-a.live)||(b.trips-a.trips)||(b.mins-a.mins)||((b.outNow?1:0)-(a.outNow?1:0))||a.name.localeCompare(b.name);});}
+function oocDraw(){var L=oocRank(OOC.list),live=L.filter(function(x){return x.live;}),rest=L.filter(function(x){return !x.live;});
+ $('oocTitle').textContent='Live board ('+live.length+' being monitored today)';
  if(!L.length){$('oocMon').innerHTML='<div class="empty">No students yet. Tap “+ Add students”.</div>';return;}
- var h='<div style="overflow-x:auto"><table><thead><tr><th>Student</th><th>Grade</th><th>Dates</th><th>Today</th><th></th></tr></thead><tbody>';
- L.forEach(function(x,i){var why=Object.keys(x.why||{}).map(function(k){return k+' '+x.why[k];}).join(', ');
+ var box=$('oocMon'),old={},prevRank=OOC.rank||{},prevTrips=OOC.ptrips||{};
+ box.querySelectorAll('[data-oid]').forEach(function(el){old[el.dataset.oid]=el.getBoundingClientRect().top;});
+ var mx=live.reduce(function(m,x){return Math.max(m,x.trips);},1),rank={},ptr={};
+ var row=function(x,i,isLive){var idx=OOC.list.indexOf(x),why=Object.keys(x.why||{}).map(function(k){return k+' '+x.why[k];}).join(', ');
+  var r=i+1,was=prevRank[x.id],mv=isLive&&was&&was!==r?(r<was?'<span class="lbup" title="Moved up">▲'+(was-r)+'</span>':'<span class="lbdn" title="Moved down">▼'+(r-was)+'</span>'):'';
+  if(isLive){rank[x.id]=r;}ptr[x.id]=x.trips;
+  var bump=isLive&&prevTrips[x.id]!==undefined&&x.trips>prevTrips[x.id];
   var st=!x.on?'<span class="otag">Removed</span>':!x.live?'<span class="otag">'+(x.from>todayIso()?'Starts '+esc(x.from):'Finished')+'</span>':
-   (x.outNow?'<span class="otag out">Out now: '+esc(x.outNow)+'</span>':'<span class="otag live">In class</span>')+(x.trips>=3?' <span class="otag flag">'+x.trips+' trips</span>':'');
-  h+='<tr class="'+(x.on?'':'ooff')+'"><td><b>'+esc(x.name)+'</b><div class="hint" style="margin:0">'+esc(x.hr||'')+(x.byName?' · added by '+esc(x.byName):'')+'</div></td><td>'+esc(x.grade)+'</td>'+
-   '<td><input type="date" data-of="'+i+'" value="'+esc(x.from)+'" style="width:150px"> to <input type="date" data-ou="'+i+'" value="'+esc(x.until)+'" style="width:150px"></td>'+
-   '<td>'+st+(x.trips?'<div class="hint" style="margin:4px 0 0">'+x.trips+' trip'+(x.trips>1?'s':'')+', '+x.mins+' min'+(why?' · '+esc(why):'')+'</div>':'')+'</td>'+
-   '<td style="white-space:nowrap"><button class="btn ghost sm" data-osave="'+i+'">'+(x.on?'Save dates':'Add again')+'</button> '+(x.on?'<button class="btn red sm" data-orem="'+i+'">Remove</button>':'')+'</td></tr>';});
- $('oocMon').innerHTML=h+'</tbody></table></div>';}
+   (x.outNow?'<span class="otag out">Out now: '+esc(x.outNow)+'</span>':'<span class="otag live">In class</span>');
+  return '<div class="lbrow'+(isLive?'':' lbmuted')+(bump?' lbbump':'')+(isLive&&x.trips>=3?' lbhot':'')+'" data-oid="'+esc(x.id)+'">'+
+   '<div class="lbrank">'+(isLive?r:'–')+'</div>'+
+   '<div class="lbmain"><div class="lbname"><b>'+esc(x.name)+'</b> <span class="hint" style="margin:0">G'+esc(x.grade)+(x.hr?' · '+esc(x.hr):'')+'</span> '+mv+'</div>'+
+    (isLive?'<div class="lbbar"><span style="width:'+Math.round(100*x.trips/mx)+'%"></span></div>':'')+
+    '<div class="hint" style="margin:3px 0 0">'+st+(x.trips?' '+x.trips+' trip'+(x.trips>1?'s':'')+', '+x.mins+' min'+(why?' · '+esc(why):''):'')+'</div></div>'+
+   '<div class="lbscore">'+(isLive?'<b>'+x.trips+'</b><small>today</small>':'')+'</div>'+
+   '<div class="lbedit"><input type="date" data-of="'+idx+'" value="'+esc(x.from)+'" aria-label="From"> <input type="date" data-ou="'+idx+'" value="'+esc(x.until)+'" aria-label="Until"><div style="margin-top:4px"><button class="btn ghost sm" data-osave="'+idx+'">'+(x.on?'Save dates':'Add again')+'</button> '+(x.on?'<button class="btn red sm" data-orem="'+idx+'">Remove</button>':'')+'</div></div></div>';};
+ var h=live.map(function(x,i){return row(x,i,true);}).join('')||'<div class="empty">Nobody is being monitored today.</div>';
+ if(rest.length)h+='<div class="hint" style="margin:14px 0 6px;font-weight:600">Not being monitored today</div>'+rest.map(function(x,i){return row(x,i,false);}).join('');
+ box.innerHTML=h;OOC.rank=rank;OOC.ptrips=ptr;
+ /* slide rows from where they were to where they are now */
+ box.querySelectorAll('[data-oid]').forEach(function(el){var o=old[el.dataset.oid];if(o===undefined)return;var d=o-el.getBoundingClientRect().top;if(!d)return;
+  el.style.transition='none';el.style.transform='translateY('+d+'px)';el.getBoundingClientRect();el.style.transition='transform .6s cubic-bezier(.2,.8,.2,1)';el.style.transform='';});
+ $('oocUpd').textContent='Updated '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'});}
+/* refresh the live board every 15 seconds while the Out of Class tab is open (pauses while someone is editing dates) */
+setInterval(function(){if(!ME||document.hidden||$('tab-ooc').classList.contains('hide')||OOC.busy)return;var a=document.activeElement;if(a&&a.closest&&a.closest('#oocMon')&&a.tagName==='INPUT')return;
+ OOC.busy=true;api({action:'hubOocList',k:K},function(r){OOC.busy=false;if(r&&r.ok){OOC.list=r.students||[];OOC.tlink=r.teacherLink||OOC.tlink;oocDraw();}});},15000);
 function oocPickLoad(g){$('oocBox').innerHTML='<div class="empty">Loading…</div>';
  api({action:'hubClassList',k:K,grade:g||''},function(r){if(!r.ok){$('oocBox').innerHTML='<div class="err">'+esc(r.error||'Could not load.')+'</div>';return;}
   OOC.grades=r.grades||[];OOC.stu=r.students||[];
