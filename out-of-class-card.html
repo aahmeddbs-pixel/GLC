@@ -44,7 +44,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--red);outline-off
 .tabs button.off{background:#f1f2f5;color:#9aa1ad}
 .tabs button.today{box-shadow:inset 0 -3px 0 var(--navy)}
 .pblock{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px;background:#fff}
-.pblock.open{border:2px solid var(--ok)}
+.pblock.open{border:3px solid var(--no)}
+.fromcard{font-size:12px;font-weight:bold;color:var(--navy);background:#e8eefb;border-radius:12px;padding:3px 9px;white-space:nowrap}
 .pblock.closed{background:#f8f9fb}
 .phead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .chip{font-size:12px;font-weight:bold;padding:3px 9px;border-radius:20px;background:#eef1f6;color:var(--grey)}
@@ -199,7 +200,7 @@ function load(quiet){
  return get(p).then(function(r){
   if(!r.ok){if(FROM_PW){sessionStorage.removeItem('ooc_glc');K='';showLogin('Password not accepted.');}else{badge('Link not valid','err');$('dayView').innerHTML='<div class="card"><p class="err">'+esc(r.error||'Could not open the card.')+'</p></div>';}return;}
   var first=!ROLE;ROLE=r.role;if(first)fillWeeks();ENTRIES=r.entries||[];DAYSOFF=r.daysOff||{};TODAY=r.today;
-  if(r.students){STUDENTS=r.students;BYID={};BYNAME={};STUDENTS.forEach(function(s){BYID[s.id]=s.name;BYNAME[s.name.toLowerCase()]=s.id;});
+  if(r.students){STUDENTS=r.students;BYID={};BYNAME={};STUDENTS.forEach(function(s){BYID[s.id]=s.name;BYNAME[s.name.toLowerCase()]=s.id;});if(r.extra)Object.keys(r.extra).forEach(function(k){if(!BYID[k])BYID[k]=r.extra[k];});
    if(!$('roster').children.length)$('roster').innerHTML=STUDENTS.slice().sort(function(a,b){return a.name.localeCompare(b.name);}).map(function(s){return '<option value="'+esc(s.name)+'">';}).join('');}
   if(r.student){ME_STU=r.student;BYID[r.student.id]=r.student.name;}
   if(r.reasons)REASONS=r.reasons;
@@ -279,11 +280,12 @@ function renderTabs(){
  if(ROLE==='parent')$('dayTabs').classList.add('hide');
 }
 function entryRow(e,canEdit){
+ if(e.src==='card')canEdit=false;
  var del=DELARM===e.id;
  return '<tr><td><b>'+esc(BYID[e.sid]||'?')+'</b><div class="muted">'+esc(e.reason)+'</div></td>'+
   '<td class="'+(e.out&&!e.back?'still':'')+'">'+esc(timeTxt(e))+'</td>'+
   '<td>'+esc(e.teacher||'')+(e.cmt?'<div class="muted">'+esc(e.cmt)+'</div>':'')+'</td>'+
-  '<td class="acts">'+(canEdit?(e.out&&!e.back?'<button class="btn red small" data-back="'+e.id+'">Back now</button> ':'')+
+  '<td class="acts">'+(e.src==='card'?'<span class="fromcard" title="Change it on the student’s monitoring card">From monitoring card</span>':'')+(canEdit?(e.out&&!e.back?'<button class="btn red small" data-back="'+e.id+'">Back now</button> ':'')+
    '<button class="btn ghost small" data-edit="'+e.id+'">Edit</button> <button class="btn ghost small" data-del="'+e.id+'">'+(del?'Tap again to delete':'Delete')+'</button>':'')+'</td></tr>';
 }
 function renderDay(){

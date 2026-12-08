@@ -89,6 +89,9 @@ body.teacher .panel.closed .grid{display:none}
 .panel h2.dayh{margin:0 0 12px;color:var(--maroon);font-size:20px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
 .pcard{border:1px solid var(--line);border-radius:10px;padding:12px;background:#fff}
+.pcard.nowles{outline:3px solid var(--no);outline-offset:2px;position:relative}
+.pcard.nowles::after{content:'\25CF  Lesson happening now';position:absolute;top:-12px;right:12px;background:var(--no);color:#fff;font-size:11px;font-weight:bold;padding:2px 9px;border-radius:10px}
+@media print{.pcard.nowles{outline:none}.pcard.nowles::after{display:none}}
 .pcard.notmine{opacity:.6;background:#f7f8fa}
 .pcard.notmine::before{content:attr(data-lock);display:block;font-size:11px;font-weight:bold;color:#6b7280;margin-bottom:6px}
 .pcard.ismine{border:2px solid var(--ok)}
@@ -911,7 +914,13 @@ function showTab(t){
  S.tab=t;
  document.querySelectorAll('.tab').forEach(function(b){b.classList.toggle('on',b.dataset.tab===t);});
  document.querySelectorAll('.panel').forEach(function(p){p.classList.toggle('on',p.dataset.panel===t);});
+ markNow();
 }
+/* red border round the lesson happening right now (today only, by the bell times) */
+function markNow(){try{var w=W(),now=new Date(),nm=now.getHours()*60+now.getMinutes(),t0=new Date();t0.setHours(0,0,0,0);
+ document.querySelectorAll('.pcard[data-k]').forEach(function(c){var k=c.dataset.k.split('-'),i=dayIdx(k[0]),p=+k[1],d=dayDate(w,i);d.setHours(0,0,0,0);
+  var a=tmin((S.times||{})[p]),b=tmin((S.ends||{})[p]);c.classList.toggle('nowles',d.getTime()===t0.getTime()&&a!==null&&b!==null&&nm>=a&&nm<b);});}catch(e){}}
+setInterval(markNow,30000);
 
 /* ---------- snapshot image ---------- */
 function snapshot(w){
