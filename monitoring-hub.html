@@ -222,8 +222,8 @@ tr.ooff td{color:#9aa1ad}
   <div class="card">
    <h2>Out of Class Monitoring</h2>
    <p class="hint" style="margin:0 0 10px">Students on this list show up for every teacher on the Out of Class card on the dates you choose, so each toilet, water, clinic or other trip out of a lesson is logged with times.</p>
-   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="oocAddBtn">+ Add students</button><a class="btn ghost" id="oocOpen" target="_blank" rel="noopener">Open the teacher card</a><button class="btn ghost" id="oocCopy" type="button">Copy teacher link</button><span id="oocCopyOk" class="okmsg" style="align-self:center"></span></div>
-   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><b style="align-self:center;font-size:14px">Reports:</b><button class="btn ghost" type="button" data-orep="day">📊 End of day</button><button class="btn ghost" type="button" data-orep="week">📊 End of week</button><button class="btn ghost" type="button" data-oxls="week">⬇ Week as spreadsheet</button><span id="oocRepMsg" class="hint" style="align-self:center;margin:0"></span></div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="oocAddBtn">+ Add students</button><a class="btn ghost" id="oocOpen" target="_blank" rel="noopener">Open the teacher card</a><button class="btn ghost" id="oocCopy" type="button">Copy teacher link</button><button class="btn ghost" type="button" data-orep="day">📊 End of day</button><button class="btn ghost" type="button" data-orep="week">📊 End of week</button><button class="btn ghost" type="button" data-osum="1">📄 Summary</button><span id="oocCopyOk" class="okmsg" style="align-self:center"></span></div>
+   <div id="oocRepMsg" class="hint" style="margin:6px 0 0"></div>
    <div id="oocPick" class="hide" style="margin-top:14px;border-top:1px solid var(--line);padding-top:14px">
     <div class="grid">
      <div><label>Grade</label><select id="oocGrade"></select></div>
@@ -729,19 +729,78 @@ function oocReportHtml(r,kind){var A=oocAnalyse(r),E=r.entries,tot=E.length,why=
    '<b style="display:block;margin-top:8px;font-size:13px">Suggested next steps</b><ul>'+s.steps.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>'+
    (s.list.length?'<table><thead><tr><th>Day</th><th>Lesson</th><th>Reason</th><th>Out</th><th>Back</th><th>Min</th><th>Teacher</th><th>From</th></tr></thead><tbody>'+s.list.map(function(e){return '<tr><td>'+esc(niceDate(e.d))+'</td><td>'+pName(e.p)+'</td><td>'+esc(e.reason)+(e.ovr?' <span class="tag">Emergency</span>':'')+'</td><td>'+esc(e.out)+'</td><td>'+esc(e.back||'—')+'</td><td>'+(e.mins==null?'':e.mins)+'</td><td>'+esc(e.teacher)+'</td><td>'+esc(e.src)+'</td></tr>';}).join('')+'</tbody></table>':'')+'</div>';});
  return h+'<p class="mut" style="font-size:12px">Suggested next steps are prompts for the GLC’s judgement, worked out from the times logged by teachers.</p></div></body></html>';}
-document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-orep],[data-oxls]');if(!b||!ME)return;
- var kind=b.dataset.orep||b.dataset.oxls,rg=oocRange(kind),xls=!!b.dataset.oxls,w=xls?null:window.open('','_blank');
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-orep]');if(!b||!ME)return;
+ var kind=b.dataset.orep,rg=oocRange(kind),w=window.open('','_blank');
  if(w)w.document.write('<p style="font:16px system-ui;padding:20px">Preparing the report…</p>');
  $('oocRepMsg').textContent='Preparing…';
  api({action:'hubOocReport',k:K,from:rg[0],to:rg[1]},function(r){$('oocRepMsg').textContent='';
   if(!r.ok){if(w)w.close();$('oocRepMsg').textContent=r.error||'Could not make the report.';return;}
-  if(!xls){if(!w){$('oocRepMsg').textContent='Please allow pop-ups for this page to see the report.';return;}w.document.open();w.document.write(oocReportHtml(r,kind));w.document.close();return;}
-  loadXlsx(function(ok){if(!ok){$('oocRepMsg').textContent='The spreadsheet tool could not load. Please check the connection.';return;}
-   var A=oocAnalyse(r),wb=XLSX.utils.book_new();
-   var sum=[['Student','Grade','Homeroom','Trips','Toilet','Water','Clinic','Other','Minutes out','Average minutes','Most in one day','Emergencies','Flags','Suggested next steps']].concat(A.map(function(s){var o=s.n-(s.why.Toilet||0)-(s.why.Water||0)-(s.why.Clinic||0);return [s.name,s.grade,s.hr,s.n,s.why.Toilet||0,s.why.Water||0,s.why.Clinic||0,o,s.mins,s.avg,s.maxDay,s.ovr,s.flags.join(', '),s.steps.join(' ')];}));
-   var all=[['Date','Lesson','Student','Grade','Reason','Time out','Time back','Minutes','Teacher','Recorded on','Emergency','Comment']].concat(r.entries.map(function(e){return [e.d,pName(e.p),e.name,e.grade,e.reason,e.out,e.back,e.mins==null?'':e.mins,e.teacher,e.src,e.ovr?'Yes':'',e.cmt];}));
-   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(sum),'Summary');XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(all),'All trips');
-   XLSX.writeFile(wb,'Out of class '+rg[0]+(rg[1]!==rg[0]?' to '+rg[1]:'')+'.xlsx');$('oocRepMsg').textContent='✓ Spreadsheet downloaded';});});});
+  if(!w){$('oocRepMsg').textContent='Please allow pop-ups for this page to see the report.';return;}w.document.open();w.document.write(oocReportHtml(r,kind));w.document.close();});});
+/* ---------- Summary PDF: every student on Out of Class monitoring, over their monitoring period (up to the last 31 days) ---------- */
+var OOC_LES={'0':['07:50','08:10'],'1':['08:10','09:00'],'2':['09:00','09:50'],'3':['10:15','11:10'],'4':['11:10','12:05'],'5':['12:05','13:00'],'6':['13:40','14:35'],'7':['14:35','15:30']};
+var DAY_MINS=Object.keys(OOC_LES).reduce(function(t,k){return t+tMin(OOC_LES[k][1])-tMin(OOC_LES[k][0]);},0);
+function tMin(t){var m=/^(\d{1,2}):(\d\d)/.exec(t||'');return m?(+m[1])*60+(+m[2]):null;}
+function schoolDays(a,b){var n=0,d=a;while(d<=b){var w=new Date(d+'T12:00:00').getDay();if(w>0&&w<6)n++;d=addDays(d,1);}return n;}
+function hm(m){m=Math.round(m||0);return m<60?m+' min':Math.floor(m/60)+' h '+(m%60?m%60+' min':'');}
+function loadPdf(cb){if(window.html2pdf)return cb(true);var sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js';sc.onload=function(){cb(!!window.html2pdf);};sc.onerror=function(){cb(false);};document.head.appendChild(sc);}
+function oocSummaryData(r){var A=oocAnalyse(r),mon={};(r.monitored||[]).forEach(function(m){mon[m.name.toLowerCase()]=m;});
+ var WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+ return A.map(function(s){var m=mon[s.name.toLowerCase()],f=m?(m.from>r.from?m.from:r.from):r.from,u=m?(m.until<r.to?m.until:r.to):r.to,days=Math.max(1,schoolDays(f,u)),L=s.list;
+  var per={},slot={},tch={},early=0,mid=0,late=0,durs=[],lost=0,half=[0,0],midDate=addDays(f,Math.floor(oocDaysBetweenC(f,u)/2));
+  L.forEach(function(e){var pk=String(e.p);per[pk]=(per[pk]||0)+1;var sk=WD[new Date(e.d+'T12:00:00').getDay()]+' '+pName(e.p);slot[sk]=(slot[sk]||0)+1;
+   if(e.teacher){tch[e.teacher]=tch[e.teacher]||{n:0,p:{}};tch[e.teacher].n++;tch[e.teacher].p[pName(e.p)]=1;}
+   var st=OOC_LES[pk],o=tMin(e.out);if(st&&o!=null){var into=o-tMin(st[0]),len=tMin(st[1])-tMin(st[0]);if(into<=10)early++;else if(len-into<=10)late++;else mid++;}
+   if(e.mins!=null){lost+=e.mins;durs.push(e.mins);}else if(e.out&&!e.back&&st&&o!=null){lost+=Math.max(0,tMin(st[1])-o);}
+   half[e.d<=midDate?0:1]++;});
+  durs.sort(function(a,b){return a-b;});
+  var top=function(o,n){return Object.keys(o).sort(function(a,b){return o[b]-o[a];}).slice(0,n).filter(function(k){return o[k]>=1;}).map(function(k){return [k,o[k]];});};
+  var trend=L.length<3?'Too few trips to see a trend':half[1]>half[0]*1.3?'Rising (more trips in the second half of the period)':half[1]<half[0]*0.7?'Falling (fewer trips in the second half of the period)':'Steady';
+  return {s:s,m:m,from:f,until:u,days:days,rate:L.length/days,per:per,topPer:top(per,3),topSlot:top(slot,3).filter(function(x){return x[1]>=2;}),
+   topTch:Object.keys(tch).sort(function(a,b){return tch[b].n-tch[a].n;}).slice(0,3).map(function(k){return [k,tch[k].n,Object.keys(tch[k].p).join(', ')];}),
+   early:early,mid:mid,late:late,lost:lost,lessons:lost/52,pct:100*lost/(days*DAY_MINS),med:durs.length?durs[Math.floor(durs.length/2)]:0,over10:durs.filter(function(x){return x>10;}).length,trend:trend};});}
+function oocDaysBetweenC(a,b){return Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5);}
+function oocSummaryHtml(r){var D=oocSummaryData(r),E=r.entries,tot=E.length,lostAll=D.reduce(function(t,x){return t+x.lost;},0);
+ var why={},grid={},WD=['Mon','Tue','Wed','Thu','Fri'],P=['0','1','2','3','4','5','6','7'];E.forEach(function(e){why[e.reason]=(why[e.reason]||0)+1;var w=WD[new Date(e.d+'T12:00:00').getDay()-1];if(w){var k=w+e.p;grid[k]=(grid[k]||0)+1;}});
+ var gmax=Object.keys(grid).reduce(function(m,k){return Math.max(m,grid[k]);},1);
+ var bars=function(rows,fmt){var mx=rows.reduce(function(m,x){return Math.max(m,x[1]);},1);return rows.map(function(x){return '<div class="br"><span class="bl">'+esc(x[0])+'</span><span class="bt"><span style="width:'+Math.max(2,Math.round(100*x[1]/mx))+'%"></span></span><b>'+(fmt?fmt(x[1]):x[1])+'</b></div>';}).join('')||'<p class="mut">Nothing logged.</p>';};
+ var range=niceDate(r.from)+' to '+niceDate(r.to),flagged=D.filter(function(x){return x.s.flags.length;}).length;
+ var h='<div class="sx"><style>'+
+  '.sx{font:12.5px/1.45 Arial,Helvetica,sans-serif;color:#1d2430;width:715px;background:#fff;padding:4px}.sx *{box-sizing:border-box}'+
+  '.sx header{background:#7A1F2B;color:#fff;padding:14px 18px;border-radius:10px}.sx header h1{margin:0;font-size:20px}.sx header p{margin:4px 0 0}'+
+  '.sx .k{display:flex;gap:8px;margin:12px 0}.sx .k div{flex:1;border:1px solid #d9dee6;border-radius:8px;padding:8px}.sx .k b{display:block;font-size:20px;color:#7A1F2B}.sx .k span{font-size:11px;color:#5f6b7a}'+
+  '.sx .sec{border:1px solid #d9dee6;border-radius:10px;padding:12px 14px;margin:10px 0;page-break-inside:avoid}.sx h2{font-size:15px;margin:0 0 8px;color:#7A1F2B}.sx h3{font-size:15px;margin:0}'+
+  '.sx .two{display:flex;gap:10px}.sx .two>div{flex:1}.sx .br{display:flex;align-items:center;gap:6px;margin:3px 0}.sx .bl{width:150px;font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.sx .bt{flex:1;height:11px;background:#eef0f3;border-radius:6px;overflow:hidden}.sx .bt span{display:block;height:100%;background:#7A1F2B}.sx .br b{min-width:52px;text-align:right;font-size:12px}'+
+  '.sx .tag{display:inline-block;font-size:10.5px;font-weight:700;border-radius:99px;padding:2px 8px;margin-left:5px;background:#fde8ea;color:#b3261e}.sx .ok{background:#e6f4ec;color:#1f7a45}.sx .mut{color:#5f6b7a}'+
+  '.sx table{width:100%;border-collapse:collapse;font-size:11.5px}.sx th,.sx td{text-align:left;padding:4px 5px;border-bottom:1px solid #e3e7ee}.sx th{color:#5f6b7a;font-size:10.5px}'+
+  '.sx .hm td{text-align:center;border:1px solid #fff;padding:5px 0;font-weight:700}.sx .facts{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.sx .facts div{flex:1 1 30%;background:#f6f7f9;border-radius:8px;padding:6px 8px}.sx .facts b{display:block;font-size:15px}.sx .facts span{font-size:10.5px;color:#5f6b7a}'+
+  '.sx ul{margin:4px 0 0;padding-left:18px}.sx li{margin:2px 0}'+
+  '</style><header><h1>Out of Class Monitoring · Summary</h1><p>'+esc(range)+' · '+esc(r.scope)+' · made '+new Date().toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'})+'</p></header>'+
+  '<div class="k"><div><b>'+D.length+'</b><span>Students</span></div><div><b>'+tot+'</b><span>Trips out of class</span></div><div><b>'+hm(lostAll)+'</b><span>Learning time lost</span></div><div><b>'+(lostAll/52).toFixed(1)+'</b><span>Lessons’ worth lost</span></div><div><b>'+flagged+'</b><span>Students flagged</span></div></div>'+
+  '<div class="sec"><h2>Overview</h2><p style="margin:0">'+(tot?'Between '+esc(range)+', '+D.length+' student'+(D.length===1?' was':'s were')+' monitored and '+tot+' trip'+(tot===1?' was':'s were')+' logged, costing <b>'+hm(lostAll)+'</b> of learning (about '+(lostAll/52).toFixed(1)+' lessons). '+(D[0]&&D[0].s.n?'The most trips were made by <b>'+esc(D[0].s.name)+'</b> ('+D[0].s.n+'). ':'')+flagged+' student'+(flagged===1?' needs':'s need')+' follow-up.':'No trips out of class were logged in this period.')+'</p></div>'+
+  '<div class="two"><div class="sec"><h2>Trips by student</h2>'+bars(D.map(function(x){return [x.s.name,x.s.n];}))+'</div><div class="sec"><h2>Learning time lost</h2>'+bars(D.map(function(x){return [x.s.name,x.lost];}).sort(function(a,b){return b[1]-a[1];}),hm)+'</div></div>'+
+  '<div class="two"><div class="sec"><h2>Trips by reason</h2>'+bars(Object.keys(why).sort(function(a,b){return why[b]-why[a];}).map(function(k){return [k,why[k]];}))+'</div>'+
+  '<div class="sec"><h2>When trips happen</h2><table class="hm"><tr><td></td>'+P.map(function(p){return '<td style="font-weight:400;color:#5f6b7a;font-size:10.5px">'+(p==='0'?'HR':'P'+p)+'</td>';}).join('')+'</tr>'+WD.map(function(w){return '<tr><td style="font-weight:400;color:#5f6b7a;font-size:10.5px;text-align:left">'+w+'</td>'+P.map(function(p){var n=grid[w+p]||0;return '<td style="background:'+(n?'rgba(122,31,43,'+(0.15+0.85*n/gmax).toFixed(2)+')':'#f3f4f6')+';color:'+(n/gmax>0.5?'#fff':'#1d2430')+'">'+(n||'')+'</td>';}).join('')+'</tr>';}).join('')+'</table><p class="mut" style="margin:6px 0 0;font-size:10.5px">Darker squares mean more trips in that lesson on that day.</p></div></div>'+
+  '<div class="sec"><h2>At a glance</h2><table><tr><th>Student</th><th>Trips</th><th>Per day</th><th>Usually leaves</th><th>Avg / longest</th><th>Time lost</th><th>% of learning</th><th>Trend</th></tr>'+
+   D.map(function(x){return '<tr><td><b>'+esc(x.s.name)+'</b><br><span class="mut">G'+esc(x.s.grade)+(x.s.hr?' · '+esc(x.s.hr):'')+'</span></td><td>'+x.s.n+'</td><td>'+x.rate.toFixed(1)+'</td><td>'+(x.topPer.length?x.topPer.map(function(p){return pName(p[0])+' ('+p[1]+')';}).join(', '):'—')+'</td><td>'+(x.s.avg?x.s.avg+' / '+x.s.longest+' min':'—')+'</td><td>'+hm(x.lost)+'</td><td>'+x.pct.toFixed(1)+'%</td><td>'+esc(x.trend.split(' (')[0])+'</td></tr>';}).join('')+'</table></div>';
+ D.forEach(function(x){var s=x.s;
+  h+='<div class="sec"><h3>'+esc(s.name)+' <span class="mut" style="font-weight:400;font-size:12px">· Grade '+esc(s.grade)+(s.hr?' · '+esc(s.hr):'')+' · '+(x.m?'monitored '+esc(niceDate(x.from))+' to '+esc(niceDate(x.until))+' ('+x.days+' school day'+(x.days===1?'':'s')+')':'on the monitoring card, not on the Out of Class list')+'</span>'+(s.flags.length?s.flags.map(function(f){return '<span class="tag">'+esc(f)+'</span>';}).join(''):'<span class="tag ok">No concerns</span>')+'</h3>'+
+   '<div class="facts"><div><b>'+s.n+'</b><span>Trips ('+x.rate.toFixed(1)+' a day)</span></div><div><b>'+hm(x.lost)+'</b><span>Learning time lost ('+x.lessons.toFixed(1)+' lessons)</span></div><div><b>'+x.pct.toFixed(1)+'%</b><span>Of learning time in the period</span></div>'+
+   '<div><b>'+(s.avg?s.avg+' min':'—')+'</b><span>Average trip (median '+x.med+' min, not counting clinic)</span></div><div><b>'+(s.longest?s.longest+' min':'—')+'</b><span>Longest trip · '+x.over10+' over 10 min</span></div><div><b>'+esc(x.trend.split(' (')[0])+'</b><span>Trend across the period</span></div></div>'+
+   (s.n?'<p style="margin:4px 0"><b>Reasons:</b> '+Object.keys(s.why).sort(function(a,b){return s.why[b]-s.why[a];}).map(function(k){return esc(k)+' '+s.why[k];}).join(', ')+'</p>'+
+   '<p style="margin:4px 0"><b>Lessons they usually ask to leave:</b> '+x.topPer.map(function(p){return pName(p[0])+' ('+p[1]+' trip'+(p[1]>1?'s':'')+')';}).join(', ')+(x.topSlot.length?' · repeated slots: '+x.topSlot.map(function(p){return p[0]+' ×'+p[1];}).join(', '):'')+'</p>'+
+   (x.topTch.length?'<p style="margin:4px 0"><b>Teachers’ lessons:</b> '+x.topTch.map(function(t){return esc(t[0])+' '+t[1]+' ('+esc(t[2])+')';}).join(' · ')+'</p>':'')+
+   '<p style="margin:4px 0"><b>When in the lesson:</b> '+x.early+' in the first 10 minutes, '+x.mid+' in the middle, '+x.late+' in the last 10 minutes'+(s.ovr?' · <b>'+s.ovr+' emergency override'+(s.ovr>1?'s':'')+'</b>':'')+(s.open?' · '+s.open+' with no return time':'')+'</p>':'')+
+   '<b style="display:block;margin-top:6px;font-size:12.5px">Suggested next steps</b><ul>'+s.steps.concat(x.early>=3&&x.early>=s.n/2?['Most trips start in the first 10 minutes of the lesson: ask teachers to settle the student into the task before any trip out is allowed.']:[]).concat(x.late>=3&&x.late>=s.n/2?['Most trips happen near the end of lessons: check whether the student is finishing work early or avoiding the plenary.']:[]).map(function(t){return '<li>'+esc(t)+'</li>';}).join('')+'</ul></div>';});
+ return h+'<p class="mut" style="font-size:10.5px">Learning time lost counts every minute out of a lesson, clinic included; a trip with no return time counts until the end of that lesson. One lesson is taken as 52 minutes and a school day as '+DAY_MINS+' minutes. Suggested next steps are prompts for the GLC’s judgement, worked out from the times logged by teachers.</p></div>';}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-osum]');if(!b||!ME||b.disabled)return;
+ var t=todayIso(),cap=addDays(t,-30),f=t;(OOC.list||[]).forEach(function(x){if(x.from&&x.until>=cap&&x.from<f)f=x.from;});if(f<cap)f=cap;
+ var msg=$('oocRepMsg'),t0=b.textContent;b.disabled=true;b.textContent='⏳ Preparing…';msg.textContent='';
+ var done=function(m){b.disabled=false;b.textContent=t0;msg.textContent=m||'';};
+ api({action:'hubOocReport',k:K,from:f,to:t},function(r){if(!r.ok)return done(r.error||'Could not make the summary.');
+  loadPdf(function(ok){if(!ok)return done('The PDF tool could not load. Please check the connection and try again.');
+   var box=document.createElement('div');box.innerHTML=oocSummaryHtml(r);var el=box.firstChild;
+   html2pdf().set({margin:[8,8,10,8],filename:'Out of class summary '+f+' to '+t+'.pdf',image:{type:'jpeg',quality:0.95},html2canvas:{scale:2,backgroundColor:'#ffffff'},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css'],avoid:['.sec','tr','.k']}})
+    .from(el).save().then(function(){done('✓ Summary PDF downloaded');},function(){done('Could not make the PDF. Please try again.');});});});});
 /* class lists: read the file on this device, send only the four columns */
 function clsCounts(){api({action:'hubClassList',k:K,grade:''},function(r){if(!r.ok)return;var c=r.counts||{},g=Object.keys(c).sort(function(a,b){return a-b;});
  $('clsCounts').textContent=g.length?'In the school sheet now: '+g.map(function(x){return 'Grade '+x+' ('+c[x]+')';}).join(', '):'No class lists uploaded yet.';});}
