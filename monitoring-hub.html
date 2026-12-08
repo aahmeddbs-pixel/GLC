@@ -29,6 +29,15 @@ input,select{width:100%;padding:9px 10px;border:1px solid var(--line);border-rad
 .rules{list-style:none;padding:0;margin:10px 0 0;font-size:13px}.rules li{margin:3px 0;color:var(--mut)}.rules li.ok{color:var(--ok)}.rules li.no::before{content:'○ ';}.rules li.ok::before{content:'✓ ';}
 .pwmodal{position:fixed;inset:0;background:rgba(20,24,32,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
 .pwmodal.hide{display:none}
+.lnk{border:0;background:none;padding:0;font:inherit;font-weight:700;font-size:15px;color:var(--maroon,#7A1F2B);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.sdles{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px}.sdles.has{border-color:#d9a3aa;background:#fffafa}
+.sdles h4{margin:0;font-size:14px;color:var(--maroon,#7A1F2B)}.sdles h4 small{font-weight:400;color:var(--mut)}
+.sdrow{display:grid;grid-template-columns:150px 92px 92px 1fr auto;gap:6px;align-items:center;margin-top:8px}
+.sdrow select,.sdrow input{padding:6px 7px;font-size:13px;border:1px solid var(--line);border-radius:7px;font:inherit;width:100%}
+.sdrow .acts{display:flex;gap:4px;white-space:nowrap}.sdrow.card0{opacity:.75}
+.sdlab{display:grid;grid-template-columns:150px 92px 92px 1fr auto;gap:6px;font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase;margin-top:8px}
+@media(max-width:700px){.sdrow,.sdlab{grid-template-columns:1fr 1fr}.sdlab{display:none}}
+.ttok{color:#1f7a45;font-weight:700}
 .pwwrap{position:relative}
 .pwwrap input{padding-right:44px}
 .eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:none;cursor:pointer;padding:6px 8px;font-size:18px;line-height:1;color:var(--mut)}
@@ -155,6 +164,10 @@ tr.ooff td{color:#9aa1ad}
  <div id="sumBody"></div>
  <div id="sumTools" class="hide" style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" id="sumCopy">📋 Copy</button><button class="btn ghost sm" id="sumPrint">🖨 Print or save as PDF</button><span class="hint" style="margin:0;align-self:center">Made from what teachers have entered on the card so far.</span></div>
 </div></div>
+<div class="pwmodal hide" id="oxBox"><div class="card" style="max-width:900px;width:100%;max-height:92vh;overflow:auto;position:relative">
+ <button type="button" id="oxClose" aria-label="Close" style="position:absolute;right:10px;top:8px;border:0;background:none;font-size:24px;cursor:pointer;color:var(--mut)">×</button>
+ <div id="oxBody"></div>
+</div></div>
 <div id="app" class="hide">
  <div class="tabs" id="tabs">
   <button data-tab="students" class="on">My students</button>
@@ -222,7 +235,7 @@ tr.ooff td{color:#9aa1ad}
   <div class="card">
    <h2>Out of Class Monitoring</h2>
    <p class="hint" style="margin:0 0 10px">Students on this list show up for every teacher on the Out of Class card on the dates you choose, so each toilet, water, clinic or other trip out of a lesson is logged with times.</p>
-   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="oocAddBtn">+ Add students</button><a class="btn ghost" id="oocOpen" target="_blank" rel="noopener">Open the teacher card</a><button class="btn ghost" id="oocCopy" type="button">Copy teacher link</button><button class="btn ghost" type="button" data-orep="day">📊 End of day</button><button class="btn ghost" type="button" data-orep="week">📊 End of week</button><button class="btn ghost" type="button" data-osum="1">📄 Summary</button><span id="oocCopyOk" class="okmsg" style="align-self:center"></span></div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="oocAddBtn">+ Add students</button><a class="btn ghost" id="oocOpen" target="_blank" rel="noopener">Open the teacher card</a><button class="btn ghost" id="oocCopy" type="button">Copy teacher link</button><button class="btn ghost" type="button" data-orep="day">📊 End of day</button><button class="btn ghost" type="button" data-orep="week">📊 End of week</button><button class="btn ghost" type="button" data-osum="1">📄 Summary</button><button class="btn ghost" type="button" data-omail="1">📧 Today’s teacher email</button><input type="file" id="oocTTFile" accept=".pdf,application/pdf" hidden><span id="oocCopyOk" class="okmsg" style="align-self:center"></span></div>
    <div id="oocRepMsg" class="hint" style="margin:6px 0 0"></div>
    <div id="oocPick" class="hide" style="margin-top:14px;border-top:1px solid var(--line);padding-top:14px">
     <div class="grid">
@@ -623,11 +636,11 @@ function oocDraw(){var L=oocRank(OOC.list),live=L.filter(function(x){return x.li
    (x.outNow?'<span class="otag out">Out now: '+esc(x.outNow)+'</span>':'<span class="otag live">In class</span>');
   return '<div class="lbrow'+(isLive?'':' lbmuted')+(bump?' lbbump':'')+(isLive&&x.trips>=3?' lbhot':'')+'" data-oid="'+esc(x.id)+'">'+
    '<div class="lbrank">'+(isLive?r:'–')+'</div>'+
-   '<div class="lbmain"><div class="lbname"><b>'+esc(x.name)+'</b> <span class="hint" style="margin:0">G'+esc(x.grade)+(x.hr?' · '+esc(x.hr):'')+'</span> '+mv+'</div>'+
+   '<div class="lbmain"><div class="lbname"><button type="button" class="lnk" data-ostu="'+idx+'" title="See and edit this student’s day">'+esc(x.name)+'</button> <span class="hint" style="margin:0">G'+esc(x.grade)+(x.hr?' · '+esc(x.hr):'')+'</span> '+mv+'</div>'+
     (isLive?'<div class="lbbar"><span style="width:'+Math.round(100*x.trips/mx)+'%"></span></div>':'')+
     '<div class="hint" style="margin:3px 0 0">'+st+(x.trips?' '+x.trips+' trip'+(x.trips>1?'s':'')+', '+x.mins+' min'+(why?' · '+esc(why):''):'')+'</div></div>'+
    '<div class="lbscore">'+(isLive?'<b>'+x.trips+'</b><small>today</small>':'')+'</div>'+
-   '<div class="lbedit"><input type="date" data-of="'+idx+'" value="'+esc(x.from)+'" aria-label="From"> <input type="date" data-ou="'+idx+'" value="'+esc(x.until)+'" aria-label="Until"><div style="margin-top:4px"><button class="btn ghost sm" data-osave="'+idx+'">'+(x.on?'Save dates':'Add again')+'</button> '+(x.on?'<button class="btn red sm" data-orem="'+idx+'">Remove</button>':'')+'</div></div></div>';};
+   '<div class="lbedit"><input type="date" data-of="'+idx+'" value="'+esc(x.from)+'" aria-label="From"> <input type="date" data-ou="'+idx+'" value="'+esc(x.until)+'" aria-label="Until"><div style="margin-top:4px"><button class="btn ghost sm" data-osave="'+idx+'">'+(x.on?'Save dates':'Add again')+'</button> '+(x.on?'<button class="btn red sm" data-orem="'+idx+'">Remove</button>':'')+'</div><div style="margin-top:4px"><button class="btn ghost sm" data-ott="'+idx+'" title="'+(x.tt?'Timetable uploaded'+(x.ttFile?': '+esc(x.ttFile):'')+'. Upload again to replace it.':'Upload the student’s iSAMS timetable PDF so their teachers get the morning email')+'">'+(x.tt?'📄 Timetable <span class="ttok">✓</span>':'📄 Upload timetable')+'</button></div></div></div>';};
  var h=live.map(function(x,i){return row(x,i,true);}).join('')||'<div class="empty">Nobody is being monitored today.</div>';
  if(rest.length)h+='<div class="hint" style="margin:14px 0 6px;font-weight:600">Not being monitored today</div>'+rest.map(function(x,i){return row(x,i,false);}).join('');
  box.innerHTML=h;OOC.rank=rank;OOC.ptrips=ptr;
@@ -801,6 +814,226 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
    var box=document.createElement('div');box.innerHTML=oocSummaryHtml(r);var el=box.firstChild;
    html2pdf().set({margin:[8,8,10,8],filename:'Out of class summary '+f+' to '+t+'.pdf',image:{type:'jpeg',quality:0.95},html2canvas:{scale:2,backgroundColor:'#ffffff'},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css'],avoid:['.sec','tr','.k']}})
     .from(el).save().then(function(){done('✓ Summary PDF downloaded');},function(){done('Could not make the PDF. Please try again.');});});});});
+/* ---------- timetable PDF reader (same as the monitoring card) ---------- */
+var TTR=(function(){
+var DAYS=[['Mon','Monday',7],['Tue','Tuesday',7],['Wed','Wednesday',7],['Thu','Thursday',7],['Fri','Friday',4]];
+var DAYRX=[/^\s*mon/i,/^\s*tue/i,/^\s*wed/i,/^\s*thu/i,/^\s*fri/i];
+function dayOf(t){t=String(t||'');for(var i=0;i<5;i++)if(DAYRX[i].test(t))return i;return -1;}
+var S={times:{0:'07:50',1:'08:10',2:'09:00',3:'10:15',4:'11:10',5:'12:05',6:'13:40',7:'14:35'}};
+function tmin(t){var m=/(\d{1,2})[:.](\d{2})/.exec(t||'');return m?+m[1]*60+ +m[2]:null;}
+function periodOf(lbl){
+ lbl=String(lbl||'').replace(/\s+/g,' ').trim();if(!lbl)return null;
+ if(/break|lunch|recess|snack/i.test(lbl)&&!/\b(p|period|lesson)\s*\d/i.test(lbl))return -1;
+ if(/home\s*room|registration|\breg\b|tutor|^hr\b|form time|advisory/i.test(lbl))return 0;
+ var m=/\b(?:p|period|lesson|les)\s*\.?\s*(\d)\b/i.exec(lbl)||/^(\d)\b(?![:.]\d)/.exec(lbl);if(m)return +m[1];
+ var t=tmin(lbl);if(t!==null){var best=null,bd=21;for(var p=0;p<=7;p++){var s0=tmin(S.times[p]);if(s0!==null&&Math.abs(s0-t)<bd){bd=Math.abs(s0-t);best=p;}}return best;}
+ return null;
+}
+function parseCell(txt){
+ var lines=String(txt||'').split(/\r?\n|\s\|\s|;/).map(function(x){return x.replace(/\s+/g,' ').trim();}).filter(Boolean);
+ if(lines.length===1&&/\s[-–]\s|,\s/.test(lines[0]))lines=lines[0].split(/\s[-–]\s|,\s/).map(function(x){return x.trim();}).filter(Boolean);
+ var o={subj:'',teacher:'',room:''},rest=[];
+ lines.forEach(function(l){
+  if(/^\d$/.test(l)||/^\d{1,2}[A-Z]{1,2}\s*\/\S+$/.test(l)||/^[\u2709\u{1F4F1}\u2630\s]+$/u.test(l))return;
+  var rm=/^(?:room|rm)\.?\s*(.+)$/i.exec(l);
+  if(!o.room&&(rm||/^[A-Z]{0,3}[ -]?\d{2,4}[A-Z]?$/.test(l))){o.room=rm?rm[1]:l;return;}
+  if(!o.teacher&&/^(mr|ms|mrs|miss|dr|mme|mx)\.?\s+\S/i.test(l)){o.teacher=l;return;}
+  var em=/\b(?:room|rm)\.?\s*([A-Z]?\d{2,4}[A-Z]?)\b/i.exec(l);if(!o.room&&em){o.room=em[1];l=l.replace(em[0],'').trim();}
+  var tm=/\b((?:Mr|Ms|Mrs|Miss|Dr)\.?\s+[A-Z][\w'’-]+(?:\s+[A-Z][\w'’-]+)?)/.exec(l);if(!o.teacher&&tm){o.teacher=tm[1];l=l.replace(tm[0],'').replace(/[\s,–-]+$/,'').trim();}
+  if(l)rest.push(l);
+ });
+ /* a teacher always comes with Mr/Ms/Mrs/Miss/Dr; lines without one are the subject name wrapped over several lines */
+ if(rest.length){o.subj=rest.join(' ').replace(/\s+/g,' ').replace(/\s*[-–]\s*$/,'').trim();}
+ return o;
+}
+function segments(rows){
+ var segs=[];
+ rows.forEach(function(r,i){var c=0,map={},wkm={};r.forEach(function(x,j){var d=dayOf(x);if(d>=0&&String(x).trim().length<=20){map[j]=d;c++;var w=/\b(?:week\s*)?([AB])\s*$/i.exec(String(x).trim().replace(/^\w+day/i,''));if(w)wkm[j]=w[1].toUpperCase();}});if(c>=3)segs.push({row:i,map:map,wkm:wkm});});
+ return segs;
+}
+function transpose(rows){var n=0,t=[];rows.forEach(function(r){n=Math.max(n,r.length);});for(var j=0;j<n;j++){t.push(rows.map(function(r){return r[j]==null?'':String(r[j]);}));}return t;}
+function detectInfo(rows){
+ var txt=(rows||[]).map(function(r){return (r||[]).join(' ');}).join('\n'),o={};
+ var m=/\b(?:home\s*room|tutor\s*group|form\s*group|form|class|reg(?:istration)?\s*group)\s*[:\-–]?\s*((?:6|7|8|9|10|11|12)\s?[A-Z]{1,2}\d)\b/i.exec(txt)||/\b((?:6|7|8|9|10|11|12)[A-Z]{1,2}\d)\b/.exec(txt);
+ if(m)o.cls=m[1].replace(/\s+/g,'').toUpperCase();
+ var g=/\b(?:grade|year|yr|gr)\s*\.?\s*(6|7|8|9|10|11|12)\b/i.exec(txt);
+ o.grade=g?g[1]:(o.cls?/^\d+/.exec(o.cls)[0]:'');
+ /* student name: a labelled name, or the first short run of capitalised words above the timetable */
+ var W="[A-Z][A-Za-zÀ-ÖØ-öø-ÿ'’\\-]+",NM=new RegExp('^('+W+'(?:\\s+'+W+'){0,4})$'),bad=/timetable|week|period|grade|year|home\s*room|tutor|class|room|term|school|sisd|monday|tuesday|wednesday|thursday|friday|student|registration|homeroom|break|lunch|page|printed|academic/i;
+ var lab=new RegExp('\\b(?:[Ss]tudent(?:[ \\t]*[Nn]ame)?|STUDENT|[Pp]upil|[Nn]ame)[ \\t]*[:\\-–][ \\t]*('+W+'(?:,?[ \\t]+'+W+'){0,4})').exec(txt);
+ var cand=lab?lab[1]:'',ini=null;
+ /* the timetable shows the student as an initial and a surname at the top right, e.g. "J. Smith" or "J SMITH" */
+ var SN="[A-Za-zÀ-ÖØ-öø-ÿ'’\\-]{2,}(?:[ \\-][A-Za-zÀ-ÖØ-öø-ÿ'’\\-]{2,}){0,3}";
+ var INI=new RegExp('^([A-Z](?:\\.\\s*|\\s+)(?:[A-Z](?:\\.\\s*|\\s+))?)('+SN+')$'),INI2=new RegExp('^('+SN+'),?\\s+([A-Z])\\.?$');
+ var GL=/^G?\s?((?:6|7|8|9|10|11|12)[A-Z]\d)\s*([A-Z][A-Za-zÀ-ÖØ-öø-ÿ'’\-]+)((?:\s+[A-Za-zÀ-ÖØ-öø-ÿ'’\-]+)+)$/;
+ (rows||[]).some(function(r){return (r||[]).some(function(c){return String(c||'').split(/\s{2,}|\t|\n/).some(function(x){var g=GL.exec(x.trim());if(!g||bad.test(x))return false;
+  ini={first:g[2].charAt(0)+'.',last:g[3].trim()};if(!o.cls){o.cls=g[1];o.grade=/^\d+/.exec(g[1])[0];}return true;});});});
+ var hit=!!ini;if(!ini)(rows||[]).some(function(r){var cells=(r||[]).map(function(c){return String(c||'').trim();});
+  if(cells.some(function(c){return dayOf(c)>=0&&c.length<=12;}))return true;
+  for(var j=cells.length-1;j>=0;j--){var parts=cells[j].split(/\s{2,}|\s+[-–|]\s+|\t|\n/);for(var q=parts.length-1;q>=0;q--){var x=parts[q].trim(),a=INI.exec(x),b2=INI2.exec(x);
+   if(a&&!bad.test(x)&&!/\d/.test(x)){ini={first:a[1].replace(/[\s.]/g,'').split('').join('. ')+'.',last:a[2]};hit=true;return true;}
+   if(b2&&!bad.test(x)&&!/\d/.test(x)&&b2[1].length>2){ini={first:b2[2]+'.',last:b2[1]};hit=true;return true;}}}
+  return false;});
+ o.top=[];(rows||[]).some(function(r){var cs=(r||[]).map(function(c){return String(c||'').trim();});if(cs.some(function(c){return dayOf(c)>=0&&c.length<=12;}))return true;
+  cs.forEach(function(c){c.split(/\s{2,}|\t|\n/).forEach(function(x){x=x.trim();if(x.length>=3&&x.length<=40&&/[A-Za-z]{2}/.test(x)&&o.top.indexOf(x)<0&&o.top.length<10)o.top.push(x);});});return false;});
+ if(ini){var tc=function(w){return w===w.toUpperCase()?w.toLowerCase().replace(/(^|[\s\-'’])([a-zà-ÿ])/g,function(m,p1,p2){return p1+p2.toUpperCase();}):w;};
+  o.first=ini.first;o.last=tc(ini.last);o.name=o.first+' '+o.last;return o;}
+ if(cand){var c0=cand.replace(/\s+/g,' ').trim(),lc3=/^(.+?),\s*(.+)$/.exec(c0),fn,ln;if(lc3){fn=lc3[2];ln=lc3[1];}else{var pp=c0.split(' ');fn=pp[0];ln=pp.slice(1).join(' ');}
+  if(fn&&ln){o.first=fn.charAt(0).toUpperCase()+'.';o.last=ln;o.name=o.first+' '+o.last;return o;}}
+ if(!cand){var stop=false;(rows||[]).some(function(r){if(stop)return true;return (r||[]).some(function(c){c=String(c||'');if(dayOf(c)>=0&&c.trim().length<=12){stop=true;return true;}
+  var parts=c.split(/\s+[-–|]\s+|\s*\(\s*|\)\s*|\t/);for(var i=0;i<parts.length;i++){var x=parts[i].trim().replace(/[,;:]+$/,'');
+   var lc=/^([A-Z][A-Za-zÀ-ÿ'’\-]+(?:\s+[A-Z][A-Za-zÀ-ÿ'’\-]+)*),\s*([A-Z][A-Za-zÀ-ÿ'’\-]+(?:\s+[A-Z][A-Za-zÀ-ÿ'’\-]+)*)$/.exec(x);
+   if(lc&&!bad.test(x)){cand=lc[1]+', '+lc[2];return true;}
+   if(NM.test(x)&&x.split(/\s+/).length>=2&&!bad.test(x)){cand=x;return true;}}
+  return false;});});}
+ if(cand){cand=cand.replace(/\s+/g,' ').trim();var lc2=/^(.+?),\s*(.+)$/.exec(cand);if(lc2){o.first=lc2[2];o.last=lc2[1];}else{var ps=cand.split(' ');o.first=ps[0];o.last=ps.slice(1).join(' ');}o.name=o.first+' '+o.last;}
+ return o;
+}
+function ttFromRows(rows){
+ var info=detectInfo(rows);
+ rows=(rows||[]).map(function(r){return (r||[]).map(function(x){return x==null?'':String(x);});});
+ var segs=segments(rows);if(!segs.length){rows=transpose(rows);segs=segments(rows);}
+ if(!segs.length)return {n:0,info:info,err:'I could not find the day names (Monday to Friday) in this timetable.'};
+ var raw={},weeks=[];
+ segs.forEach(function(sg,si){
+  var wk='';for(var b=sg.row;b>=Math.max(0,sg.row-4)&&!wk;b--){var m=/week\s*([AB])\b/i.exec(rows[b].join(' '));if(m)wk=m[1].toUpperCase();}
+  weeks.push(wk);
+  var end=si+1<segs.length?segs[si+1].row:rows.length,first=Math.min.apply(null,Object.keys(sg.map).map(Number)),cur=null;
+  for(var r=sg.row+1;r<end;r++){
+   var row=rows[r],lbl=row.slice(0,first).join(' ').trim(),pp=periodOf(lbl);
+   if(pp!==null)cur=pp;else if(lbl)continue;
+   if(cur===null||cur<0)continue;
+   Object.keys(sg.map).forEach(function(j){var d=sg.map[j],txt=(row[j]||'').trim();if(!txt||cur>DAYS[d][2])return;
+    var cw=(sg.wkm&&sg.wkm[j])||wk;if(cw)weeks.push(cw);
+    var k=(cw?cw+'-':'')+DAYS[d][0]+'-'+cur;raw[k]=(raw[k]?raw[k]+'\n':'')+txt;});
+  }
+ });
+ var out={tt:{},subj:{},room:{},n:0,info:info};
+ var hrDone=Object.keys(raw).some(function(k){if(!/-0$/.test(k))return false;return String(raw[k]).split(/\n/).some(function(l){l=l.trim();var m=/^(\d{1,2})\s?([A-Z])\S*?(\d+)$/.exec(l);
+  if(m&&/[\/\-]|HR|Reg/i.test(l)){var hr=m[1]+m[2]+m[3];if(/^(6|7|8|9|10|11|12)[A-Z]\d+$/.test(hr)){info.cls=hr;info.grade=m[1];return true;}}return false;});});
+ if(!hrDone)Object.keys(raw).some(function(k){if(!/-0$/.test(k))return false;var t=String(raw[k]).replace(/\s+/g,' ').trim(),m1=/^(\d{1,2}[A-Za-z])/.exec(t.replace(/^(\d)\s+([A-Za-z])/,'$1$2')),m2=/(\d+)\s*$/.exec(t.split(/\n/)[0])||/(\d+)\s*$/.exec(t);
+  if(m1&&m2){var hr=(m1[1].length===2&&/^1[0-2]/.test(t)?t.slice(0,3):m1[1]).toUpperCase()+m2[1];if(/^(6|7|8|9|10|11|12)[A-Z]\d+$/.test(hr)){info.cls=hr;info.grade=/^\d+/.exec(hr)[0];return true;}}return false;});
+ Object.keys(raw).forEach(function(k){var c=parseCell(raw[k]);if(c.teacher||c.subj){out.tt[k]=c.teacher||'';out.subj[k]=c.subj||'';out.room[k]=c.room||'';out.n++;}});
+ var wl={};weeks.forEach(function(w){if(w)wl[w]=1;});out.ab=Object.keys(wl).length>=2;
+ if(!out.ab)['tt','subj','room'].forEach(function(f){var o2={};Object.keys(out[f]).forEach(function(k){o2[k.replace(/^[AB]-/,'')]=out[f][k];});out[f]=o2;});
+ return out;
+}
+function loadScript(u,cb){var s=document.createElement('script');s.src=u;s.onload=function(){cb(true);};s.onerror=function(){cb(false);};document.head.appendChild(s);}
+function rowsFromItems(items){
+ /* items: {s,x,y,w} with y growing upwards (PDF coordinates) */
+ var heads=items.filter(function(i){return dayOf(i.s)>=0&&i.s.length<=12;});
+ if(heads.length<3)return [];
+ var hy=Math.max.apply(null,heads.map(function(h){return h.y;}));heads=heads.filter(function(h){return Math.abs(h.y-hy)<8;}).sort(function(a,b){return a.x-b.x;});
+ if(heads.length<3)return [];
+ var cx=heads.map(function(h){return h.x+h.w/2;}),gap=cx.length>1?(cx[cx.length-1]-cx[0])/(cx.length-1):100,left=cx[0]-gap/2;
+ var tops=items.filter(function(i){return i.y>hy+2;}).sort(function(a,b){return (b.y-a.y)||(a.x-b.x);}),title=[],ln=null;
+ tops.forEach(function(i){if(ln&&Math.abs(ln.y-i.y)<=3&&i.x-(ln.x+ln.w)<14){ln.s+=(i.x-(ln.x+ln.w)>1.5?' ':'')+i.s;ln.w=i.x+i.w-ln.x;}else{ln={s:i.s,x:i.x,y:i.y,w:i.w};title.push(ln);}});
+ title=title.map(function(t){return t.s;});
+ var body=items.filter(function(i){return i.y<hy-2;});
+ var labels=body.filter(function(i){return i.x+i.w<=left+4&&periodOf(i.s)!==null;}).sort(function(a,b){return b.y-a.y;});
+ var lab=[];labels.forEach(function(l){if(!lab.length||Math.abs(lab[lab.length-1].y-l.y)>6)lab.push(l);});
+ var rows=[title,[''].concat(heads.map(function(h){return h.s;}))];
+ lab.forEach(function(l,li){
+  var top=li?(lab[li-1].y+l.y)/2:hy-2,bot=li+1<lab.length?(l.y+lab[li+1].y)/2:-1e9,r=[l.s];heads.forEach(function(){r.push('');});
+  body.filter(function(i){return i.x+i.w>left+4&&i.y<=Math.max(top,l.y+6)&&i.y>bot;}).sort(function(a,b){return b.y-a.y||a.x-b.x;}).forEach(function(i){
+   var c=i.x+i.w/2,bi=0,bd=1e9;cx.forEach(function(x,j){if(Math.abs(x-c)<bd){bd=Math.abs(x-c);bi=j;}});r[bi+1]+=(r[bi+1]?'\n':'')+i.s;});
+  rows.push(r);
+ });
+ return rows;
+}
+function rowsFromPdf(buf,cb){
+ function go(){var lib=window.pdfjsLib;lib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+  lib.getDocument({data:buf}).promise.then(function(pdf){var all=[],pg=1;
+   (function next(){if(pg>pdf.numPages){cb(all);return;}pdf.getPage(pg).then(function(page){return page.getTextContent();}).then(function(tc){
+    var items=tc.items.filter(function(i){return i.str&&i.str.trim();}).map(function(i){return {s:i.str.trim(),x:i.transform[4],y:i.transform[5],w:i.width||0};});
+    all=all.concat(rowsFromItems(items));pg++;next();}).catch(function(){cb(all.length?all:null);});})();
+  }).catch(function(){cb(null);});}
+ if(window.pdfjsLib)go();else loadScript('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js',function(ok){if(ok)go();else cb(null);});
+}
+return {pdf:rowsFromPdf,tt:ttFromRows};
+})();
+
+/* ---------- Out of Class: one student's day (GLC can change every trip), timetables, today's teacher email ---------- */
+function oxShow(h){$('oxBody').innerHTML=h;$('oxBox').classList.remove('hide');}
+function oxHide(){$('oxBox').classList.add('hide');SD=null;}
+$('oxClose').onclick=oxHide;$('oxBox').addEventListener('click',function(e){if(e.target===this)oxHide();});
+var SD=null,OOC_RS=['Toilet','Water','Clinic','Counsellor','Office / Reception','Sent out of class','Other'],OOC_T={0:['07:50','08:10'],1:['08:10','09:00'],2:['09:00','09:50'],3:['10:15','11:10'],4:['11:10','12:05'],5:['12:05','13:00'],6:['13:40','14:35'],7:['14:35','15:30']};
+function sdOpen(x){SD={id:x.id,name:x.name,d:todayIso()};oxShow('<p class="hint">Loading '+esc(x.name)+'…</p>');sdLoad();}
+function sdLoad(){if(!SD)return;var me=SD;api({action:'hubOocStu',k:K,id:SD.id,d:SD.d},function(r){if(SD!==me)return;if(!r.ok){oxShow('<div class="err">'+esc(r.error==='Unknown action'?'This turns on after the next server update.':(r.error||'Could not load.'))+'</div>');return;}SD.r=r;sdDraw();});}
+function mDiff(a,b){var x=tMin(a),y=tMin(b);return x==null||y==null||y<x?null:y-x;}
+function sdDraw(){var r=SD.r,s=r.student,d=r.d,dow=new Date(d+'T12:00:00').getDay(),maxP=dow===5?4:7,E=r.entries||[],L=r.lessons;
+ var tot=E.reduce(function(t,e){return t+(mDiff(e.out,e.back)||0);},0),iv=E.filter(function(e){return /Intervention issued/.test(e.cmt||'');}).length;
+ var h='<h2 style="margin:0 30px 4px 0">'+esc(s.name)+' <span class="hint" style="font-weight:400;margin:0">Grade '+esc(s.grade)+(s.hr?' · '+esc(s.hr):'')+'</span></h2>'+
+  '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:8px 0"><button class="btn ghost sm" data-sdday="-1">◀</button><input type="date" id="sdDate" value="'+esc(d)+'" max="'+esc(r.today)+'" style="width:160px"><button class="btn ghost sm" data-sdday="1"'+(d>=r.today?' disabled':'')+'>▶</button>'+
+  '<b style="margin-left:6px">'+esc(niceDate(d))+'</b>'+(r.week?' <span class="hint" style="margin:0">· Week '+esc(r.week)+'</span>':'')+(r.school?'':' <span class="hint" style="margin:0;color:var(--no)">· not a school day</span>')+'</div>'+
+  '<p class="hint" style="margin:0">'+E.length+' trip'+(E.length===1?'':'s')+' out of class · '+tot+' min out'+(iv?' · '+iv+' intervention'+(iv>1?'s':''):'')+(s.from<=d&&s.until>=d?'':' · not on Out of Class monitoring this day')+(L===null?' · <b>no timetable uploaded</b>':'')+'. As the GLC you can change or delete any trip, and add missing ones.</p>';
+ if(dow===0||dow===6){h+='<p class="hint">Weekend: no lessons.</p>';$('oxBody').innerHTML=h;return;}
+ h+='<div class="sdlab"><span>Reason</span><span>Out</span><span>Back</span><span>Comment</span><span></span></div>';
+ for(var p=0;p<=maxP;p++){var les=(L||[]).filter(function(l){return l.p===p;})[0],ents=E.filter(function(e){return +e.p===p;}).sort(function(a,b){return (a.out||'').localeCompare(b.out||'');});
+  if(SD.add===p)ents=ents.concat([{id:'',p:p,reason:'Toilet',out:'',back:'',cmt:'',_new:1}]);
+  h+='<div class="sdles'+(ents.length?' has':'')+'"><h4>'+(p?'Period '+p:'Homeroom')+' <small>· '+OOC_T[p][0]+'–'+(dow===5&&p===4?'12:05':OOC_T[p][1])+(les?' · '+esc(les.subj)+(les.teacher?' · '+esc(les.teacher):''):'')+'</small></h4>'+
+   ents.map(function(e){var card=e.src==='card',id=e.id||'new';return '<div class="sdrow'+(card?' card0':'')+'" data-sdrow="'+esc(id)+'"><select data-f="reason"'+(card?' disabled':'')+'>'+OOC_RS.map(function(x){return '<option'+(x===e.reason?' selected':'')+'>'+esc(x)+'</option>';}).join('')+'</select>'+
+    '<input type="time" data-f="out" value="'+esc(e.out||'')+'"'+(card?' disabled':'')+'><input type="time" data-f="back" value="'+esc(e.back||'')+'"'+(card?' disabled':'')+'>'+
+    '<input type="text" data-f="cmt" maxlength="300" value="'+esc(card?'':e.cmt||'')+'" placeholder="'+(card?'From the monitoring card':'Comment')+'"'+(card?' disabled':'')+'>'+
+    '<span class="acts">'+(card?'<span class="hint" style="margin:0">Change it on the monitoring card</span>':'<button class="btn sm" data-sdsave="'+esc(id)+'" data-p="'+p+'">Save</button>'+(e.id?'<button class="btn ghost sm" data-sddel="'+esc(e.id)+'">Delete</button>':'<button class="btn ghost sm" data-sdcancel="1">Cancel</button>'))+'</span>'+
+    (e.id&&!card?'<span class="hint" style="grid-column:1/-1;margin:0">'+esc(e.teacher||'')+(mDiff(e.out,e.back)!=null?' · '+mDiff(e.out,e.back)+' min':(e.out&&!e.back?' · no time back':''))+(e.ovr?' · Emergency':'')+'</span>':'')+'</div>';}).join('')+
+   (SD.add===p?'':'<button class="btn ghost sm" style="margin-top:8px" data-sdadd="'+p+'">+ Add a trip</button>')+'<span class="hint" data-sdmsg="'+p+'" style="margin-left:8px"></span></div>';}
+ $('oxBody').innerHTML=h;}
+function tMin2(t){return tMin(t);}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-ostu],[data-ott],[data-sdday],[data-sdadd],[data-sdcancel],[data-sdsave],[data-sddel],[data-omail]');if(!b||!ME)return;
+ if(b.dataset.ostu!==undefined){sdOpen(OOC.list[+b.dataset.ostu]);return;}
+ if(b.dataset.ott!==undefined){TTFOR=OOC.list[+b.dataset.ott];$('oocTTFile').click();return;}
+ if(b.dataset.omail){oocMail();return;}
+ if(!SD)return;
+ if(b.dataset.sdday){var nd=addDays(SD.d,+b.dataset.sdday);while(new Date(nd+'T12:00:00').getDay()%6===0)nd=addDays(nd,+b.dataset.sdday);if(nd>todayIso())return;SD.d=nd;SD.add=null;sdLoad();return;}
+ if(b.dataset.sdadd!==undefined){SD.add=+b.dataset.sdadd;sdDraw();return;}
+ if(b.dataset.sdcancel){SD.add=null;sdDraw();return;}
+ if(b.dataset.sddel){if(!confirm('Delete this trip? This cannot be undone.'))return;b.disabled=true;api({action:'oocDel',k:K,id:b.dataset.sddel},function(r){if(!r.ok){alert(r.error||'Not deleted.');b.disabled=false;return;}sdLoad();oocLoad();});return;}
+ if(b.dataset.sdsave){var row=b.closest('[data-sdrow]'),f=function(n){return row.querySelector('[data-f='+n+']').value.trim();},id=b.dataset.sdsave==='new'?'':b.dataset.sdsave,p=+b.dataset.p,msg=document.querySelector('[data-sdmsg="'+p+'"]');
+  var old=(SD.r.entries||[]).filter(function(x){return x.id===id;})[0]||{};
+  if(!f('out')){msg.textContent='Please put in the time out.';msg.style.color='var(--no)';return;}
+  if(f('back')&&f('back')<f('out')){msg.textContent='Time back is before time out.';msg.style.color='var(--no)';return;}
+  var en={id:id,d:SD.d,p:p,sid:old.sid||SD.id,teacher:old.teacher||(ME.name+' (GLC)'),reason:f('reason'),out:f('out'),back:f('back'),cmt:f('cmt'),ovr:!!old.ovr};
+  b.disabled=true;msg.textContent='Saving…';msg.style.color='';
+  api({action:'oocSave',k:K,entry:en},function(r){b.disabled=false;if(!r.ok){msg.textContent=r.error||'Not saved.';msg.style.color='var(--no)';return;}SD.add=null;sdLoad();oocLoad();});return;}
+});
+document.addEventListener('change',function(e){if(e.target.id==='sdDate'&&SD){var v=e.target.value;if(!v||v>todayIso())return;SD.d=v;SD.add=null;sdLoad();}});
+/* timetable: read the iSAMS PDF here, send only the lessons (subject, teacher, room) */
+var TTFOR=null;
+function shortSubj(t){t=String(t||'').replace(/\s+/g,' ').trim();var m;
+ if((m=/language\s*(?:and|&)\s*literature\s*[-–:]?\s*(.*)$/i.exec(t)))return ('L & L '+m[1]).trim();
+ if((m=/language\s*acquisition\s*[-–:]?\s*(.*)$/i.exec(t)))return ('LA '+m[1]).trim();
+ t=t.replace(/individuals\s*(?:and|&)\s*societies/i,'I & S').replace(/physical\s*(?:and|&)\s*health\s*education/i,'PHE').replace(/personal\s*,?\s*social\s*(?:and|&)?\s*health\s*education/i,'PSHE');
+ return t.length>40?t.slice(0,39)+'…':t;}
+function askWeek(cb){oxShow('<h2 style="margin:0 30px 8px 0">Week A or Week B?</h2><p>This timetable has a Week A and a Week B. Which one is <b>this week</b> (week of '+esc(niceDate(oocRange('week')[0]))+')?</p><div style="display:flex;gap:8px"><button class="btn" id="wkA">This week is Week A</button><button class="btn" id="wkB">This week is Week B</button></div>');
+ $('wkA').onclick=function(){cb('A');};$('wkB').onclick=function(){cb('B');};}
+$('oocTTFile').onchange=function(){var f=this.files[0],x=TTFOR;this.value='';if(!f||!x)return;
+ oxShow('<p class="hint">Reading '+esc(f.name)+'…</p>');var rd=new FileReader();
+ rd.onload=function(){TTR.pdf(new Uint8Array(rd.result),function(rows){var res=rows&&rows.length?TTR.tt(rows):null;
+  if(!res||!res.n){oxShow('<h2 style="margin:0 30px 8px 0">Timetable not read</h2><div class="err">'+esc((res&&res.err)||'The lessons could not be read from this PDF. Please use the timetable PDF exported from iSAMS.')+'</div>');return;}
+  var last=String(x.name).trim().split(/\s+/).slice(1).join(' ').toLowerCase(),seen=String((res.info&&res.info.name)||'');
+  if(seen&&last&&seen.toLowerCase().indexOf(last.split(' ').pop())<0&&!confirm('This timetable seems to be for '+seen+', not '+x.name+'. Use it for '+x.name+' anyway?')){oxHide();return;}
+  var tt={};Object.keys(res.tt).forEach(function(k){tt[k]={s:shortSubj(res.subj[k]),t:res.tt[k]||'',r:res.room[k]||''};});
+  var send=function(wk){oxShow('<p class="hint">Saving the timetable…</p>');api({action:'hubOocTT',k:K,id:x.id,tt:tt,ab:!!res.ab,wk:wk,file:f.name},function(r){
+   if(!r.ok){oxShow('<div class="err">'+esc(r.error==='Unknown action'?'This turns on after the next server update.':(r.error||'Not saved.'))+'</div>');return;}
+   var miss=(r.teachers||[]).filter(function(t){return !t.email;});
+   oxShow('<h2 style="margin:0 30px 8px 0">✓ Timetable saved for '+esc(x.name)+'</h2><p>'+r.lessons+' lessons'+(r.ab?' for Week A and Week B (this week is Week '+esc(r.thisWeek)+')':'')+', '+(r.teachers||[]).length+' teachers.</p>'+
+    '<table class="tbl" style="width:100%;font-size:13px"><tr><th style="text-align:left">Teacher</th><th style="text-align:left">School email</th></tr>'+(r.teachers||[]).map(function(t){return '<tr><td>'+esc(t.name)+'</td><td>'+(t.email?esc(t.email):'<span style="color:var(--no)">not found</span>')+'</td></tr>';}).join('')+'</table>'+
+    (miss.length?'<p class="hint" style="color:var(--no)">No school email found for '+esc(miss.map(function(t){return t.name;}).join(', '))+'. Add them in the “Staff emails” tab of the school sheet so they get the morning email.</p>':'<p class="hint">Every teacher has a school email, so they will all be in the morning email on the days they teach '+esc(x.name)+'.</p>'));oocLoad();});};
+  if(res.ab)askWeek(send);else send('A');});};
+ rd.readAsArrayBuffer(f);};
+/* today's email to the teachers, for the grades this person looks after */
+function oocMail(){oxShow('<p class="hint">Preparing today’s teacher email…</p>');api({action:'hubOocMail',k:K},function(r){
+ if(!r.ok){oxShow('<div class="err">'+esc(r.error==='Unknown action'?'This turns on after the next server update.':(r.error||'Could not prepare it.'))+'</div>');return;}
+ var h='<h2 style="margin:0 30px 6px 0">Today’s teacher email</h2><p class="hint" style="margin:0 0 10px">You also get this every school morning by email. The button opens one email in Outlook, already addressed to the teachers who teach the monitored students today, with the live link and the rules; just press Send. If your browser downloads it first, open the downloaded file.</p>';
+ if(!r.school)h+='<p class="hint" style="color:var(--no)">Today is not a school day.</p>';
+ if(!r.grades.length)h+='<div class="empty">Nobody is on Out of Class monitoring today.</div>';
+ r.grades.forEach(function(g){h+='<div style="border-top:2px solid var(--maroon,#7A1F2B);margin-top:12px;padding-top:8px"><b>Grade '+esc(g.grade)+'</b> · '+g.students+' student'+(g.students>1?'s':'')+' · '+g.teachers+' teacher'+(g.teachers===1?'':'s')+
+  (g.link?'<p><a class="btn" href="'+esc(g.link)+'">📧 Open the email in Outlook</a></p>':'<p class="hint" style="color:var(--no)">No teachers found yet: upload the students’ timetables first.</p>')+
+  (g.none.length?'<p class="hint" style="color:var(--no)">No timetable yet for '+esc(g.none.join(', '))+'. Use “📄 Upload timetable” on the live board.</p>':'')+
+  (g.noMail.length?'<p class="hint" style="color:var(--no)">No school email for '+esc(g.noMail.join(', '))+'.</p>':'')+
+  '<details'+(g.link?'':' open')+'><summary style="cursor:pointer;font-weight:700;margin:6px 0">What the teachers will receive</summary><div style="border-left:3px solid #ccc;padding-left:12px">'+g.html+'</div></details></div>';});
+ oxShow(h);});}
 /* class lists: read the file on this device, send only the four columns */
 function clsCounts(){api({action:'hubClassList',k:K,grade:''},function(r){if(!r.ok)return;var c=r.counts||{},g=Object.keys(c).sort(function(a,b){return a-b;});
  $('clsCounts').textContent=g.length?'In the school sheet now: '+g.map(function(x){return 'Grade '+x+' ('+c[x]+')';}).join(', '):'No class lists uploaded yet.';});}
