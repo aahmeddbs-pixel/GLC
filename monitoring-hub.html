@@ -108,13 +108,14 @@ tr.ooff td{color:#9aa1ad}
 
 <!-- login -->
 <div class="card login" id="loginBox">
- <h2>Sign in</h2>
- <p class="hint" style="margin:0 0 12px">GLCs use the password the super admin gave them. Teachers and parents don't need this page: they use the link the GLC shares.</p>
+ <h2 id="loginTitle">GLC sign in</h2>
+ <p class="hint" style="margin:0 0 12px" id="loginHint">For Grade Level Coordinators. Use the password the super admin gave you. Teachers and parents don't need this page: they use the link the GLC shares.</p>
  <label for="pw">Password</label>
  <div class="pwwrap"><input type="password" id="pw" autocomplete="current-password"><button type="button" class="eye" data-eye="pw" aria-label="Show password" title="Show password">👁</button></div>
  <div class="err" id="loginErr"></div>
  <button class="btn" id="loginBtn" style="margin-top:8px">Sign in</button>
  <a href="#" id="forgotLink" style="margin-left:12px;font-size:14px;color:var(--maroon)">Forgot password?</a>
+ <p style="margin:16px 0 0;font-size:12px;text-align:right"><a href="#admin" id="modeLink" style="color:var(--mut)">Admin sign in</a></p>
 </div>
 
 <!-- forgot password -->
@@ -283,6 +284,13 @@ function ccMail(names,emails,name,link,ownerId){if(!emails||!emails.length)retur
 function ss(k,v){try{if(v===undefined)return sessionStorage.getItem(k);if(v===null)sessionStorage.removeItem(k);else sessionStorage.setItem(k,v);}catch(e){return null;}}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function $(id){return document.getElementById(id);}
+/* GLC sign in (default) or Admin sign in (#admin): same password check, different wording */
+function loginMode(){var adm=/^#admin/i.test(location.hash);
+ $('loginTitle').textContent=adm?'Admin sign in':'GLC sign in';
+ $('loginHint').textContent=adm?'For the super admin and pastoral leaders. Use your own admin password.':'For Grade Level Coordinators. Use the password the super admin gave you. Teachers and parents don\u2019t need this page: they use the link the GLC shares.';
+ var m=$('modeLink');m.textContent=adm?'GLC sign in':'Admin sign in';m.href=adm?'#glc':'#admin';document.title=adm?'Admin sign in · SISD Monitoring':'GLC sign in · SISD Monitoring';}
+window.addEventListener('hashchange',function(){if($('loginTitle'))loginMode();});
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',loginMode);else loginMode();
 function api(obj,cb){var cb0=cb;cb=function(r){if(r&&r.mustChange&&obj.action!=='hubLogin'&&ME){ME.mustChange=true;askNewPw();}cb0(r);};
  var t=setTimeout(function(){cb({ok:false,error:'The school sheet is taking too long. Please try again.'});cb=function(){};},25000);
  fetch(API+'?n='+Date.now(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(obj)})
