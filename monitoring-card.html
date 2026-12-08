@@ -1011,7 +1011,7 @@ function overdue(w){
 function rmWhy(w){if(!w)return '';if(w.indexOf('nothing')===0)return 'nothing has been filled in yet';var m=/only (\d) of/.exec(w);if(m)return 'only '+m[1]+' of the '+NT+' targets '+(m[1]==='1'?'has':'have')+' been marked';if(w.indexOf('effort')===0)return 'Effort has been marked as not met, so a short comment is needed';return w;}
 function rmLine(u){var d=DAYS[u.i][1].replace(' (test)','');return d+' '+short(dayDate(u.w,u.i))+', '+(u.p?'Period '+u.p+(u.subj?' '+u.subj:''):'Homeroom')+': '+rmWhy(u.why);}
 var RM_NOTE1='Please keep in mind that the card is a live document, so it is really important that everything entered is accurate.';
-function rmNote2(fn){return 'Thank you so much for your support with this. The card gives all staff a live view of where '+fn+' is, which really helps everyone make decisions about water and toilet breaks.';}
+function rmNote2(fn){return 'Thank you so much for your support with this. The card gives all staff a live view of where '+fn+' is, which helps everyone make well-informed decisions about the pastoral support that underpins their learning, wellbeing and academic progress.';}
 function rmIntro(fn,n){return 'Thank you for all your support with '+fn+' on the monitoring card. I would be grateful if you could quickly complete the card for the lesson'+(n>1?'s':'')+' below, so that I can support '+fn+' with the four targets.';}
 function reminderHtml(t,list){
  var fn=firstName(),L=TLINK,F="font-family:'Times New Roman',Times,serif;font-size:12pt";

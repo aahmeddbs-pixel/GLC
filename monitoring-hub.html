@@ -1038,31 +1038,30 @@ $('oocTTFile').onchange=function(){var f=this.files[0],x=TTFOR;this.value='';if(
     (OOC.ttPending&&OOC.ttPending.length?'<p><button class="btn" data-ttnext="1">Back to the other timetables</button></p>':'')+(miss.length?'<p class="hint" style="color:var(--no)">No school email found for '+esc(miss.map(function(t){return t.name;}).join(', '))+'. Add them in the “Staff emails” tab of the school sheet so they get the morning email.</p>':'<p class="hint">Every teacher has a school email, so they will all be in the morning email on the days they teach '+esc(x.name)+'.</p>'));oocLoad();});};
   if(res.ab)askWeek(send);else send('A');});};
  rd.readAsArrayBuffer(f);};
-/* today's email to the teachers: the button opens a new Outlook message straight away, addressed to that day's teachers */
+/* today's email to the teachers: preview it, then the system sends it in the GLC's name (Times New Roman 12, yellow highlights) */
 var OMAIL={at:0,r:null};
-document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('[data-rich]');if(!a||!OMAIL.r)return;var g=(OMAIL.r.grades||[]).filter(function(x){return x.grade===a.dataset.rich;})[0];if(g&&g.html)copyRich(g.html);},true);
 function mailPrefetch(){if(!ME)return;api({action:'hubOocMail',k:K},function(r){if(r&&r.ok){OMAIL={at:Date.now(),r:r};}});}
 function mailNote(g){return (g.none.length?'No timetable yet for '+g.none.join(', ')+', so their teachers are not in the email. ':'')+(g.noMail.length?'No school email for '+g.noMail.join(', ')+'.':'');}
-/* copies the formatted email (yellow highlights, the live card button) so it can be pasted over the plain text */
-function copyRich(html){try{if(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write){var t=document.createElement('div');t.innerHTML=html;
- navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([t.innerText],{type:'text/plain'})})]).catch(function(){});return true;}}catch(x){}return false;}
-var RICH_TIP='The formatted version (yellow highlights and a live card button) is also copied: to use it, click in the message, press Ctrl+A then Ctrl+V.';
-function mailOpen(r){var gs=(r.grades||[]).filter(function(g){return g.mailto;});
- if(gs.length===1&&(r.grades||[]).length===1){var g=gs[0],cp=g.html&&copyRich(g.html);window.location.href=g.mailto;var n=mailNote(g);$('oocRepMsg').innerHTML='✓ Outlook is opening with the email to '+g.teachers+' teacher'+(g.teachers===1?'':'s')+', ready to send.'+(cp?' '+esc(RICH_TIP):'')+(n?' <span style="color:var(--no)">'+esc(n)+'</span>':'');return;}
- var h='<h2 style="margin:0 30px 6px 0">Email today’s teachers</h2><p class="hint" style="margin:0 0 10px">Each button opens a new Outlook message, already addressed to the teachers who teach the monitored students today, with the live link and the rules. Just press Send.</p>';
+function mailShow(r){
+ var h='<h2 style="margin:0 30px 6px 0">Email today’s teachers</h2><p class="hint" style="margin:0 0 10px">Check the email below, then press Send. It goes to the teachers who teach the monitored students today, in your name (their replies come to you), formatted in Times New Roman 12 with the key lines highlighted.</p>';
  if(!r.school)h+='<p class="hint" style="color:var(--no)">Today is not a school day.</p>';
  if(!(r.grades||[]).length)h+='<div class="empty">Nobody is on Out of Class monitoring today.</div>';
  (r.grades||[]).forEach(function(g){var n=mailNote(g);h+='<div style="border-top:2px solid var(--maroon,#7A1F2B);margin-top:12px;padding-top:8px"><b>Grade '+esc(g.grade)+'</b> · '+g.students+' student'+(g.students>1?'s':'')+' · '+g.teachers+' teacher'+(g.teachers===1?'':'s')+
-  (g.mailto?'<p><a class="btn mailbtn" data-rich="'+esc(g.grade)+'" href="'+esc(g.mailto)+'">📧 Open in Outlook</a></p><p class="hint">'+esc(RICH_TIP)+'</p>':'<p class="hint" style="color:var(--no)">No teachers found yet: upload the students’ timetables first (📄 Upload timetable on the live board).</p>')+(n?'<p class="hint" style="color:var(--no)">'+esc(n)+'</p>':'')+
-  (g.html?'<details><summary style="cursor:pointer;font-weight:700;margin:6px 0">What the teachers will receive</summary><div style="border-left:3px solid #ccc;padding-left:12px;font-size:13px">'+g.html+'</div></details>':'')+'</div>';});
+  (g.teachers?'<p class="hint" style="margin:4px 0">To: '+esc((g.toList||[]).join(', '))+'</p>':'')+
+  (g.sentAt?'<p class="okmsg" style="margin:6px 0">✓ Sent today at '+esc(g.sentAt)+'</p>':'')+
+  (g.teachers?'<p><button class="btn mailbtn" data-osend="'+esc(g.grade)+'"'+(g.sentAt?' data-again="1"':'')+'>📧 '+(g.sentAt?'Send again':'Send to '+g.teachers+' teacher'+(g.teachers===1?'':'s'))+'</button> <span class="hint" data-osmsg="'+esc(g.grade)+'"></span></p>':'<p class="hint" style="color:var(--no)">No teachers found yet: upload the students’ timetables first (📄 Upload timetable on the live board).</p>')+(n?'<p class="hint" style="color:var(--no)">'+esc(n)+'</p>':'')+
+  (g.html?'<div style="border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin-top:8px;background:#fff">'+g.html+'</div>':'')+'</div>';});
  oxShow(h);}
-function oocMail(){if(OMAIL.r&&Date.now()-OMAIL.at<120000){mailOpen(OMAIL.r);mailPrefetch();return;}
- $('oocRepMsg').textContent='Preparing the email…';api({action:'hubOocMail',k:K},function(r){$('oocRepMsg').textContent='';
+function oocMail(){if(OMAIL.r&&Date.now()-OMAIL.at<60000){mailShow(OMAIL.r);mailPrefetch();return;}
+ oxShow('<p class="hint">Preparing today’s teacher email…</p>');api({action:'hubOocMail',k:K},function(r){
   if(!r.ok){oxShow('<div class="err">'+esc(r.error==='Unknown action'?'This turns on after the next server update.':(r.error||'Could not prepare it.'))+'</div>');return;}
-  OMAIL={at:Date.now(),r:r};
-  /* opened after a wait, so the browser may need one more click: show the button */
-  var gs=(r.grades||[]).filter(function(g){return g.mailto;});if(gs.length===1&&r.grades.length===1){var g=gs[0],n=mailNote(g);oxShow('<h2 style="margin:0 30px 6px 0">Email today’s teachers</h2><p>Grade '+esc(g.grade)+' · '+g.students+' student'+(g.students>1?'s':'')+' · '+g.teachers+' teacher'+(g.teachers===1?'':'s')+'</p><p><a class="btn mailbtn" data-rich="'+esc(g.grade)+'" href="'+esc(g.mailto)+'" id="mailGo">📧 Open in Outlook</a></p><p class="hint">'+esc(RICH_TIP)+'</p>'+(n?'<p class="hint" style="color:var(--no)">'+esc(n)+'</p>':''));$('mailGo').onclick=function(){setTimeout(oxHide,300);};return;}
-  mailOpen(r);});}
+  OMAIL={at:Date.now(),r:r};mailShow(r);});}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-osend]');if(!b||!ME||b.disabled)return;var g=b.dataset.osend,again=!!b.dataset.again,msg=document.querySelector('[data-osmsg="'+g+'"]');
+ if(again&&!confirm('This email was already sent to the teachers today. Send it again?'))return;
+ b.disabled=true;msg.textContent='Sending…';msg.style.color='';
+ api({action:'hubOocSend',k:K,grade:g,again:again},function(r){b.disabled=false;
+  if(!r.ok){msg.textContent=r.error==='Unknown action'?'This turns on after the next server update.':(r.error||'Not sent.');msg.style.color='var(--no)';return;}
+  msg.textContent='';OMAIL.at=0;b.outerHTML='<span class="okmsg">✓ Sent to '+r.sent+' teacher'+(r.sent===1?'':'s')+' at '+esc(r.at)+'</span>';$('oocRepMsg').textContent='✓ Today’s teacher email sent to '+r.sent+' teachers.';mailPrefetch();});});
 
 /* class lists: read the file on this device, send only the four columns */
 function clsCounts(){api({action:'hubClassList',k:K,grade:''},function(r){if(!r.ok)return;var c=r.counts||{},g=Object.keys(c).sort(function(a,b){return a-b;});
