@@ -79,6 +79,10 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--red);outline-off
 .outnow[class*=" r"]{background:var(--b);color:var(--c)}
 .r0{--c:#b45309;--b:#fff3dc}.r1{--c:#1d4ed8;--b:#e3edff}.r2{--c:#c62836;--b:#fde6e8}.r3{--c:#6d28d9;--b:#efe7fd}.r4{--c:#0f766e;--b:#dcf5f1}.r5{--c:#334155;--b:#e2e8f0}.r6{--c:#9d174d;--b:#fce7f3}
 .legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.outnow.over{background:var(--no)!important;color:#fff!important;animation:ovp 1.2s ease-in-out infinite}
+@keyframes ovp{50%{box-shadow:0 0 0 4px rgba(198,40,54,.3)}}
+.pwarn .info{background:var(--navy);color:#fff;border:0}.pwarn.blue>div{border-top-color:var(--navy)}.pwarn.blue h3{color:var(--navy)}
+.pwarn .big{font-size:22px;font-weight:bold;color:var(--no)}
 .secl{font-size:11px;font-weight:bold;text-transform:uppercase;letter-spacing:.04em;color:var(--grey);margin:10px 0 2px}
 .phead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .chip{font-size:12px;font-weight:bold;padding:3px 9px;border-radius:20px;background:#eef1f6;color:var(--grey)}
@@ -308,7 +312,7 @@ function render(){
  $('pickCard').classList.toggle('hide',ROLE==='parent');if(ROLE!=='parent')renderPick();
  if(ROLE==='parent')$('subtitle').textContent=(ME_STU?ME_STU.name+' · ':'')+'Time spent out of lessons';
  var rb='';
- if(ROLE==='teacher')rb='<div class="bar navy">✏️ Pick the grade you are teaching, then tap Toilet, Water, Clinic or Other next to the student as they leave <b>the lesson happening now</b>, and tap <b>Back</b> when they return. A lesson opens 5 minutes before it starts and closes 15 minutes after it ends. You can change only the entries you recorded yourself.</div><div class="bar blue"><span class="hl">This card is a live document, so all entries must be accurate.</span></div>';
+ if(ROLE==='teacher')rb='<div class="bar navy">✏️ Pick the grade you are teaching, then tap the reason next to the student as they leave <b>the lesson happening now</b>, and tap <b>Back</b> when they return. <b>Toilet and water: 5 minutes at most</b>, after that you will be alerted to issue an intervention. <b>Counsellor: only with a booking.</b> Students are not sent out of lessons. A lesson opens 5 minutes before it starts and closes 15 minutes after it ends. You can change only the entries you recorded yourself.</div><div class="bar blue"><span class="hl">This card is a live document, so all entries must be accurate.</span></div>';
  if(ROLE==='glc')rb='<div class="bar navy">🔑 GLC view: in '+(FULLG==='all'?'every grade':(FULLG.length?'Grade '+FULLG.join(', '):'your grade'))+' you can change today and earlier days. Switch the grade to record students you teach in other grades: there, like any teacher, you can add trips in the lesson happening now and change only your own entries.</div>';
  if(ROLE==='parent')rb='<div class="bar blue">👁 This shows any time your child spent out of lessons, updated live by teachers. Any concern is followed up by the Grade Level Coordinator.</div>';
  $('rolebar').innerHTML=rb;
@@ -357,7 +361,7 @@ function renderPick(){var ml=monList(),g={};ml.forEach(function(x){var k=String(
  var n=ml.filter(function(x){return inGrade(x.grade);}).length;
  $('gradeNote').innerHTML=(n?n+' student'+(n>1?'s':'')+' on Out of Class monitoring today'+(GRADE==='all'?'':' in Grade '+esc(GRADE))+'.':'Nobody on Out of Class monitoring today'+(GRADE==='all'?'':' in Grade '+esc(GRADE))+'.')+
   (ROLE==='glc'?(isFull(GRADE)?' <b>Your grade:</b> you can change every entry.':' <b>Not your grade:</b> you can add trips in the lesson happening now and change only your own entries.'):'')+
-  '<span class="legend">'+RORDER.map(rtag).join('')+'</span>';}
+  '<span class="legend">'+RORDER.filter(function(r){return r!=='Sent out of class';}).map(rtag).join('')+'</span>';}
 function entItem(e){var ok=canEdit(e),del=DELARM===e.id;
  return '<div class="ent '+rcls(e.reason)+'"><b>'+esc(BYID[e.sid]||'?')+'</b> '+rtag(e.reason)+(e.ovr?'<span class="ovrtag">Emergency</span>':'')+(e.mine?'<span class="mine">You</span>':'')+
   '<div class="'+(e.out&&!e.back?'still':'')+'">'+esc(timeTxt(e))+'</div><div class="who">'+esc(e.teacher||'')+(e.cmt&&e.src!=='card'?' · '+esc(e.cmt):'')+'</div>'+
@@ -371,8 +375,8 @@ function lessonCard(s,p){
  stu.forEach(function(x){var sst=lessonState(s,p,x.grade);if(!sst.open)return;shown[x.id]=1;
   var open=ents.filter(function(e){return e.sid===x.id&&e.out&&!e.back;})[0];
   h+='<div class="srow"><span class="nm">'+esc(x.name)+'</span> <span class="muted">G'+esc(x.grade||'')+(x.hr?' · '+esc(x.hr):'')+'</span>';
-  if(open)h+='<div class="outnow '+rcls(open.reason)+'"><span>'+(RICON[open.reason]||'')+' '+esc(open.reason)+' · '+esc(timeTxt(open))+'</span>'+(canEdit(open)?'<button class="btn red small" data-back="'+open.id+'">Back</button>':'')+'</div>';
-  else h+='<div class="rbs">'+REASONS.map(function(r){return '<button type="button" class="rb '+rcls(r)+'" data-quick="'+esc(x.id)+'" data-p="'+p+'" data-r="'+esc(r)+'">'+(RICON[r]||'')+'<br>'+esc(r==='Office / Reception'?'Office':r==='Sent out of class'?'Sent out':r)+'</button>';}).join('')+'</div>';
+  if(open)h+='<div class="outnow '+rcls(open.reason)+(overLimit(open)?' over':'')+'"><span>'+(overLimit(open)?'⚠ Over 5 min · intervention · ':'')+(RICON[open.reason]||'')+' '+esc(open.reason)+' · '+esc(timeTxt(open))+(TIMED[open.reason]&&!overLimit(open)?' · back by '+backBy(open.out):'')+'</span>'+(canEdit(open)?'<button class="btn red small" data-back="'+open.id+'">Back</button>':'')+'</div>';
+  else h+='<div class="rbs">'+quickReasons().map(function(r){return '<button type="button" class="rb '+rcls(r)+'" data-quick="'+esc(x.id)+'" data-p="'+p+'" data-r="'+esc(r)+'">'+(RICON[r]||'')+'<br>'+esc(r==='Office / Reception'?'Office':r==='Sent out of class'?'Sent out':r)+'</button>';}).join('')+'</div>';
   h+='</div>';});
  if(today&&st.open&&!stu.length)h+='<p class="muted" style="margin:8px 0 0">Nobody on Out of Class monitoring'+(GRADE==='all'?'':' in Grade '+esc(GRADE))+' today.</p>';
  if(ents.length)h+='<div class="secl">Recorded this lesson ('+ents.length+')</div>'+ents.map(entItem).join('');
@@ -397,16 +401,45 @@ function renderDay(){
  if(keep&&$('formSlot'))$('formSlot').replaceWith(keep);
  if(FORM){var f=$('fStu');if(f&&!f.value&&!FORM.focused){FORM.focused=1;f.focus();}}
 }
+/* rules: toilet and water must be back within 5 minutes or an intervention is set; counsellor only with a booking; nobody is sent out */
+var LIMIT=5,TIMED={'Toilet':1,'Water':1};
+function quickReasons(){return REASONS.filter(function(r){return r!=='Sent out of class';});}
+function ask(o){if(document.getElementById('pwarn'))return false;var d=document.createElement('div');d.className='pwarn'+(o.blue?' blue':'');d.id='pwarn';d.setAttribute('role','alertdialog');d.setAttribute('aria-modal','true');
+ d.innerHTML='<div><h3>'+o.title+'</h3>'+o.body+'<div class="pwb">'+o.btns.map(function(x,i){return '<button type="button" data-i="'+i+'" class="'+(x.cls||'')+'">'+x.t+'</button>';}).join('')+'</div></div>';
+ document.body.appendChild(d);d.querySelectorAll('.pwb button').forEach(function(bt){bt.onclick=function(){d.remove();var f=o.btns[+bt.dataset.i].f;if(f)f();};});d.querySelector('.pwb button').focus();return true;}
+function backBy(t){var m=mins(t)+LIMIT;return pad(Math.floor(m/60))+':'+pad(m%60);}
+function reasonCheck(name,reason,go){
+ if(TIMED[reason]){var t=nowHM();ask({blue:true,title:(reason==='Toilet'?'🚻':'💧')+' Before '+esc(name)+' leaves',
+  body:'<p>Please tell the student:</p><p class="big">“Be back within 5 minutes, by '+backBy(t)+'.<br>If you take longer, an intervention will be set.”</p>',
+  btns:[{t:'I told them · record it',cls:'keep',f:function(){go('');}},{t:'Cancel',cls:'emer'}]});return;}
+ if(reason==='Counsellor'){ask({blue:true,title:'💬 Counsellor booking',body:'<p>Students may only leave to see the counsellor <b>if they have a booking</b>.</p><p>Does <b>'+esc(name)+'</b> have a booking now?</p>',
+  btns:[{t:'Yes, they have a booking',cls:'keep',f:function(){go('Counsellor booking confirmed by the teacher');}},{t:'No booking: keep in class',cls:'emer'}]});return;}
+ go('');}
 /* one tap: the student leaves now for this reason */
 function quickAdd(sid,p,reason){
- var nm=myName();if(!nm){var mi=$('myName');mi.focus();mi.style.outline='3px solid var(--no)';$('gradeNote').insertAdjacentHTML('afterbegin','<b class="err">Please type your name first. </b>');window.scrollTo({top:$('pickCard').offsetTop-10,behavior:'smooth'});return;}
+ var nm=myName();if(!nm){var mi=$('myName');mi.focus();mi.style.outline='3px solid var(--no)';if(!$('gradeNote').querySelector('b.err'))$('gradeNote').insertAdjacentHTML('afterbegin','<b class="err">Please type your name first. </b>');window.scrollTo({top:$('pickCard').offsetTop-10,behavior:'smooth'});return;}
  localStorage.setItem('ooc_teacher',nm);
  var name=BYID[sid]||'',d=localToday(),prev=null;
  if(p>0)ENTRIES.forEach(function(e){if(e.d===d&&+e.p===p-1&&(BYID[e.sid]||'').toLowerCase()===name.toLowerCase())prev=e;});
- var go=function(ovr){var e={id:'',d:d,p:p,sid:sid,teacher:nm,reason:reason,out:nowHM(),back:'',cmt:'',ovr:!!ovr};badge('Saving…','busy');
+ var go=function(ovr,cmt){var e={id:'',d:d,p:p,sid:sid,teacher:nm,reason:reason,out:nowHM(),back:'',cmt:cmt||'',ovr:!!ovr};badge('Saving…','busy');
   post({action:'oocSave',k:K,dev:DEV,entry:e}).then(function(r){if(!r.ok){badge('Not saved','err');alertBar(r.error);return;}upsert(r.entry);badge('Saved ✓ '+nowHM());
-   if(reason==='Other'||reason==='Sent out of class'){FORM={d:d,p:p,e:Object.assign({},r.entry),focused:1};render();var c=$('fCmt');if(c){c.placeholder='What for? (optional)';c.focus();}}else render();}).catch(function(){badge('Not saved','err');alertBar('No connection. Please tap again.');});};
- if(prev)prevWarn(name,'already left '+pLabel(prev.p)+' ('+prev.reason+(prev.out?', '+timeTxt(prev):'')+')',null,function(){go(true);});else go(false);}
+   if(reason==='Other'){FORM={d:d,p:p,e:Object.assign({},r.entry),focused:1};render();var c=$('fCmt');if(c){c.placeholder='What for? (optional)';c.focus();}}else render();}).catch(function(){badge('Not saved','err');alertBar('No connection. Please tap again.');});};
+ var next=function(ovr){reasonCheck(name,reason,function(cmt){go(ovr,cmt);});};
+ if(prev)prevWarn(name,'already left '+pLabel(prev.p)+' ('+prev.reason+(prev.out?', '+timeTxt(prev):'')+')',null,function(){next(true);});else next(false);}
+/* intervention alert: the teacher who logged a toilet or water trip is alerted once it passes 5 minutes */
+function outMins(e){return e.d===localToday()&&e.out&&!e.back?mins(nowHM())-mins(e.out):null;}
+function overLimit(e){var m=outMins(e);return !!TIMED[e.reason]&&m!==null&&m>LIMIT;}
+function intvDone(id){try{return (JSON.parse(localStorage.getItem('ooc_intv')||'{}'))[id];}catch(x){return false;}}
+function intvMark(id){try{var o=JSON.parse(localStorage.getItem('ooc_intv')||'{}');o[id]=localToday();Object.keys(o).forEach(function(k){if(o[k]<localToday())delete o[k];});localStorage.setItem('ooc_intv',JSON.stringify(o));}catch(x){}}
+function checkIntv(){if(!ROLE||ROLE==='parent'||document.getElementById('pwarn'))return;
+ var e=ENTRIES.filter(function(x){return x.mine&&x.src!=='card'&&overLimit(x)&&!intvDone(x.id)&&!/Intervention issued/.test(x.cmt||'');})[0];if(!e)return;
+ var nm=BYID[e.sid]||'The student',m=outMins(e);
+ ask({title:'⚠ Intervention needed',body:'<p><b>'+esc(nm)+'</b> left for <b>'+esc(e.reason.toLowerCase())+'</b> at '+esc(e.out)+' and has been out for <b>'+m+' minutes</b>, more than the 5 minutes allowed.</p><p>Please issue an intervention.</p>',
+  btns:[{t:'Intervention issued',cls:'keep',f:function(){intvMark(e.id);var c=Object.assign({},e,{cmt:((e.cmt?e.cmt+' · ':'')+'Intervention issued '+nowHM()).slice(0,300)});
+    post({action:'oocSave',k:K,dev:DEV,entry:c}).then(function(r){if(r.ok){upsert(r.entry);render();}});}},
+   {t:'Back now',cls:'emer',f:function(){intvMark(e.id);quickBack(e.id);}}]});}
+setInterval(function(){if(!document.hidden){checkIntv();if(!FORM&&document.querySelector('.outnow'))render();}},15000);
+
 function stampLabel(lbl,v){return v?'🕒 '+lbl+': '+v+' ✓':'🕒 Tap for '+lbl.toLowerCase();}
 function stampField(id,lbl,v){
  return '<div><label class="l">'+lbl+'</label><button type="button" class="btn stamp'+(v?' set':'')+'" data-stamp="'+id+'" data-lbl="'+lbl+'">'+stampLabel(lbl,v)+'</button>'+
@@ -420,7 +453,7 @@ function formHTML(){
  return '<div class="form" id="theForm"><b>'+(e.id?'Edit entry':'Student leaving the lesson')+'</b> <span class="muted">· saves automatically</span>'+
   monPicks(e)+'<div class="row"><div><label class="l">Student</label><input type="text" id="fStu" list="roster" value="'+esc(e.sid?BYID[e.sid]:'')+'" placeholder="Start typing a name" autocomplete="off"'+(e.id?' readonly':'')+'></div>'+
   '<div><label class="l">Your name</label><input type="text" id="fTch" value="'+esc(e.teacher||tn)+'" placeholder="e.g. Mr Wigmore"></div></div>'+
-  '<div class="row"><div><label class="l">Reason</label><select id="fRsn">'+REASONS.map(function(r){return '<option'+(r===e.reason?' selected':'')+'>'+esc(r)+'</option>';}).join('')+'</select></div>'+
+  '<div class="row"><div><label class="l">Reason</label><select id="fRsn">'+REASONS.filter(function(r){return r!=='Sent out of class'||e.reason===r;}).map(function(r){return '<option'+(r===e.reason?' selected':'')+'>'+esc(r)+'</option>';}).join('')+'</select></div>'+
   stampField('fOut','Time out',e.out)+stampField('fBack','Time back',e.back)+'</div>'+
   '<div class="row"><div><label class="l">Comment (optional)</label><textarea id="fCmt">'+esc(e.cmt||'')+'</textarea></div></div>'+
   '<p style="margin:10px 0 0"><button class="btn" id="fDone">Done</button> '+(e.id?'':'<button class="btn ghost" id="fCancel">Discard</button> ')+'<span id="fErr" class="fstat'+(e.id?' ok':'')+'">'+(e.id?'Saved ✓ · changes save automatically':'Saves automatically once a student is picked and Time out is tapped')+'</span></p></div>';
@@ -551,7 +584,7 @@ document.addEventListener('input',function(ev){var t=ev.target;
  if(!FORM||!t.closest||!t.closest('#theForm'))return;
  if(t.id==='fStu'){if(BYNAME[t.value.trim().toLowerCase()])autoSave();return;}
  autoSaveSoon(t.id==='fCmt'?1500:1000);});
-document.addEventListener('change',function(ev){if(FORM&&ev.target.id==='fRsn')autoSave();
+document.addEventListener('change',function(ev){if(FORM&&ev.target.id==='fRsn'){var sel=ev.target,was=FORM.e.reason||REASONS[0];if(sel.value==='Counsellor'&&was!=='Counsellor'){reasonCheck(($('fStu').value||'The student').trim(),'Counsellor',function(c){FORM.e.reason='Counsellor';if(c&&!$('fCmt').value)$('fCmt').value=c;autoSave();});sel.value=was;}else{FORM.e.reason=sel.value;autoSave();}}
  if(ev.target.id==='gradeSel'){GRADE=ev.target.value;try{localStorage.setItem('ooc_grade',GRADE);}catch(x){}FORM=null;render();}});
 $('myName').addEventListener('input',function(){this.style.outline='';var w=$('gradeNote').querySelector('b.err');if(w)w.remove();var v=this.value.trim();if(v)localStorage.setItem('ooc_teacher',v);});
 (function(){function field(t){return t&&t.closest&&t.closest('input,textarea,select');}
