@@ -176,12 +176,13 @@ function periods(s){return dow(s)===5?[0,1,2,3,4]:[0,1,2,3,4,5,6,7];}
 function pEnd(s,p){return (dow(s)===5&&p===4)?'12:05':TIMES[p][1];}
 function pLabel(p){return p===0?'Homeroom':'Period '+p;}
 function pTime(s,p){return TIMES[p][0]+' to '+pEnd(s,p);}
-function weeks(){var out=[],m=START;while(m<=END){out.push(m);m=addD(m,7);}return out;}
+function weeks(){var out=[],m=START,last=ROLE==='glc'?END:weekOf(localToday());while(m<=END&&m<=last){out.push(m);m=addD(m,7);}if(!out.length)out.push(START);return out;}
 function weekDays(m){return [0,1,2,3,4].map(function(i){return addD(m,i);});}
 function weekOf(s){var w=dow(s),m=addD(s,w===0?-6:1-w);return m<START?START:m;}
 function badge(t,c){var b=$('badge');b.textContent=t;b.className='savebadge'+(c?' '+c:'');}
 /* is this lesson open for a teacher right now? */
 function lessonState(s,p){
+ if(s>localToday())return {open:false,txt:'Opens on the day',cls:''};
  if(ROLE==='glc')return {open:true,txt:'GLC can edit',cls:'glc'};
  if(ROLE!=='teacher')return {open:false,txt:'',cls:''};
  var t=localToday(),n=mins(nowHM()),a=mins(TIMES[p][0])-OPEN_BEFORE,b=mins(pEnd(s,p))+OPEN_AFTER;
@@ -266,8 +267,8 @@ function render(){
  $('weekCard').classList.toggle('hide',ROLE==='parent');
  if(ROLE==='parent')$('subtitle').textContent=(ME_STU?ME_STU.name+' · ':'')+'Time spent out of lessons';
  var rb='';
- if(ROLE==='teacher')rb='<div class="bar navy">✏️ Teacher link: you can record students leaving <b>the lesson happening now</b>. A lesson opens 5 minutes before it starts and stays open until 15 minutes after it ends; earlier and later lessons are locked.</div><div class="bar blue"><span class="hl">This card is a live document, so all entries must be accurate.</span></div>';
- if(ROLE==='glc')rb='<div class="bar navy">🔑 GLC view: you can see and change everything, on any day.</div>';
+ if(ROLE==='teacher')rb='<div class="bar navy">✏️ Teacher link: you can record students leaving <b>the lesson happening now</b>. A lesson opens 5 minutes before it starts and stays open until 15 minutes after it ends; earlier and later lessons are locked. Earlier days can be viewed but not changed, and future days open on the day.</div><div class="bar blue"><span class="hl">This card is a live document, so all entries must be accurate.</span></div>';
+ if(ROLE==='glc')rb='<div class="bar navy">🔑 GLC view: you can see everything and change today and earlier days. Future days can’t be filled in until the day.</div>';
  if(ROLE==='parent')rb='<div class="bar blue">👁 This shows any time your child spent out of lessons, updated live by teachers. Any concern is followed up by the Grade Level Coordinator.</div>';
  $('rolebar').innerHTML=rb;
  renderTabs();
@@ -280,6 +281,7 @@ function renderTabs(){
  var t=localToday();
  $('dayTabs').innerHTML=weekDays(WEEK).map(function(s){
   var sch=isSchool(s),n=dayEntries(s).length,hol=holidayOf(s)||(DAYSOFF[s]==='off'?'No school':'');
+  if(s>t&&ROLE!=='glc')return '<button class="off" disabled>'+DN[dow(s)]+'<small>Opens on the day</small></button>';
   if(!sch&&ROLE!=='glc')return '<button class="off" disabled>'+DN[dow(s)]+'<small>'+esc(hol||'No school')+'</small></button>';
   return '<button data-day="'+s+'" class="'+(s===DAY?'on ':'')+(sch?'':'off ')+(s===t?'today':'')+'">'+DN[dow(s)]+'<small>'+shortD(s)+(sch?(ROLE==='parent'?'':' · '+n+' out'):' · '+esc(hol||'No school'))+'</small></button>';
  }).join('');
@@ -297,6 +299,7 @@ function entryRow(e,canEdit){
 function renderDay(){
  var s=DAY,h='';
  if(!s){$('dayView').innerHTML='';return;}
+ if(s>localToday()&&ROLE!=='glc'){$('dayView').innerHTML='<div class="card"><h2 style="margin:0">'+niceY(s)+'</h2><p class="muted">This day opens on the day.</p></div>';return;}
  var sch=isSchool(s);
  h+='<div class="card"><div class="phead"><h2 style="margin:0">'+niceY(s)+'</h2>';
  if(ROLE==='glc')h+='<span>'+(sch?'<button class="btn ghost small" data-dayoff="off">Mark as no school</button>':'<button class="btn ghost small" data-dayoff="on">Make this a school day</button>')+(DAYSOFF[s]?' <button class="btn ghost small" data-dayoff="default">Use calendar</button>':'')+'</span>';
