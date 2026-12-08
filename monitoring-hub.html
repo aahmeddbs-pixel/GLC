@@ -38,6 +38,7 @@ input,select{width:100%;padding:9px 10px;border:1px solid var(--line);border-rad
 .sdlab{display:grid;grid-template-columns:150px 92px 92px 1fr auto;gap:6px;font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase;margin-top:8px}
 @media(max-width:700px){.sdrow,.sdlab{grid-template-columns:1fr 1fr}.sdlab{display:none}}
 .ttok{color:#1f7a45;font-weight:700}
+.nowles{font-size:12.5px;color:var(--navy,#1B2D4E);margin-top:3px}
 .pwwrap{position:relative}
 .pwwrap input{padding-right:44px}
 .eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:none;cursor:pointer;padding:6px 8px;font-size:18px;line-height:1;color:var(--mut)}
@@ -638,7 +639,7 @@ function oocDraw(){var L=oocRank(OOC.list),live=L.filter(function(x){return x.li
    '<div class="lbrank">'+(isLive?r:'–')+'</div>'+
    '<div class="lbmain"><div class="lbname"><button type="button" class="lnk" data-ostu="'+idx+'" title="See and edit this student’s day">'+esc(x.name)+'</button> <span class="hint" style="margin:0">G'+esc(x.grade)+(x.hr?' · '+esc(x.hr):'')+'</span> '+mv+'</div>'+
     (isLive?'<div class="lbbar"><span style="width:'+Math.round(100*x.trips/mx)+'%"></span></div>':'')+
-    '<div class="hint" style="margin:3px 0 0">'+st+(x.trips?' '+x.trips+' trip'+(x.trips>1?'s':'')+', '+x.mins+' min'+(why?' · '+esc(why):''):'')+'</div></div>'+
+    '<div class="hint" style="margin:3px 0 0">'+st+(x.trips?' '+x.trips+' trip'+(x.trips>1?'s':'')+', '+x.mins+' min'+(why?' · '+esc(why):''):'')+'</div>'+(isLive?nowLine(x):'')+'</div>'+
    '<div class="lbscore">'+(isLive?'<b>'+x.trips+'</b><small>today</small>':'')+'</div>'+
    '<div class="lbedit"><input type="date" data-of="'+idx+'" value="'+esc(x.from)+'" aria-label="From"> <input type="date" data-ou="'+idx+'" value="'+esc(x.until)+'" aria-label="Until"><div style="margin-top:4px"><button class="btn ghost sm" data-osave="'+idx+'">'+(x.on?'Save dates':'Add again')+'</button> '+(x.on?'<button class="btn red sm" data-orem="'+idx+'">Remove</button>':'')+'</div><div style="margin-top:4px"><button class="btn ghost sm" data-ott="'+idx+'" title="'+(x.tt?'Timetable uploaded'+(x.ttFile?': '+esc(x.ttFile):'')+'. Upload again to replace it.':'Upload the student’s iSAMS timetable PDF so their teachers get the morning email')+'">'+(x.tt?'📄 Timetable <span class="ttok">✓</span>':'📄 Upload timetable')+'</button></div></div></div>';};
  var h=live.map(function(x,i){return row(x,i,true);}).join('')||'<div class="empty">Nobody is being monitored today.</div>';
@@ -674,7 +675,7 @@ $('oocSave').onclick=function(){var ids=Object.keys(OOC.pick),b=this;$('oocErr')
  b.disabled=true;b.textContent='Saving…';
  api({action:'hubOocAdd',k:K,ids:ids,from:$('oocFrom').value,until:$('oocUntil').value},function(r){b.disabled=false;b.textContent='Add ticked students';
   if(!r.ok){$('oocErr').textContent=r.error||'Not saved.';return;}
-  OOC.pick={};$('oocPick').classList.add('hide');$('oocCopyOk').textContent='✓ '+(r.added?r.added+' added':'')+(r.added&&r.updated?', ':'')+(r.updated?r.updated+' already on the list (dates updated)':'');oocLoad();});};
+  var newIds=Object.keys(OOC.pick);OOC.pick={};$('oocPick').classList.add('hide');api({action:'hubOocList',k:K},function(q){if(q&&q.ok){OOC.list=q.students||[];oocDraw();}ttAsk(newIds.filter(function(id){return !(OOC.list||[]).some(function(x){return x.id===id&&x.tt;});}).concat([]));});$('oocCopyOk').textContent='✓ '+(r.added?r.added+' added':'')+(r.added&&r.updated?', ':'')+(r.updated?r.updated+' already on the list (dates updated)':'');oocLoad();});};
 $('oocMon').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
  if(b.dataset.orem!==undefined){var x=OOC.list[+b.dataset.orem];if(!confirm('Remove '+x.name+' from Out of Class Monitoring? Everything already logged is kept.'))return;
   b.disabled=true;api({action:'hubOocEdit',k:K,id:x.id,remove:true},function(r){if(!r.ok){alert(r.error||'Not saved.');b.disabled=false;return;}oocLoad();});return;}
@@ -953,6 +954,22 @@ function rowsFromPdf(buf,cb){
 return {pdf:rowsFromPdf,tt:ttFromRows};
 })();
 
+function nowLine(x){if(!x.les)return x.tt?'':'<div class="nowles hint" style="margin-top:3px">📍 Upload the timetable to see which lesson they should be in.</div>';
+ var d=new Date(),dow=d.getDay(),n=d.getHours()*60+d.getMinutes(),max=dow===5?4:7,cur=null,nxt=null;if(dow<1||dow>5)return '';
+ for(var p=0;p<=max;p++){var a=tMin(OOC_T[p][0]),b=tMin(dow===5&&p===4?'12:05':OOC_T[p][1]);if(n>=a&&n<b)cur=p;else if(n<a&&nxt===null)nxt=p;}
+ var f=function(p){var l=x.les[p];return (p?'P'+p:'Homeroom')+(l?' · '+esc(l.s)+(l.t?' · '+esc(l.t):'')+(l.r?' · Room '+esc(l.r):''):' · no lesson on the timetable');};
+ if(cur!==null)return '<div class="nowles">📍 <b>Should be in:</b> '+f(cur)+'</div>';
+ if(nxt!==null)return '<div class="nowles">📍 <b>Next:</b> '+f(nxt)+' at '+OOC_T[nxt][0]+'</div>';
+ return '<div class="nowles hint" style="margin-top:3px">📍 Lessons have finished for today.</div>';}
+/* after adding students: upload each one's timetable straight away */
+function ttAsk(ids){if(!ids||!ids.length){OOC.ttPending=null;return;}OOC.ttPending=ids.slice();var L=ids.map(function(id){var s=(OOC.list||[]).filter(function(x){return x.id===id;})[0]||(OOC.stu||[]).filter(function(x){return x.id===id;})[0]||{id:id,name:'Student'};return s;});
+ oxShow('<h2 style="margin:0 30px 6px 0">Now add their timetables</h2><p class="hint" style="margin:0 0 10px">Upload each student’s iSAMS timetable PDF. The Out of Class card then shows which lesson they should be in and which teacher they should be with, and their teachers get the morning email.</p>'+
+  L.map(function(s){var done=(OOC.list||[]).some(function(x){return x.id===s.id&&x.tt;});return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding:8px 0"><b>'+esc(s.name)+'</b>'+(done?'<span class="ttok">✓ Timetable added</span>':'<button class="btn sm" data-ottid="'+esc(s.id)+'">📄 Upload timetable</button>')+'</div>';}).join('')+
+  '<p style="margin-top:12px"><button class="btn ghost" id="ttLater">Do it later</button> <span class="hint">You can add them later with “📄 Upload timetable” on the live board.</span></p>');
+ $('ttLater').onclick=function(){OOC.ttPending=null;oxHide();};}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-ottid],[data-ttnext]');if(!b||!ME)return;
+ if(b.dataset.ttnext){ttAsk(OOC.ttPending||[]);return;}
+ var id=b.dataset.ottid;TTFOR=(OOC.list||[]).filter(function(x){return x.id===id;})[0]||(OOC.stu||[]).filter(function(x){return x.id===id;})[0];if(TTFOR)$('oocTTFile').click();});
 /* ---------- Out of Class: one student's day (GLC can change every trip), timetables, today's teacher email ---------- */
 function oxShow(h){$('oxBody').innerHTML=h;$('oxBox').classList.remove('hide');}
 function oxHide(){$('oxBox').classList.add('hide');SD=null;}
@@ -1019,7 +1036,7 @@ $('oocTTFile').onchange=function(){var f=this.files[0],x=TTFOR;this.value='';if(
    var miss=(r.teachers||[]).filter(function(t){return !t.email;});
    oxShow('<h2 style="margin:0 30px 8px 0">✓ Timetable saved for '+esc(x.name)+'</h2><p>'+r.lessons+' lessons'+(r.ab?' for Week A and Week B (this week is Week '+esc(r.thisWeek)+')':'')+', '+(r.teachers||[]).length+' teachers.</p>'+
     '<table class="tbl" style="width:100%;font-size:13px"><tr><th style="text-align:left">Teacher</th><th style="text-align:left">School email</th></tr>'+(r.teachers||[]).map(function(t){return '<tr><td>'+esc(t.name)+'</td><td>'+(t.email?esc(t.email):'<span style="color:var(--no)">not found</span>')+'</td></tr>';}).join('')+'</table>'+
-    (miss.length?'<p class="hint" style="color:var(--no)">No school email found for '+esc(miss.map(function(t){return t.name;}).join(', '))+'. Add them in the “Staff emails” tab of the school sheet so they get the morning email.</p>':'<p class="hint">Every teacher has a school email, so they will all be in the morning email on the days they teach '+esc(x.name)+'.</p>'));oocLoad();});};
+    (OOC.ttPending&&OOC.ttPending.length?'<p><button class="btn" data-ttnext="1">Back to the other timetables</button></p>':'')+(miss.length?'<p class="hint" style="color:var(--no)">No school email found for '+esc(miss.map(function(t){return t.name;}).join(', '))+'. Add them in the “Staff emails” tab of the school sheet so they get the morning email.</p>':'<p class="hint">Every teacher has a school email, so they will all be in the morning email on the days they teach '+esc(x.name)+'.</p>'));oocLoad();});};
   if(res.ab)askWeek(send);else send('A');});};
  rd.readAsArrayBuffer(f);};
 /* today's email to the teachers, for the grades this person looks after */

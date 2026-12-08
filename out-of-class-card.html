@@ -83,6 +83,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--red);outline-off
 @keyframes ovp{50%{box-shadow:0 0 0 4px rgba(198,40,54,.3)}}
 .pwarn .info{background:var(--navy);color:#fff;border:0}.pwarn.blue>div{border-top-color:var(--navy)}.pwarn.blue h3{color:var(--navy)}
 .pwarn .big{font-size:22px;font-weight:bold;color:var(--no)}
+.where{font-size:12.5px;color:var(--navy);background:#eef3fb;border-radius:7px;padding:5px 8px;margin-top:5px}.where.none{background:#f3f4f6;color:var(--grey)}
 .secl{font-size:11px;font-weight:bold;text-transform:uppercase;letter-spacing:.04em;color:var(--grey);margin:10px 0 2px}
 .phead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .chip{font-size:12px;font-weight:bold;padding:3px 9px;border-radius:20px;background:#eef1f6;color:var(--grey)}
@@ -362,6 +363,8 @@ function renderPick(){var ml=monList(),g={};ml.forEach(function(x){var k=String(
  $('gradeNote').innerHTML=(n?n+' student'+(n>1?'s':'')+' on Out of Class monitoring today'+(GRADE==='all'?'':' in Grade '+esc(GRADE))+'.':'Nobody on Out of Class monitoring today'+(GRADE==='all'?'':' in Grade '+esc(GRADE))+'.')+
   (ROLE==='glc'?(isFull(GRADE)?' <b>Your grade:</b> you can change every entry.':' <b>Not your grade:</b> you can add trips in the lesson happening now and change only your own entries.'):'')+
   '<span class="legend">'+RORDER.filter(function(r){return r!=='Sent out of class';}).map(rtag).join('')+'</span>';}
+function whereLine(x,p){if(!x.les)return '';var l=x.les[p];
+ return l?'<div class="where">📍 Should be in <b>'+esc(l.s||'a lesson')+'</b>'+(l.t?' with <b>'+esc(l.t)+'</b>':'')+(l.r?' · Room '+esc(l.r):'')+'</div>':'<div class="where none">📍 No lesson on their timetable now</div>';}
 function entItem(e){var ok=canEdit(e),del=DELARM===e.id;
  return '<div class="ent '+rcls(e.reason)+'"><b>'+esc(BYID[e.sid]||'?')+'</b> '+rtag(e.reason)+(e.ovr?'<span class="ovrtag">Emergency</span>':'')+(e.mine?'<span class="mine">You</span>':'')+
   '<div class="'+(e.out&&!e.back?'still':'')+'">'+esc(timeTxt(e))+'</div><div class="who">'+esc(e.teacher||'')+(e.cmt&&e.src!=='card'?' · '+esc(e.cmt):'')+'</div>'+
@@ -374,7 +377,7 @@ function lessonCard(s,p){
  var shown={};
  stu.forEach(function(x){var sst=lessonState(s,p,x.grade);if(!sst.open)return;shown[x.id]=1;
   var open=ents.filter(function(e){return e.sid===x.id&&e.out&&!e.back;})[0];
-  h+='<div class="srow"><span class="nm">'+esc(x.name)+'</span> <span class="muted">G'+esc(x.grade||'')+(x.hr?' · '+esc(x.hr):'')+'</span>';
+  h+='<div class="srow"><span class="nm">'+esc(x.name)+'</span> <span class="muted">G'+esc(x.grade||'')+(x.hr?' · '+esc(x.hr):'')+'</span>'+whereLine(x,p);
   if(open)h+='<div class="outnow '+rcls(open.reason)+(overLimit(open)?' over':'')+'"><span>'+(overLimit(open)?'⚠ Over 5 min · intervention · ':'')+(RICON[open.reason]||'')+' '+esc(open.reason)+' · '+esc(timeTxt(open))+(TIMED[open.reason]&&!overLimit(open)?' · back by '+backBy(open.out):'')+'</span>'+(canEdit(open)?'<button class="btn red small" data-back="'+open.id+'">Back</button>':'')+'</div>';
   else h+='<div class="rbs">'+quickReasons().map(function(r){return '<button type="button" class="rb '+rcls(r)+'" data-quick="'+esc(x.id)+'" data-p="'+p+'" data-r="'+esc(r)+'">'+(RICON[r]||'')+'<br>'+esc(r==='Office / Reception'?'Office':r==='Sent out of class'?'Sent out':r)+'</button>';}).join('')+'</div>';
   h+='</div>';});
