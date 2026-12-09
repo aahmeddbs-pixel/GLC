@@ -831,20 +831,26 @@ function periodOf(lbl){
 }
 function parseCell(txt){
  var lines=String(txt||'').split(/\r?\n|\s\|\s|;/).map(function(x){return x.replace(/\s+/g,' ').trim();}).filter(Boolean);
- if(lines.length===1&&/\s[-–]\s|,\s/.test(lines[0]))lines=lines[0].split(/\s[-–]\s|,\s/).map(function(x){return x.trim();}).filter(Boolean);
- var o={subj:'',teacher:'',room:''},rest=[],rc=[],tAt=-1;
- lines.forEach(function(l,i){
-  if(/^\d$/.test(l)||/^\d{1,2}[A-Z]{1,2}\s*\/\S+$/.test(l)||/^[✉\u{1F4F1}☰\s]+$/u.test(l))return;
-  var rm=/^(?:room|rm)\.?\s*(.+)$/i.exec(l);
-  if(rm||/^[A-Z]{0,3}[ -]?\d{2,4}[A-Z]?$/.test(l)){var v=rm?rm[1].trim():l;rc.push({v:v,i:i,three:/^\D{0,3}\d{3}\D?$/.test(v.replace(/\s/g,''))});return;}
-  if(!o.teacher&&/^(mr|ms|mrs|miss|dr|mme|mx)\.?\s+\S/i.test(l)){var t3=/\s(\d{3})$/.exec(l);if(t3){rc.push({v:t3[1],i:i+0.5,three:true});l=l.slice(0,-t3[0].length).trim();}o.teacher=l;tAt=i;return;}
-  var em=/\b(?:room|rm)\.?\s*([A-Z]?\d{2,4}[A-Z]?)\b/i.exec(l);if(em){rc.push({v:em[1],i:i,three:/^\D?\d{3}\D?$/.test(em[1])});l=l.replace(em[0],'').trim();}
-  var tm=/\b((?:Mr|Ms|Mrs|Miss|Dr)\.?\s+[A-Z][\w'’-]+(?:\s+[A-Z][\w'’-]+)?)/.exec(l);if(!o.teacher&&tm){o.teacher=tm[1];tAt=i;l=l.replace(tm[0],'').replace(/[\s,–-]+$/,'').trim();var t4=/^(\d{3})\b/.exec(l);if(t4){rc.push({v:t4[1],i:i+0.5,three:true});l=l.slice(t4[0].length).trim();}}
+ if(lines.length===1&&/\s[-–]\s|,\s/.test(lines[0])&&!/^\d{3}\s*[-–]/.test(lines[0]))lines=lines[0].split(/\s[-–]\s|,\s/).map(function(x){return x.trim();}).filter(Boolean);
+ var o={subj:'',teacher:'',room:''},rest=[],rc=[];
+ lines.forEach(function(l){
+  /* numbers of 1 or 2 digits are never rooms (iSAMS prints a running number in each box): drop them */
+  if(/^\d{1,2}$/.test(l)||/^\d{1,2}[A-Z]{1,2}\s*\/\S+$/.test(l)||/^[✉\u{1F4F1}☰\s]+$/u.test(l))return;
+  /* a room: "311", "Room 311", "323 - Design Room (IT)", "002 Science Lab" (always 3 digits) */
+  var rm=/^(?:room|rm)\.?\s*:?\s*(\d{3})\b/i.exec(l)||/^(\d{3})$/.exec(l);
+  if(rm){rc.push({v:rm[1],sc:2});return;}
+  var rn=/^(\d{3})\s*(?:[-–]\s*)?((?:[A-Z][\w&'’()\/.-]*|\(.*?\))(?:\s+(?:[A-Z][\w&'’()\/.-]*|\(.*?\)|[a-z]+))*)?$/.exec(l);
+  if(rn&&/\b(room|lab|bridge|hall|gym|studio|library|base|suite|centre|center|court|pool|theatre|theater|class|block)\b/i.test(l)){rc.push({v:rn[1],sc:3});return;}
+  var lead=/^(\d{3})\s*[-–]\s*(.+?\b(?:room|lab|bridge|hall|gym|studio|library|base|suite|centre|center|court|pool|theatre|theater)\b(?:\s*\([^)]*\))?)\s+(.+)$/i.exec(l);
+  if(lead){rc.push({v:lead[1],sc:3});l=lead[3];}
+  if(!o.teacher&&/^(mr|ms|mrs|miss|dr|mme|mx)\.?\s+\S/i.test(l)){var t3=/\s(\d{3})$/.exec(l);if(t3){rc.push({v:t3[1],sc:2});l=l.slice(0,-t3[0].length).trim();}o.teacher=l.replace(/\s+\d{1,2}$/,'');return;}
+  var em=/\b(?:room|rm)\.?\s*:?\s*(\d{3})\b/i.exec(l);if(em){rc.push({v:em[1],sc:2});l=l.replace(em[0],'').trim();}
+  var tm=/\b((?:Mr|Ms|Mrs|Miss|Dr)\.?\s+[A-Z][\w'’-]+(?:\s+[A-Z][\w'’-]+)?)/.exec(l);if(!o.teacher&&tm){o.teacher=tm[1];l=l.replace(tm[0],'').replace(/[\s,–-]+$/,'').trim();var t4=/^(\d{3})\b/.exec(l);if(t4){rc.push({v:t4[1],sc:2});l=l.slice(t4[0].length).trim();}}
+  l=l.replace(/\s+\d{1,2}$/,'');
   if(l)rest.push(l);
  });
-  var r3=rc.filter(function(c){return c.three;}),pick=r3.length?r3[r3.length-1]:rc[rc.length-1];   /* the room is the 3-digit number at the bottom of the lesson box */
- if(pick)o.room=pick.v.replace(/^(room|rm)\.?\s*/i,'');
- /* a teacher always comes with Mr/Ms/Mrs/Miss/Dr; lines without one are the subject name wrapped over several lines */
+ /* the room is the 3-digit number in the lesson box: a named room first, otherwise the bottom 3-digit number */
+ if(rc.length){var best=rc.filter(function(c){return c.sc===3;});o.room=(best.length?best[0]:rc[rc.length-1]).v;}
  if(rest.length){o.subj=rest.join(' ').replace(/\s+/g,' ').replace(/\s*[-–]\s*$/,'').trim();}
  return o;
 }
@@ -917,8 +923,11 @@ function ttFromRows(rows){
  if(!hrDone)Object.keys(raw).some(function(k){if(!/-0$/.test(k))return false;var t=String(raw[k]).replace(/\s+/g,' ').trim(),m1=/^(\d{1,2}[A-Za-z])/.exec(t.replace(/^(\d)\s+([A-Za-z])/,'$1$2')),m2=/(\d+)\s*$/.exec(t.split(/\n/)[0])||/(\d+)\s*$/.exec(t);
   if(m1&&m2){var hr=(m1[1].length===2&&/^1[0-2]/.test(t)?t.slice(0,3):m1[1]).toUpperCase()+m2[1];if(/^(6|7|8|9|10|11|12)[A-Z]\d+$/.test(hr)){info.cls=hr;info.grade=/^\d+/.exec(hr)[0];return true;}}return false;});
  Object.keys(raw).forEach(function(k){var c=parseCell(raw[k]);if(c.teacher||c.subj){out.tt[k]=c.teacher||'';out.subj[k]=c.subj||'';out.room[k]=c.room||'';out.n++;}});
- /* homeroom: Mr Ahmed in room 311 replaces Ms Delladonne */
- Object.keys(out.tt).forEach(function(k){if(/-0$/.test(k)&&/del+a\s*-?\s*don+e?/i.test(out.tt[k]||'')){out.tt[k]='Mr Ahmed';out.room[k]='311';}});
+ /* homeroom is with Mr Ahmed in room 311 (replaces Ms Delladonne), every day, both weeks */
+ Object.keys(out.tt).forEach(function(k){if(/-0$/.test(k)||/d[ae]l+[ae]\s*-?\s*don+e?/i.test(out.tt[k]||'')||/^home\s*room/i.test(out.subj[k]||'')){out.tt[k]='Mr Ahmed';out.room[k]='311';}});
+ /* a lesson with no 3-digit room takes the room of the same subject and teacher elsewhere in the timetable */
+ var known={};Object.keys(out.tt).forEach(function(k){if(/^\d{3}$/.test(out.room[k]||''))known[(out.subj[k]||'')+'|'+(out.tt[k]||'')]=out.room[k];});
+ Object.keys(out.tt).forEach(function(k){if(!/^\d{3}$/.test(out.room[k]||'')){out.room[k]=known[(out.subj[k]||'')+'|'+(out.tt[k]||'')]||'';}});
  var wl={};weeks.forEach(function(w){if(w)wl[w]=1;});out.ab=Object.keys(wl).length>=2;
  if(!out.ab)['tt','subj','room'].forEach(function(f){var o2={};Object.keys(out[f]).forEach(function(k){o2[k.replace(/^[AB]-/,'')]=out[f][k];});out[f]=o2;});
  return out;
@@ -990,7 +999,7 @@ function sdDraw(){var r=SD.r,s=r.student,d=r.d,dow=new Date(d+'T12:00:00').getDa
   '<p class="hint" style="margin:0">'+E.length+' trip'+(E.length===1?'':'s')+' out of class · '+tot+' min out'+(iv?' · '+iv+' intervention'+(iv>1?'s':''):'')+(s.from<=d&&s.until>=d?'':' · not on Out of Class monitoring this day')+(L===null?' · <b>no timetable uploaded</b>':'')+'. As the GLC you can change or delete any trip, and add missing ones.</p>';
  if(dow===0||dow===6){h+='<p class="hint">Weekend: no lessons.</p>';$('oxBody').innerHTML=h;return;}
  h+='<div class="sdlab"><span>Reason</span><span>Out</span><span>Back</span><span>Comment</span><span></span></div>';
- for(var p=0;p<=maxP;p++){var les=(L||[]).filter(function(l){return l.p===p;})[0];if(les&&p===0&&/del+a\s*-?\s*don+e?/i.test(les.teacher||'')){les=Object.assign({},les,{teacher:'Mr Ahmed',room:'311',r:'311'});}var ents=E.filter(function(e){return +e.p===p;}).sort(function(a,b){return (a.out||'').localeCompare(b.out||'');});
+ for(var p=0;p<=maxP;p++){var les=(L||[]).filter(function(l){return l.p===p;})[0];if(les&&(p===0||/d[ae]l+[ae]\s*-?\s*don+e?/i.test(les.teacher||'')||/^home\s*room/i.test(les.subj||''))){les=Object.assign({},les,{teacher:'Mr Ahmed',room:'311',r:'311'});}if(les&&!/^\d{3}$/.test(String(les.room||les.r||'').trim())){les=Object.assign({},les,{room:'',r:''});}var ents=E.filter(function(e){return +e.p===p;}).sort(function(a,b){return (a.out||'').localeCompare(b.out||'');});
   if(SD.add===p)ents=ents.concat([{id:'',p:p,reason:'Toilet',out:'',back:'',cmt:'',_new:1}]);
   h+='<div class="sdles'+(ents.length?' has':'')+'"><h4>'+(p?'Period '+p:'Homeroom')+' <small>· '+OOC_T[p][0]+'–'+(dow===5&&p===4?'12:05':OOC_T[p][1])+(les?' · 📍 '+esc(les.subj||'Lesson')+(les.teacher?' · 👤 '+esc(les.teacher):'')+((les.room||les.r)?' · 🚪 '+esc(/^room\b/i.test(les.room||les.r)?(les.room||les.r):'Room '+(les.room||les.r)):''):'')+'</small></h4>'+
    ents.map(function(e){var card=e.src==='card',id=e.id||'new';return '<div class="sdrow'+(card?' card0':'')+'" data-sdrow="'+esc(id)+'"><select data-f="reason"'+(card?' disabled':'')+'>'+OOC_RS.map(function(x){return '<option'+(x===e.reason?' selected':'')+'>'+esc(x)+'</option>';}).join('')+'</select>'+
@@ -1046,10 +1055,10 @@ $('oocTTFile').onchange=function(){var f=this.files[0],x=TTFOR;this.value='';if(
   roomCheck(x,res,tt,function(){if(res.ab)askWeek(send);else send('A');});});};
 /* before a timetable is saved the GLC sees every lesson with its room and can correct any room, so the card always shows the right one */
 function roomCheck(x,res,tt,go){var D=[['Mon','Monday',7],['Tue','Tuesday',7],['Wed','Wednesday',7],['Thu','Thursday',7],['Fri','Friday',4]],wks=res.ab?['A','B']:[''];
- var h='<h2 style="margin:0 30px 6px 0">Check the rooms for '+esc(x.name)+'</h2><p class="hint" style="margin:0 0 10px">These are the lessons read from the timetable. <b>Check every room against the PDF</b> and correct any that are wrong (type the room number). Teachers see exactly these rooms on the Out of Class card.</p>';
+ var h='<h2 style="margin:0 30px 6px 0">Check the rooms for '+esc(x.name)+'</h2><p class="hint" style="margin:0 0 10px">These are the lessons read from the timetable. Rooms are always <b>3 digits</b>; any box outlined in red has no room yet. <b>Check every room against the PDF</b> and type the 3-digit room where it is missing or wrong. Teachers see exactly these rooms on the Out of Class card.</p>';
  wks.forEach(function(w){h+=(w?'<h3 style="margin:12px 0 6px">Week '+w+'</h3>':'')+'<div style="overflow:auto"><table class="tbl" style="width:100%;font-size:12px;border-collapse:collapse"><tr><th></th>'+D.map(function(d){return '<th>'+d[1]+'</th>';}).join('')+'</tr>';
   for(var p=0;p<=7;p++){h+='<tr><th style="white-space:nowrap">'+(p?'P'+p:'HR')+'</th>'+D.map(function(d){var k=(w?w+'-':'')+d[0]+'-'+p,c=tt[k];if(p>d[2])return '<td style="background:#f4f6f9"></td>';if(!c)return '<td class="hint" style="text-align:center">–</td>';
-   return '<td style="vertical-align:top;min-width:110px;border-top:1px solid var(--line);padding:4px"><b>'+esc(c.s||'')+'</b><br><span class="hint" style="margin:0">'+esc(c.t||'')+'</span><br>🚪 <input data-rk="'+esc(k)+'" value="'+esc(c.r||'')+'" placeholder="Room" style="width:70px;padding:2px 4px;font-size:12px'+(c.r?'':';border-color:var(--no)')+'"></td>';}).join('')+'</tr>';}
+   return '<td style="vertical-align:top;min-width:110px;border-top:1px solid var(--line);padding:4px"><b>'+esc(c.s||'')+'</b><br><span class="hint" style="margin:0">'+esc(c.t||'')+'</span><br>🚪 <input data-rk="'+esc(k)+'" value="'+esc(c.r||'')+'" placeholder="Room" style="width:70px;padding:2px 4px;font-size:12px'+(/^\d{3}$/.test(c.r||'')?'':';border-color:var(--no)')+'"></td>';}).join('')+'</tr>';}
   h+='</table></div>';});
  h+='<p style="margin-top:12px"><button class="btn" id="rcOk">✓ Rooms are correct: save the timetable</button> <button class="btn ghost" id="rcNo">Cancel</button></p>';
  oxShow(h);$('rcNo').onclick=oxHide;$('rcOk').onclick=function(){document.querySelectorAll('[data-rk]').forEach(function(i){var k=i.dataset.rk;if(tt[k])tt[k].r=i.value.trim().replace(/^(room|rm)\.?\s*/i,'');});go();};}
@@ -1298,20 +1307,26 @@ function periodOf(lbl){
 }
 function parseCell(txt){
  var lines=String(txt||'').split(/\r?\n|\s\|\s|;/).map(function(x){return x.replace(/\s+/g,' ').trim();}).filter(Boolean);
- if(lines.length===1&&/\s[-–]\s|,\s/.test(lines[0]))lines=lines[0].split(/\s[-–]\s|,\s/).map(function(x){return x.trim();}).filter(Boolean);
- var o={subj:'',teacher:'',room:''},rest=[],rc=[],tAt=-1;
- lines.forEach(function(l,i){
-  if(/^\d$/.test(l)||/^\d{1,2}[A-Z]{1,2}\s*\/\S+$/.test(l)||/^[✉\u{1F4F1}☰\s]+$/u.test(l))return;
-  var rm=/^(?:room|rm)\.?\s*(.+)$/i.exec(l);
-  if(rm||/^[A-Z]{0,3}[ -]?\d{2,4}[A-Z]?$/.test(l)){var v=rm?rm[1].trim():l;rc.push({v:v,i:i,three:/^\D{0,3}\d{3}\D?$/.test(v.replace(/\s/g,''))});return;}
-  if(!o.teacher&&/^(mr|ms|mrs|miss|dr|mme|mx)\.?\s+\S/i.test(l)){var t3=/\s(\d{3})$/.exec(l);if(t3){rc.push({v:t3[1],i:i+0.5,three:true});l=l.slice(0,-t3[0].length).trim();}o.teacher=l;tAt=i;return;}
-  var em=/\b(?:room|rm)\.?\s*([A-Z]?\d{2,4}[A-Z]?)\b/i.exec(l);if(em){rc.push({v:em[1],i:i,three:/^\D?\d{3}\D?$/.test(em[1])});l=l.replace(em[0],'').trim();}
-  var tm=/\b((?:Mr|Ms|Mrs|Miss|Dr)\.?\s+[A-Z][\w'’-]+(?:\s+[A-Z][\w'’-]+)?)/.exec(l);if(!o.teacher&&tm){o.teacher=tm[1];tAt=i;l=l.replace(tm[0],'').replace(/[\s,–-]+$/,'').trim();var t4=/^(\d{3})\b/.exec(l);if(t4){rc.push({v:t4[1],i:i+0.5,three:true});l=l.slice(t4[0].length).trim();}}
+ if(lines.length===1&&/\s[-–]\s|,\s/.test(lines[0])&&!/^\d{3}\s*[-–]/.test(lines[0]))lines=lines[0].split(/\s[-–]\s|,\s/).map(function(x){return x.trim();}).filter(Boolean);
+ var o={subj:'',teacher:'',room:''},rest=[],rc=[];
+ lines.forEach(function(l){
+  /* numbers of 1 or 2 digits are never rooms (iSAMS prints a running number in each box): drop them */
+  if(/^\d{1,2}$/.test(l)||/^\d{1,2}[A-Z]{1,2}\s*\/\S+$/.test(l)||/^[✉\u{1F4F1}☰\s]+$/u.test(l))return;
+  /* a room: "311", "Room 311", "323 - Design Room (IT)", "002 Science Lab" (always 3 digits) */
+  var rm=/^(?:room|rm)\.?\s*:?\s*(\d{3})\b/i.exec(l)||/^(\d{3})$/.exec(l);
+  if(rm){rc.push({v:rm[1],sc:2});return;}
+  var rn=/^(\d{3})\s*(?:[-–]\s*)?((?:[A-Z][\w&'’()\/.-]*|\(.*?\))(?:\s+(?:[A-Z][\w&'’()\/.-]*|\(.*?\)|[a-z]+))*)?$/.exec(l);
+  if(rn&&/\b(room|lab|bridge|hall|gym|studio|library|base|suite|centre|center|court|pool|theatre|theater|class|block)\b/i.test(l)){rc.push({v:rn[1],sc:3});return;}
+  var lead=/^(\d{3})\s*[-–]\s*(.+?\b(?:room|lab|bridge|hall|gym|studio|library|base|suite|centre|center|court|pool|theatre|theater)\b(?:\s*\([^)]*\))?)\s+(.+)$/i.exec(l);
+  if(lead){rc.push({v:lead[1],sc:3});l=lead[3];}
+  if(!o.teacher&&/^(mr|ms|mrs|miss|dr|mme|mx)\.?\s+\S/i.test(l)){var t3=/\s(\d{3})$/.exec(l);if(t3){rc.push({v:t3[1],sc:2});l=l.slice(0,-t3[0].length).trim();}o.teacher=l.replace(/\s+\d{1,2}$/,'');return;}
+  var em=/\b(?:room|rm)\.?\s*:?\s*(\d{3})\b/i.exec(l);if(em){rc.push({v:em[1],sc:2});l=l.replace(em[0],'').trim();}
+  var tm=/\b((?:Mr|Ms|Mrs|Miss|Dr)\.?\s+[A-Z][\w'’-]+(?:\s+[A-Z][\w'’-]+)?)/.exec(l);if(!o.teacher&&tm){o.teacher=tm[1];l=l.replace(tm[0],'').replace(/[\s,–-]+$/,'').trim();var t4=/^(\d{3})\b/.exec(l);if(t4){rc.push({v:t4[1],sc:2});l=l.slice(t4[0].length).trim();}}
+  l=l.replace(/\s+\d{1,2}$/,'');
   if(l)rest.push(l);
  });
-  var r3=rc.filter(function(c){return c.three;}),pick=r3.length?r3[r3.length-1]:rc[rc.length-1];   /* the room is the 3-digit number at the bottom of the lesson box */
- if(pick)o.room=pick.v.replace(/^(room|rm)\.?\s*/i,'');
- /* a teacher always comes with Mr/Ms/Mrs/Miss/Dr; lines without one are the subject name wrapped over several lines */
+ /* the room is the 3-digit number in the lesson box: a named room first, otherwise the bottom 3-digit number */
+ if(rc.length){var best=rc.filter(function(c){return c.sc===3;});o.room=(best.length?best[0]:rc[rc.length-1]).v;}
  if(rest.length){o.subj=rest.join(' ').replace(/\s+/g,' ').replace(/\s*[-–]\s*$/,'').trim();}
  return o;
 }
@@ -1384,8 +1399,11 @@ function ttFromRows(rows){
  if(!hrDone)Object.keys(raw).some(function(k){if(!/-0$/.test(k))return false;var t=String(raw[k]).replace(/\s+/g,' ').trim(),m1=/^(\d{1,2}[A-Za-z])/.exec(t.replace(/^(\d)\s+([A-Za-z])/,'$1$2')),m2=/(\d+)\s*$/.exec(t.split(/\n/)[0])||/(\d+)\s*$/.exec(t);
   if(m1&&m2){var hr=(m1[1].length===2&&/^1[0-2]/.test(t)?t.slice(0,3):m1[1]).toUpperCase()+m2[1];if(/^(6|7|8|9|10|11|12)[A-Z]\d+$/.test(hr)){info.cls=hr;info.grade=/^\d+/.exec(hr)[0];return true;}}return false;});
  Object.keys(raw).forEach(function(k){var c=parseCell(raw[k]);if(c.teacher||c.subj){out.tt[k]=c.teacher||'';out.subj[k]=c.subj||'';out.room[k]=c.room||'';out.n++;}});
- /* homeroom: Mr Ahmed in room 311 replaces Ms Delladonne */
- Object.keys(out.tt).forEach(function(k){if(/-0$/.test(k)&&/del+a\s*-?\s*don+e?/i.test(out.tt[k]||'')){out.tt[k]='Mr Ahmed';out.room[k]='311';}});
+ /* homeroom is with Mr Ahmed in room 311 (replaces Ms Delladonne), every day, both weeks */
+ Object.keys(out.tt).forEach(function(k){if(/-0$/.test(k)||/d[ae]l+[ae]\s*-?\s*don+e?/i.test(out.tt[k]||'')||/^home\s*room/i.test(out.subj[k]||'')){out.tt[k]='Mr Ahmed';out.room[k]='311';}});
+ /* a lesson with no 3-digit room takes the room of the same subject and teacher elsewhere in the timetable */
+ var known={};Object.keys(out.tt).forEach(function(k){if(/^\d{3}$/.test(out.room[k]||''))known[(out.subj[k]||'')+'|'+(out.tt[k]||'')]=out.room[k];});
+ Object.keys(out.tt).forEach(function(k){if(!/^\d{3}$/.test(out.room[k]||'')){out.room[k]=known[(out.subj[k]||'')+'|'+(out.tt[k]||'')]||'';}});
  var wl={};weeks.forEach(function(w){if(w)wl[w]=1;});out.ab=Object.keys(wl).length>=2;
  if(!out.ab)['tt','subj','room'].forEach(function(f){var o2={};Object.keys(out[f]).forEach(function(k){o2[k.replace(/^[AB]-/,'')]=out[f][k];});out[f]=o2;});
  return out;
