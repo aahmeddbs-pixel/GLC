@@ -256,7 +256,7 @@ function load(quiet){
   if(!r.ok){if(FROM_PW){sessionStorage.removeItem('ooc_glc');K='';showLogin('Password not accepted.');}else{badge('Link not valid','err');$('dayView').innerHTML='<div class="card"><p class="err">'+esc(r.error||'Could not open the card.')+'</p></div>';}return;}
   var first=!ROLE;ROLE=r.role;if(first)fillWeeks();ENTRIES=r.entries||[];
   var sig={},nw=0;ENTRIES.forEach(function(e){sig[e.id]=[e.reason,e.out,e.back,e.cmt,e.p,e.d].join('|');});if(SEEN){FRESH={};Object.keys(sig).forEach(function(k){if(SEEN[k]!==sig[k]){FRESH[k]=1;nw++;}});}SEEN=sig;DAYSOFF=r.daysOff||{};TODAY=r.today;
-  if(r.students){STUDENTS=r.students;BYID={};BYNAME={};STUDENTS.forEach(function(s){BYID[s.id]=s.name;BYNAME[s.name.toLowerCase()]=s.id;});if(r.extra)Object.keys(r.extra).forEach(function(k){if(!BYID[k])BYID[k]=r.extra[k];});
+  if(r.students){STUDENTS=r.students;STUDENTS.forEach(function(x){var h=x.les&&x.les[0];if(h&&/del+a\s*-?\s*don+e?/i.test(h.t||'')){h.t='Mr Ahmed';h.r='311';}});BYID={};BYNAME={};STUDENTS.forEach(function(s){BYID[s.id]=s.name;BYNAME[s.name.toLowerCase()]=s.id;});if(r.extra)Object.keys(r.extra).forEach(function(k){if(!BYID[k])BYID[k]=r.extra[k];});
    if(!$('roster').children.length)$('roster').innerHTML=STUDENTS.slice().sort(function(a,b){return a.name.localeCompare(b.name);}).map(function(s){return '<option value="'+esc(s.name)+'">';}).join('');}
   if(r.student){ME_STU=r.student;BYID[r.student.id]=r.student.name;}
   if(r.reasons)REASONS=r.reasons;
