@@ -237,7 +237,7 @@ tr.ooff td{color:#9aa1ad}
   <div class="card">
    <h2>Out of Class Monitoring</h2>
    <p class="hint" style="margin:0 0 10px">Students on this list show up for every teacher on the Out of Class card on the dates you choose, so each toilet, water, clinic or other trip out of a lesson is logged with times.</p>
-   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn mailbtn" type="button" data-omail="1">📧 Email today’s teachers</button><button class="btn" id="oocAddBtn">+ Add students</button><a class="btn ghost" id="oocOpen" target="_blank" rel="noopener">Open the teacher card</a><button class="btn ghost" type="button" data-orep="day">📊 End of day</button><button class="btn ghost" type="button" data-orep="week">📊 End of week</button><button class="btn ghost" type="button" data-osum="1">📄 Summary</button><input type="file" id="oocTTFile" accept=".pdf,application/pdf" hidden><span id="oocCopyOk" class="okmsg" style="align-self:center"></span></div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn mailbtn" type="button" data-omail="1">📧 Email today’s teachers</button><button class="btn" id="oocAddBtn">+ Add students</button><a class="btn ghost" id="oocOpen" target="_blank" rel="noopener">Open the teacher card</a><button class="btn ghost" type="button" id="oocTCopy">✏️ Copy teacher fill-in link</button><button class="btn ghost" type="button" data-orep="day">📊 End of day</button><button class="btn ghost" type="button" data-orep="week">📊 End of week</button><button class="btn ghost" type="button" data-osum="1">📄 Summary</button><input type="file" id="oocTTFile" accept=".pdf,application/pdf" hidden><span id="oocCopyOk" class="okmsg" style="align-self:center"></span></div>
    <div id="oocRepMsg" class="hint" style="margin:6px 0 0"></div>
    <div id="oocPick" class="hide" style="margin-top:14px;border-top:1px solid var(--line);padding-top:14px">
     <div class="grid">
@@ -285,7 +285,7 @@ tr.ooff td{color:#9aa1ad}
 </div>
 
 </div>
-<script>(function(){var V='20261209r7';window.__GLCV=V;try{fetch(location.pathname+'?fresh='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=/window\.__GLCV=V;|var V='([^']+)'/.exec(t);var n=/var V='([^']+)';window\.__GLCV/.exec(t);if(n&&n[1]!==V&&!/[?&]fresh=/.test(location.search)){var q=location.search?location.search+'&':'?';location.replace(location.pathname+q+'fresh='+Date.now()+location.hash);}}).catch(function(){});}catch(e){}})();</script>
+<script>(function(){var V='20261209r8';window.__GLCV=V;try{fetch(location.pathname+'?fresh='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=/window\.__GLCV=V;|var V='([^']+)'/.exec(t);var n=/var V='([^']+)';window\.__GLCV/.exec(t);if(n&&n[1]!==V&&!/[?&]fresh=/.test(location.search)){var q=location.search?location.search+'&':'?';location.replace(location.pathname+q+'fresh='+Date.now()+location.hash);}}).catch(function(){});}catch(e){}})();</script>
 <script>
 var API='https://script.google.com/macros/s/AKfycbzjtXrIUswR2UqPHj-eildRUCVEWteaXjDB4B0GhFOjoVGmQgtQQVjzrX9TohLG7dOf/exec';
 var CARD_PAGE=new URL('monitoring-card.html',location.href).href.split('?')[0];
@@ -643,7 +643,7 @@ function oocDraw(){var L=oocRank(OOC.list),live=L.filter(function(x){return x.li
     (isLive?'<div class="lbbar"><span style="width:'+Math.round(100*x.trips/mx)+'%"></span></div>':'')+
     '<div class="hint" style="margin:3px 0 0">'+st+(x.trips?' '+x.trips+' trip'+(x.trips>1?'s':'')+', '+x.mins+' min'+(why?' · '+esc(why):''):'')+'</div>'+(isLive?nowLine(x):'')+'</div>'+
    '<div class="lbscore">'+(isLive?'<b>'+x.trips+'</b><small>today</small>':'')+'</div>'+
-   '<div class="lbedit"><input type="date" data-of="'+idx+'" value="'+esc(x.from)+'" aria-label="From"> <input type="date" data-ou="'+idx+'" value="'+esc(x.until)+'" aria-label="Until"><div style="margin-top:4px"><button class="btn ghost sm" data-osave="'+idx+'">'+(x.on?'Save dates':'Add again')+'</button> '+(x.on?'<button class="btn red sm" data-orem="'+idx+'">Remove</button>':'')+'</div><div style="margin-top:4px"><button class="btn ghost sm" data-ott="'+idx+'" title="'+(x.tt?'Timetable uploaded'+(x.ttFile?': '+esc(x.ttFile):'')+'. Upload again to replace it.':'Upload the student’s iSAMS timetable PDF so their teachers get the morning email')+'">'+(x.tt?'📄 Timetable <span class="ttok">✓</span>':'📄 Upload timetable')+'</button></div></div></div>';};
+   '<div class="lbedit"><div style="margin-bottom:4px"><button class="btn ghost sm" data-oview="'+idx+'" title="Copy the view-only (parent) link for this student">👁 View-only link</button></div><input type="date" data-of="'+idx+'" value="'+esc(x.from)+'" aria-label="From"> <input type="date" data-ou="'+idx+'" value="'+esc(x.until)+'" aria-label="Until"><div style="margin-top:4px"><button class="btn ghost sm" data-osave="'+idx+'">'+(x.on?'Save dates':'Add again')+'</button> '+(x.on?'<button class="btn red sm" data-orem="'+idx+'">Remove</button>':'')+'</div><div style="margin-top:4px"><button class="btn ghost sm" data-ott="'+idx+'" title="'+(x.tt?'Timetable uploaded'+(x.ttFile?': '+esc(x.ttFile):'')+'. Upload again to replace it.':'Upload the student’s iSAMS timetable PDF so their teachers get the morning email')+'">'+(x.tt?'📄 Timetable <span class="ttok">✓</span>':'📄 Upload timetable')+'</button></div></div></div>';};
  var h=live.map(function(x,i){return row(x,i,true);}).join('')||'<div class="empty">Nobody is being monitored today.</div>';
  if(rest.length)h+='<div class="hint" style="margin:14px 0 6px;font-weight:600">Not being monitored today</div>'+rest.map(function(x,i){return row(x,i,false);}).join('');
  box.innerHTML=h;OOC.rank=rank;OOC.ptrips=ptr;
@@ -1007,6 +1007,13 @@ function ttAsk(ids){if(!ids||!ids.length){OOC.ttPending=null;return;}OOC.ttPendi
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-ottid],[data-ttnext]');if(!b||!ME)return;
  if(b.dataset.ttnext){ttAsk(OOC.ttPending||[]);return;}
  var id=b.dataset.ottid;TTFOR=(OOC.list||[]).filter(function(x){return x.id===id;})[0]||(OOC.stu||[]).filter(function(x){return x.id===id;})[0];if(TTFOR)$('oocTTFile').click();});
+/* ---------- Out of Class links: teacher fill-in (one for all staff) and view-only per student ---------- */
+function linkBox(title,link,note){oxShow('<h2 style="margin:0 30px 8px 0">'+title+'</h2><p class="hint" style="margin:0 0 8px">'+note+'</p><input type="text" readonly value="'+esc(link)+'" style="width:100%" id="lkTxt"><p style="margin-top:10px"><button class="btn" id="lkCopy">Copy link</button> <a class="btn ghost" href="'+esc(link)+'" target="_blank" rel="noopener">Open it</a></p>');
+ $('lkTxt').select();$('lkCopy').onclick=function(){var b=this;try{navigator.clipboard.writeText(link).then(function(){b.textContent='✓ Copied';});}catch(e){$('lkTxt').select();document.execCommand('copy');b.textContent='✓ Copied';}};}
+$('oocTCopy').onclick=function(){if(!OOC.tlink){alert('The teacher link has not loaded yet. Please try again in a moment.');return;}linkBox('✏️ Teacher fill-in link',OOC.tlink,'One link for every teacher. Teachers pick the grade and the student, type their name, and record trips in the lesson happening now.');};
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-oview]');if(!b||!ME)return;var x=OOC.list[+b.dataset.oview];if(!x)return;b.disabled=true;
+ api({action:'oocParentLink',k:K,s:x.id},function(r){b.disabled=false;if(!r||!r.ok||!r.link){alert((r&&r.error)||'Could not make the link. Open the teacher card as GLC, then use Details → Copy parent link.');return;}
+  linkBox('👁 View-only link · '+esc(x.name),r.link,'Read-only: shows '+esc(x.name)+'’s week lesson by lesson, filled in live as teachers record. Nothing can be changed from this link.');});});
 /* ---------- Out of Class: one student's day (GLC can change every trip), timetables, today's teacher email ---------- */
 function oxShow(h){$('oxBody').innerHTML=h;$('oxBox').classList.remove('hide');}
 function oxHide(){$('oxBox').classList.add('hide');SD=null;}
