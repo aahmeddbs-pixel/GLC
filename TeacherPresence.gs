@@ -105,3 +105,58 @@ function tpClean_(props) {
   var cut = Utilities.formatDate(new Date(Date.now() - TP_KEEP_DAYS * 864e5), 'Asia/Dubai', 'yyyy-MM-dd');
   props.getKeys().forEach(function (k) { if (/^tp_\d{4}-\d{2}-\d{2}$/.test(k) && k.slice(3) < cut) props.deleteProperty(k); });
 }
+
+/* ======================================================================
+ * One student, one record: a student can have more than one id (the G10
+ * roster id n…, the class-list id c…, a monitoring-card id k…). Trips saved
+ * under any of them now show everywhere: on the view-only (parent) link and
+ * on the GLC and teacher views, where every trip is shown under the id the
+ * card lists the student by. Today's lessons are also sent to the view-only link.
+ * ====================================================================== */
+var __oocTPGet__ = (typeof doGet === 'function') ? doGet : null;
+
+doGet = function (e) {
+  var p = (e && e.parameter) || {};
+  if (!__oocTPGet__) return ContentService.createTextOutput(JSON.stringify({ ok: false, error: 'TeacherPresence.gs must be the last file, below Code.gs' })).setMimeType(ContentService.MimeType.JSON);
+  var res = __oocTPGet__(e);
+  if (p.action !== 'oocLoad') return res;
+  var r; try { r = JSON.parse(res.getContent()); } catch (x) { return res; }
+  if (!r || !r.ok) return res;
+  try { tpUnify_(r, p); } catch (x) { console.log('OOC unify: ' + x); r.unifyErr = String(x && x.stack || x); }
+  return ContentService.createTextOutput(JSON.stringify(r)).setMimeType(ContentService.MimeType.JSON);
+};
+
+function tpKey_(name) { name = String(name || ''); return (typeof clsKey_ === 'function') ? clsKey_(name) : name.toLowerCase().replace(/[^a-z]/g, ''); }
+function tpNameOf_(sid) { try { return (typeof oocName_ === 'function') ? oocName_(sid) : ''; } catch (x) { return ''; } }
+
+function tpUnify_(r, p) {
+  var from = String(p.from || ''), to = String(p.to || ''), today = tpToday_();
+  if (r.role !== 'glc' && (!to || to > today)) to = today;
+  var cache = {}, keyOf = function (sid) { if (!(sid in cache)) cache[sid] = tpKey_(tpNameOf_(sid)); return cache[sid]; };
+
+  if (r.role === 'parent') {
+    var me = keyOf(p.s); r.unifyKey = me; if (!me) return;
+    var have = {}; (r.entries || []).forEach(function (x) { have[x.id] = 1; });
+    oocRows_().forEach(function (x) {
+      if (have[x.id] || x.sid === p.s) return;
+      if (from && x.d < from) return; if (to && x.d > to) return;
+      if (keyOf(x.sid) !== me) return;
+      var o = oocClean_(x); delete o.dev; delete o.uid; o.sid = p.s; r.entries.push(o);
+    });
+    /* today's lessons (subject, teacher, room) for the view-only link */
+    try {
+      if (typeof oocActiveToday_ === 'function' && typeof oocLesMap_ === 'function') {
+        oocActiveToday_().forEach(function (a) { if (!r.student.les && tpKey_(a.name) === me) r.student.les = oocLesMap_(a, today); });
+      }
+    } catch (x) {}
+    return;
+  }
+
+  /* GLC and teacher views: show each trip under the id the card lists the student by */
+  var canon = {};
+  (r.students || []).forEach(function (s) { var k = tpKey_(s.name); if (k && !canon[k]) canon[k] = s.id; });
+  (r.entries || []).forEach(function (x) {
+    var k = keyOf(x.sid), c = k && canon[k];
+    if (c && c !== x.sid) { x.sid0 = x.sid; x.sid = c; if (r.extra) delete r.extra[x.sid0]; }
+  });
+}
