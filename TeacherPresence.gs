@@ -43,12 +43,13 @@ function tpHash_(s) { return Utilities.base64EncodeWebSafe(Utilities.computeDige
 
 /* Who is this link? Uses the card's own sign-in (oocLoad), remembered for 10 minutes. Returns 'teacher', 'glc' or null. */
 function tpRole_(k, c) {
-  if (!k || typeof doGet !== 'function') return null;
+  if (!k || (typeof doGet !== 'function' && typeof oocRole_ !== 'function')) return null;
   var h = 'tpa_' + tpHash_(k), hit = c.get(h);
   if (hit === 'x') return null;
   if (hit) return hit;
   var r = null, d = tpToday_();
-  try {
+  if (typeof oocRole_ === 'function') { try { var ro = oocRole_({ k: k }); r = { ok: !!ro, role: ro }; } catch (x) { r = null; } }
+  if (!r) try {
     var res = doGet({ parameter: { action: 'oocLoad', k: k, from: d, to: d }, parameters: {} });
     r = JSON.parse(res.getContent());
   } catch (x) { r = null; }
