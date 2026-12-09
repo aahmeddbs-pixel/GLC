@@ -950,8 +950,32 @@ function rowsFromItems(items){
   return out;}
  function score(rs){var good=0;rs.forEach(function(r){r.slice(1).forEach(function(t){var L=String(t||'').split('\n').map(function(x){return x.trim();}).filter(Boolean);if(L.length<2)return;
    if(/^\d{3}(\b|$)/.test(L[L.length-1]))good++;if(/^\d{3}(\s*[-–]|\s+[A-Za-z])/.test(L[1]||'')&&L.length>2)good--;});});return good;}
+ /* best of all: every iSAMS lesson box has its cell number in its top-left corner. Each box runs from its cell number down to the next cell number in the same
+    day column, so nothing is ever cut too early or pushed into the lesson below. The cell numbers themselves are thrown away. */
+ var anc=anchorRows();if(anc)return rows.concat(anc);
  var A=build(true),B=build(false);
  return rows.concat(score(A)>=score(B)?A:B);
+ function anchorRows(){
+  if(!lab.length)return null;
+  var cols=cx.map(function(){return {nums:[],items:[]};});
+  body.forEach(function(i){if(i.x+i.w<=left+4)return;var c=i.x+i.w/2,bi=0,bd=1e9;cx.forEach(function(x,j){if(Math.abs(x-c)<bd){bd=Math.abs(x-c);bi=j;}});
+   if(/^\d{1,3}$/.test(i.s)&&c<cx[bi]-gap*0.25)cols[bi].nums.push(i);else cols[bi].items.push(i);});
+  var withNums=cols.filter(function(c){return c.nums.length>=3;}).length;if(withNums<Math.min(3,cols.length))return null;
+  var out=lab.map(function(l){var r=[l.s];heads.forEach(function(){r.push('');});return r;});
+  cols.forEach(function(col,j){
+   var nums=col.nums.slice().sort(function(a,b){return b.y-a.y;});
+   nums.forEach(function(nm,k){
+    var top=nm.y+4,bot=k+1<nums.length?nums[k+1].y+4:-1e9;
+    var txt=col.items.filter(function(i){return i.y<=top&&i.y>bot;}).sort(function(a,b){return b.y-a.y||a.x-b.x;}).map(function(i){return i.s;});
+    if(!txt.length)return;
+    /* the periods this box covers: every label whose line falls inside the box (a double lesson covers two); otherwise the nearest label */
+    var hit=[];lab.forEach(function(l,li){if(l.y<=top+2&&l.y>bot-2)hit.push(li);});
+    if(!hit.length){var mid=(top+Math.max(bot,top-80))/2,bi=0,bd=1e9;lab.forEach(function(l,li){if(Math.abs(l.y-mid)<bd){bd=Math.abs(l.y-mid);bi=li;}});hit=[bi];}
+    hit.forEach(function(li){out[li][j+1]=txt.join('\n');});
+   });
+  });
+  return out;
+ }
 }
 function rowsFromPdf(buf,cb){
  function go(){var lib=window.pdfjsLib;lib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
@@ -1053,7 +1077,7 @@ $('oocTTFile').onchange=function(){var f=this.files[0],x=TTFOR;this.value='';if(
   roomCheck(x,res,tt,function(){if(res.ab)askWeek(send);else send('A');});});};
 /* before a timetable is saved the GLC sees every lesson with its room and can correct any room, so the card always shows the right one */
 function roomCheck(x,res,tt,go){var D=[['Mon','Monday',7],['Tue','Tuesday',7],['Wed','Wednesday',7],['Thu','Thursday',7],['Fri','Friday',4]],wks=res.ab?['A','B']:[''];
- var h='<h2 style="margin:0 30px 6px 0">Check the rooms for '+esc(x.name)+'</h2><p class="hint" style="margin:0 0 10px">These are the lessons read from the timetable. Rooms are always <b>3 digits</b>; any box outlined in red has no room yet. <b>Check every room against the PDF</b> and type the 3-digit room where it is missing or wrong. Teachers see exactly these rooms on the Out of Class card.</p>';
+ var h='<h2 style="margin:0 30px 6px 0">Check the rooms for '+esc(x.name)+' <span class="hint" style="font-weight:400">(timetable reader v5)</span></h2><p class="hint" style="margin:0 0 10px">These are the lessons read from the timetable. Rooms are always <b>3 digits</b>; any box outlined in red has no room yet. <b>Check every room against the PDF</b> and type the 3-digit room where it is missing or wrong. Teachers see exactly these rooms on the Out of Class card.</p>';
  wks.forEach(function(w){h+=(w?'<h3 style="margin:12px 0 6px">Week '+w+'</h3>':'')+'<div style="overflow:auto"><table class="tbl" style="width:100%;font-size:12px;border-collapse:collapse"><tr><th></th>'+D.map(function(d){return '<th>'+d[1]+'</th>';}).join('')+'</tr>';
   for(var p=0;p<=7;p++){h+='<tr><th style="white-space:nowrap">'+(p?'P'+p:'HR')+'</th>'+D.map(function(d){var k=(w?w+'-':'')+d[0]+'-'+p,c=tt[k];if(p>d[2])return '<td style="background:#f4f6f9"></td>';if(!c)return '<td class="hint" style="text-align:center">–</td>';
    return '<td style="vertical-align:top;min-width:110px;border-top:1px solid var(--line);padding:4px"><b>'+esc(c.s||'')+'</b><br><span class="hint" style="margin:0">'+esc(c.t||'')+'</span><br>🚪 <input data-rk="'+esc(k)+'" value="'+esc(c.r||'')+'" placeholder="Room" style="width:70px;padding:2px 4px;font-size:12px'+(/^\d{3}$/.test(c.r||'')?'':';border-color:var(--no)')+'"></td>';}).join('')+'</tr>';}
@@ -1435,8 +1459,32 @@ function rowsFromItems(items){
   return out;}
  function score(rs){var good=0;rs.forEach(function(r){r.slice(1).forEach(function(t){var L=String(t||'').split('\n').map(function(x){return x.trim();}).filter(Boolean);if(L.length<2)return;
    if(/^\d{3}(\b|$)/.test(L[L.length-1]))good++;if(/^\d{3}(\s*[-–]|\s+[A-Za-z])/.test(L[1]||'')&&L.length>2)good--;});});return good;}
+ /* best of all: every iSAMS lesson box has its cell number in its top-left corner. Each box runs from its cell number down to the next cell number in the same
+    day column, so nothing is ever cut too early or pushed into the lesson below. The cell numbers themselves are thrown away. */
+ var anc=anchorRows();if(anc)return rows.concat(anc);
  var A=build(true),B=build(false);
  return rows.concat(score(A)>=score(B)?A:B);
+ function anchorRows(){
+  if(!lab.length)return null;
+  var cols=cx.map(function(){return {nums:[],items:[]};});
+  body.forEach(function(i){if(i.x+i.w<=left+4)return;var c=i.x+i.w/2,bi=0,bd=1e9;cx.forEach(function(x,j){if(Math.abs(x-c)<bd){bd=Math.abs(x-c);bi=j;}});
+   if(/^\d{1,3}$/.test(i.s)&&c<cx[bi]-gap*0.25)cols[bi].nums.push(i);else cols[bi].items.push(i);});
+  var withNums=cols.filter(function(c){return c.nums.length>=3;}).length;if(withNums<Math.min(3,cols.length))return null;
+  var out=lab.map(function(l){var r=[l.s];heads.forEach(function(){r.push('');});return r;});
+  cols.forEach(function(col,j){
+   var nums=col.nums.slice().sort(function(a,b){return b.y-a.y;});
+   nums.forEach(function(nm,k){
+    var top=nm.y+4,bot=k+1<nums.length?nums[k+1].y+4:-1e9;
+    var txt=col.items.filter(function(i){return i.y<=top&&i.y>bot;}).sort(function(a,b){return b.y-a.y||a.x-b.x;}).map(function(i){return i.s;});
+    if(!txt.length)return;
+    /* the periods this box covers: every label whose line falls inside the box (a double lesson covers two); otherwise the nearest label */
+    var hit=[];lab.forEach(function(l,li){if(l.y<=top+2&&l.y>bot-2)hit.push(li);});
+    if(!hit.length){var mid=(top+Math.max(bot,top-80))/2,bi=0,bd=1e9;lab.forEach(function(l,li){if(Math.abs(l.y-mid)<bd){bd=Math.abs(l.y-mid);bi=li;}});hit=[bi];}
+    hit.forEach(function(li){out[li][j+1]=txt.join('\n');});
+   });
+  });
+  return out;
+ }
 }
 function rowsFromPdf(buf,cb){
  function go(){var lib=window.pdfjsLib;lib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
