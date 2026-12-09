@@ -83,7 +83,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--red);outline-off
 @keyframes ovp{50%{box-shadow:0 0 0 4px rgba(198,40,54,.3)}}
 .pwarn .info{background:var(--navy);color:#fff;border:0}.pwarn.blue>div{border-top-color:var(--navy)}.pwarn.blue h3{color:var(--navy)}
 .pwarn .big{font-size:22px;font-weight:bold;color:var(--no)}
-.where{font-size:12.5px;color:var(--navy);background:#eef3fb;border-radius:7px;padding:5px 8px;margin-top:5px}.where.none{background:#f3f4f6;color:var(--grey)}
+.srow.wu{background:#fff8e6;border-radius:8px;padding:8px 8px 6px;margin:0 -8px}.srow .youtag{display:inline-block;margin-left:6px;font-size:11px;font-weight:bold;color:#fff;background:var(--navy);border-radius:9px;padding:1px 8px}.srow .lk{font-size:11.5px;color:var(--grey);margin-top:4px}.ent.fresh{animation:fresh 2.5s ease-out}@keyframes fresh{0%{box-shadow:0 0 0 3px #22c55e}100%{box-shadow:0 0 0 0 transparent}}.where{font-size:12.5px;color:var(--navy);background:#eef3fb;border-radius:7px;padding:5px 8px;margin-top:5px}.where.none{background:#f3f4f6;color:var(--grey)}
 .secl{font-size:11px;font-weight:bold;text-transform:uppercase;letter-spacing:.04em;color:var(--grey);margin:10px 0 2px}
 .phead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .chip{font-size:12px;font-weight:bold;padding:3px 9px;border-radius:20px;background:#eef1f6;color:var(--grey)}
@@ -195,7 +195,7 @@ var MN=['January','February','March','April','May','June','July','August','Septe
 
 var Q=new URLSearchParams(location.search),K=Q.get('k')||'',SID=Q.get('s')||'';
 var ROLE=null,STUDENTS=[],BYID={},BYNAME={},REASONS=[],ENTRIES=[],DAYSOFF={},TODAY='',WEEK=null,DAY=null,TLINK='',ME_STU=null;
-var FORM=null,DELARM=null,LOOK=null,BUSY=false,FULLG=[],GRADE='';
+var FRESH={},SEEN=null,FORM=null,DELARM=null,LOOK=null,BUSY=false,FULLG=[],GRADE='';
 var DEV=(function(){try{var d=localStorage.getItem('ooc_dev');if(!d){d='d'+Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('ooc_dev',d);}return d;}catch(x){return '';}})();
 
 function $(id){return document.getElementById(id);}
@@ -250,14 +250,15 @@ function load(quiet){
  var p={action:'oocLoad',k:K,from:WEEK,to:addD(WEEK,4),dev:DEV};if(SID)p.s=SID;
  return get(p).then(function(r){
   if(!r.ok){if(FROM_PW){sessionStorage.removeItem('ooc_glc');K='';showLogin('Password not accepted.');}else{badge('Link not valid','err');$('dayView').innerHTML='<div class="card"><p class="err">'+esc(r.error||'Could not open the card.')+'</p></div>';}return;}
-  var first=!ROLE;ROLE=r.role;if(first)fillWeeks();ENTRIES=r.entries||[];DAYSOFF=r.daysOff||{};TODAY=r.today;
+  var first=!ROLE;ROLE=r.role;if(first)fillWeeks();ENTRIES=r.entries||[];
+  var sig={},nw=0;ENTRIES.forEach(function(e){sig[e.id]=[e.reason,e.out,e.back,e.cmt,e.p,e.d].join('|');});if(SEEN){FRESH={};Object.keys(sig).forEach(function(k){if(SEEN[k]!==sig[k]){FRESH[k]=1;nw++;}});}SEEN=sig;DAYSOFF=r.daysOff||{};TODAY=r.today;
   if(r.students){STUDENTS=r.students;BYID={};BYNAME={};STUDENTS.forEach(function(s){BYID[s.id]=s.name;BYNAME[s.name.toLowerCase()]=s.id;});if(r.extra)Object.keys(r.extra).forEach(function(k){if(!BYID[k])BYID[k]=r.extra[k];});
    if(!$('roster').children.length)$('roster').innerHTML=STUDENTS.slice().sort(function(a,b){return a.name.localeCompare(b.name);}).map(function(s){return '<option value="'+esc(s.name)+'">';}).join('');}
   if(r.student){ME_STU=r.student;BYID[r.student.id]=r.student.name;}
   if(r.reasons)REASONS=r.reasons;
   FULLG=r.fullGrades||(r.role==='glc'?'all':[]);
   if(r.teacherLink){TLINK=r.teacherLink;$('tlink').value=TLINK;}
-  badge('Live ✓ '+nowHM());
+  badge((nw?'🔄 '+nw+' new update'+(nw>1?'s':'')+' · ':'')+'Live ✓ '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'}));
   render();
  }).catch(function(){badge('Offline, retrying','err');});
 }
@@ -277,7 +278,10 @@ function start(){
   /* parents and teachers always see the week the system sets: it moves on by itself */
   if(ROLE&&ROLE!=='glc'&&!FORM){var w=autoWeek(ROLE),d=autoDay(ROLE);if(w!==WEEK||(d&&d!==DAY&&isSchool(localToday()))){WEEK=w;DAY=d||firstSchoolDay(w);fillWeeks();}}
   load(true);
- },10000);
+ },8000);
+ /* the hub in the same browser tells the card at once when the GLC saves or deletes a trip */
+ try{if('BroadcastChannel' in window)new BroadcastChannel('glc_ooc').onmessage=function(){if(!SAVING)load(true);};}catch(x){}
+ window.addEventListener('storage',function(e){if(e.key==='glc_ooc_ping'&&!SAVING)load(true);});
  setInterval(function(){if(!document.hidden&&!FORM)render();},30000);
  document.addEventListener('visibilitychange',function(){if(!document.hidden&&!SAVING)load(true);});
 }
@@ -362,7 +366,7 @@ function renderPick(){var ml=monList(),g={};ml.forEach(function(x){var k=String(
  var tn=tNames();if($('tnames').children.length!==tn.length)$('tnames').innerHTML=tn.map(function(t){return '<option value="'+esc(t)+'">';}).join('');
  var n=ml.filter(function(x){return inGrade(x.grade);}).length;
  $('gradeNote').innerHTML=(n?n+' student'+(n>1?'s':'')+' on Out of Class monitoring today'+(GRADE==='all'?'':' in Grade '+esc(GRADE))+'.':'Nobody on Out of Class monitoring today'+(GRADE==='all'?'':' in Grade '+esc(GRADE))+'.')+
-  (ROLE==='glc'?(isFull(GRADE)?' <b>Your grade:</b> you see every student and can change every entry.':' <b>Not your grade:</b> you see only the students whose timetable has you in that lesson, add trips in the lesson happening now and change only your own entries.'):' You see only the students whose timetable has you in that lesson.')+
+  (ROLE==='glc'?(isFull(GRADE)?' <b>Your grade:</b> you see every student and can change every entry.':' <b>Not your grade:</b> you see every lesson’s subject, teacher and room, add trips only for students with you in the lesson happening now, and change only your own entries.'):' Every lesson shows where each monitored student should be: subject, teacher and room. You can record trips only for the students who are with you in the lesson happening now.')+
   '<span class="legend">'+RORDER.filter(function(r){return r!=='Sent out of class';}).map(rtag).join('')+'</span>';}
 /* a teacher sees a student only in the lessons where the student's timetable names them */
 function nmTok(n){return String(n||'').toLowerCase().replace(/[.,'’]/g,' ').replace(/\b(mr|ms|mrs|miss|dr|mme|mx|sir)\b/g,' ').split(/\s+/).filter(Boolean);}
@@ -371,27 +375,30 @@ function nameMatch(a,b){var x=nmTok(a),y=nmTok(b);if(!x.length||!y.length)return
 function withMe(x,p){if(ROLE==='glc'&&isFull(x.grade))return true;if(!x.les)return true;var l=x.les[p];return !!(l&&l.t&&nameMatch(l.t,myName()));}
 function tNames(){var o={};STUDENTS.forEach(function(x){if(x.les)Object.keys(x.les).forEach(function(k){var t=x.les[k].t;if(t)o[t]=1;});});return Object.keys(o).sort();}
 function whereLine(x,p){if(!x.les)return '<div class="where none">No timetable uploaded yet, so this student shows in every lesson</div>';var l=x.les[p];
- if(!x.les)return '';return l?'<div class="where">📍 Should be in <b>'+esc(l.s||'a lesson')+'</b>'+(l.t?' with <b>'+esc(l.t)+'</b>':'')+(l.r?' · Room '+esc(l.r):'')+'</div>':'<div class="where none">📍 No lesson on their timetable now</div>';}
+ if(!x.les)return '';return l?'<div class="where">📍 <b>'+esc(l.s||'Lesson')+'</b> · 👤 '+(l.t?'<b>'+esc(l.t)+'</b>':'<i>teacher not listed</i>')+' · 🚪 '+(l.r?'<b>'+esc(roomTxt(l.r))+'</b>':'<i>room not listed</i>')+'</div>':'<div class="where none">📍 No lesson on their timetable now</div>';}
+function roomTxt(r){r=String(r||'').trim();var m=/^(\d{2,4})\s*(?:-\s*)?(.*)$/.exec(r);return m?'Room '+m[1]+(m[2]?' ('+m[2]+')':''):(/^room\b/i.test(r)?r:'Room '+r);}
 function entItem(e){var ok=canEdit(e),del=DELARM===e.id;
- return '<div class="ent '+rcls(e.reason)+'"><b>'+esc(BYID[e.sid]||'?')+'</b> '+rtag(e.reason)+(e.ovr?'<span class="ovrtag">Emergency</span>':'')+(e.mine?'<span class="mine">You</span>':'')+
+ return '<div class="ent '+rcls(e.reason)+(FRESH[e.id]?' fresh':'')+'"><b>'+esc(BYID[e.sid]||'?')+'</b> '+rtag(e.reason)+(e.ovr?'<span class="ovrtag">Emergency</span>':'')+(e.mine?'<span class="mine">You</span>':'')+
   '<div class="'+(e.out&&!e.back?'still':'')+'">'+esc(timeTxt(e))+'</div><div class="who">'+esc(e.teacher||'')+(e.cmt&&e.src!=='card'?' · '+esc(e.cmt):'')+'</div>'+
   (e.src==='card'?'<div class="acts"><span class="fromcard">From monitoring card</span></div>':ok?'<div class="acts">'+(e.out&&!e.back?'<button class="btn red small" data-back="'+e.id+'">Back now</button>':'')+'<button class="btn ghost small" data-edit="'+e.id+'">Edit</button><button class="btn ghost small" data-del="'+e.id+'">'+(del?'Tap again to delete':'Delete')+'</button></div>':'')+'</div>';}
 function lessonCard(s,p){
  var st=lessonState(s,p,GRADE),now=isNow(s,p),today=s===localToday();
  var ents=dayEntries(s).filter(function(e){return +e.p===p&&inGrade(entG(e));}).sort(function(a,b){return (a.out||'').localeCompare(b.out||'');});
- var stu=today?monList().filter(function(x){return inGrade(x.grade)&&withMe(x,p);}):[],me=!!myName();
- if(!(ROLE==='glc'&&isFull(GRADE))){var vis={};monList().forEach(function(x){if(withMe(x,p))vis[x.id]=1;});ents=ents.filter(function(e){return e.mine||vis[e.sid]||(today?false:true);});}
+ var all=today?monList().filter(function(x){return inGrade(x.grade);}):[],stu=all.filter(function(x){return withMe(x,p);}),me=!!myName();
+ if(!(ROLE==='glc'&&isFull(GRADE))){var vis={};all.forEach(function(x){vis[x.id]=1;});ents=ents.filter(function(e){return e.mine||vis[e.sid]||(today?false:true);});}
  var h='<div class="pcard'+(now?' nowles':'')+(st.cls==='open'?' isopen':(st.open?'':' closed'))+'"><div class="phead"><b>'+pLabel(p)+'<span class="ptm">'+pTime(s,p)+'</span></b>'+(st.txt?'<span class="chip '+st.cls+'">'+st.txt+'</span>':'')+'</div>';
  var shown={};
- stu.forEach(function(x){var sst=lessonState(s,p,x.grade);if(!sst.open)return;shown[x.id]=1;
+ all.forEach(function(x){var sst=lessonState(s,p,x.grade),mine=withMe(x,p),act=sst.open&&mine,tag=mine&&x.les&&!(ROLE==='glc'&&isFull(x.grade));shown[x.id]=1;
   var open=ents.filter(function(e){return e.sid===x.id&&e.out&&!e.back;})[0];
-  h+='<div class="srow"><span class="nm">'+esc(x.name)+'</span> <span class="muted">G'+esc(x.grade||'')+(x.hr?' · '+esc(x.hr):'')+'</span>'+whereLine(x,p);
+  h+='<div class="srow'+(tag?' wu':'')+'"><span class="nm">'+esc(x.name)+'</span> <span class="muted">G'+esc(x.grade||'')+(x.hr?' · '+esc(x.hr):'')+'</span>'+(tag?'<span class="youtag">With you</span>':'')+whereLine(x,p);
+  if(!act){if(open)h+='<div class="outnow '+rcls(open.reason)+(overLimit(open)?' over':'')+'"><span>'+(RICON[open.reason]||'')+' Out now: '+esc(open.reason)+' · '+esc(timeTxt(open))+'</span></div>';else if(sst.open&&!mine)h+='<div class="lk">Recorded by the teacher they are with in this lesson.</div>';h+='</div>';return;}
   if(open)h+='<div class="outnow '+rcls(open.reason)+(overLimit(open)?' over':'')+'"><span>'+(overLimit(open)?'⚠ Over 5 min · intervention · ':'')+(RICON[open.reason]||'')+' '+esc(open.reason)+' · '+esc(timeTxt(open))+(TIMED[open.reason]&&!overLimit(open)?' · back by '+backBy(open.out):'')+'</span>'+(canEdit(open)?'<button class="btn red small" data-back="'+open.id+'">Back</button>':'')+'</div>';
   else h+='<div class="rbs">'+quickReasons().map(function(r){return '<button type="button" class="rb '+rcls(r)+'" data-quick="'+esc(x.id)+'" data-p="'+p+'" data-r="'+esc(r)+'">'+(RICON[r]||'')+'<br>'+esc(r==='Office / Reception'?'Office':r==='Sent out of class'?'Sent out':r)+'</button>';}).join('')+'</div>';
   h+='</div>';});
- if(today&&st.open&&!stu.length)h+='<p class="muted" style="margin:8px 0 0">'+(!me&&!(ROLE==='glc'&&isFull(GRADE))?'Type your name above (as on the timetable) to see the monitored students who are with you.':'No monitored students'+(GRADE==='all'?'':' in Grade '+esc(GRADE))+' are with you this lesson.')+'</p>';
+ if(today&&st.open&&all.length&&!stu.length&&!me&&!(ROLE==='glc'&&isFull(GRADE)))h+='<p class="muted" style="margin:8px 0 0">Type your name above (as on the timetable) to record trips for the students who are with you.</p>';
+ if(today&&st.open&&!all.length)h+='<p class="muted" style="margin:8px 0 0">'+(!me&&!(ROLE==='glc'&&isFull(GRADE))?'Type your name above (as on the timetable) to see the monitored students who are with you.':'No monitored students'+(GRADE==='all'?'':' in Grade '+esc(GRADE))+' are with you this lesson.')+'</p>';
  if(ents.length)h+='<div class="secl">Recorded this lesson ('+ents.length+')</div>'+ents.map(entItem).join('');
- else if(!(today&&st.open&&stu.length))h+='<p class="muted" style="margin:8px 0 0">No students recorded out of this lesson.</p>';
+ else if(!all.length)h+='<p class="muted" style="margin:8px 0 0">No students recorded out of this lesson.</p>';
  if(FORM&&FORM.d===s&&FORM.p===p)h+=($('theForm')?'<div id="formSlot"></div>':formHTML());
  else if(ROLE==='glc'&&isFull(GRADE)&&st.open&&GRADE!=='all')h+='<p style="margin:10px 0 0"><button class="btn ghost small" data-add="'+p+'">+ Another student</button></p>';
  return h+'</div>';}

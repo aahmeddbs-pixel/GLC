@@ -832,17 +832,19 @@ function periodOf(lbl){
 function parseCell(txt){
  var lines=String(txt||'').split(/\r?\n|\s\|\s|;/).map(function(x){return x.replace(/\s+/g,' ').trim();}).filter(Boolean);
  if(lines.length===1&&/\s[-–]\s|,\s/.test(lines[0]))lines=lines[0].split(/\s[-–]\s|,\s/).map(function(x){return x.trim();}).filter(Boolean);
- var o={subj:'',teacher:'',room:''},rest=[];
+ var o={subj:'',teacher:'',room:''},rest=[],rc=[];
  lines.forEach(function(l){
   if(/^\d$/.test(l)||/^\d{1,2}[A-Z]{1,2}\s*\/\S+$/.test(l)||/^[\u2709\u{1F4F1}\u2630\s]+$/u.test(l))return;
   var rm=/^(?:room|rm)\.?\s*(.+)$/i.exec(l);
-  if(!o.room&&(rm||/^[A-Z]{0,3}[ -]?\d{2,4}[A-Z]?$/.test(l))){o.room=rm?rm[1]:l;return;}
+  if(rm||/^[A-Z]{0,3}[ -]?\d{2,4}[A-Z]?$/.test(l)){rc.push({v:rm?rm[1]:l,sc:rm?3:(/\d{3,4}/.test(l)?2:1)});return;}
   if(!o.teacher&&/^(mr|ms|mrs|miss|dr|mme|mx)\.?\s+\S/i.test(l)){o.teacher=l;return;}
-  var em=/\b(?:room|rm)\.?\s*([A-Z]?\d{2,4}[A-Z]?)\b/i.exec(l);if(!o.room&&em){o.room=em[1];l=l.replace(em[0],'').trim();}
+  var em=/\b(?:room|rm)\.?\s*([A-Z]?\d{2,4}[A-Z]?)\b/i.exec(l);if(em){rc.push({v:em[1],sc:3});l=l.replace(em[0],'').trim();}
   var tm=/\b((?:Mr|Ms|Mrs|Miss|Dr)\.?\s+[A-Z][\w'’-]+(?:\s+[A-Z][\w'’-]+)?)/.exec(l);if(!o.teacher&&tm){o.teacher=tm[1];l=l.replace(tm[0],'').replace(/[\s,–-]+$/,'').trim();}
   if(l)rest.push(l);
  });
  /* a teacher always comes with Mr/Ms/Mrs/Miss/Dr; lines without one are the subject name wrapped over several lines */
+ /* the room: a labelled room (Room 203) first, then a 3–4 digit room, and only then a 2-digit number; never the first number seen */
+ if(rc.length){rc.sort(function(a,b){return b.sc-a.sc;});o.room=rc[0].v;}
  if(rest.length){o.subj=rest.join(' ').replace(/\s+/g,' ').replace(/\s*[-–]\s*$/,'').trim();}
  return o;
 }
@@ -896,7 +898,8 @@ function ttFromRows(rows){
  if(!segs.length)return {n:0,info:info,err:'I could not find the day names (Monday to Friday) in this timetable.'};
  var raw={},weeks=[];
  segs.forEach(function(sg,si){
-  var wk='';for(var b=sg.row;b>=Math.max(0,sg.row-4)&&!wk;b--){var m=/week\s*([AB])\b/i.exec(rows[b].join(' '));if(m)wk=m[1].toUpperCase();}
+  var wk='',top=si?segs[si-1].row+1:0;for(var b=sg.row;b>=top&&!wk;b--){var m=/week\s*([AB])\b/i.exec(rows[b].join(' '));if(m)wk=m[1].toUpperCase();}
+  if(!wk&&segs.length===2&&!Object.keys(sg.wkm||{}).length)wk=si?'B':'A';
   weeks.push(wk);
   var end=si+1<segs.length?segs[si+1].row:rows.length,first=Math.min.apply(null,Object.keys(sg.map).map(Number)),cur=null;
   for(var r=sg.row+1;r<end;r++){
@@ -974,7 +977,7 @@ function oxShow(h){$('oxBody').innerHTML=h;$('oxBox').classList.remove('hide');}
 function oxHide(){$('oxBox').classList.add('hide');SD=null;}
 $('oxClose').onclick=oxHide;$('oxBox').addEventListener('click',function(e){if(e.target===this)oxHide();});
 var SD=null,OOC_RS=['Toilet','Water','Clinic','Counsellor','Office / Reception','Sent out of class','Other'],OOC_T={0:['07:50','08:10'],1:['08:10','09:00'],2:['09:00','09:50'],3:['10:15','11:10'],4:['11:10','12:05'],5:['12:05','13:00'],6:['13:40','14:35'],7:['14:35','15:30']};
-function sdOpen(x){SD={id:x.id,name:x.name,d:todayIso()};oxShow('<p class="hint">Loading '+esc(x.name)+'…</p>');sdLoad();}
+function sdOpen(x){SD={saved:null,id:x.id,name:x.name,d:todayIso()};oxShow('<p class="hint">Loading '+esc(x.name)+'…</p>');sdLoad();}
 function sdLoad(){if(!SD)return;var me=SD;api({action:'hubOocStu',k:K,id:SD.id,d:SD.d},function(r){if(SD!==me)return;if(!r.ok){oxShow('<div class="err">'+esc(r.error==='Unknown action'?'This turns on after the next server update.':(r.error||'Could not load.'))+'</div>');return;}SD.r=r;sdDraw();});}
 function mDiff(a,b){var x=tMin(a),y=tMin(b);return x==null||y==null||y<x?null:y-x;}
 function sdDraw(){var r=SD.r,s=r.student,d=r.d,dow=new Date(d+'T12:00:00').getDay(),maxP=dow===5?4:7,E=r.entries||[],L=r.lessons;
@@ -987,31 +990,33 @@ function sdDraw(){var r=SD.r,s=r.student,d=r.d,dow=new Date(d+'T12:00:00').getDa
  h+='<div class="sdlab"><span>Reason</span><span>Out</span><span>Back</span><span>Comment</span><span></span></div>';
  for(var p=0;p<=maxP;p++){var les=(L||[]).filter(function(l){return l.p===p;})[0],ents=E.filter(function(e){return +e.p===p;}).sort(function(a,b){return (a.out||'').localeCompare(b.out||'');});
   if(SD.add===p)ents=ents.concat([{id:'',p:p,reason:'Toilet',out:'',back:'',cmt:'',_new:1}]);
-  h+='<div class="sdles'+(ents.length?' has':'')+'"><h4>'+(p?'Period '+p:'Homeroom')+' <small>· '+OOC_T[p][0]+'–'+(dow===5&&p===4?'12:05':OOC_T[p][1])+(les?' · '+esc(les.subj)+(les.teacher?' · '+esc(les.teacher):''):'')+'</small></h4>'+
+  h+='<div class="sdles'+(ents.length?' has':'')+'"><h4>'+(p?'Period '+p:'Homeroom')+' <small>· '+OOC_T[p][0]+'–'+(dow===5&&p===4?'12:05':OOC_T[p][1])+(les?' · 📍 '+esc(les.subj||'Lesson')+(les.teacher?' · 👤 '+esc(les.teacher):'')+((les.room||les.r)?' · 🚪 '+esc(/^room\b/i.test(les.room||les.r)?(les.room||les.r):'Room '+(les.room||les.r)):''):'')+'</small></h4>'+
    ents.map(function(e){var card=e.src==='card',id=e.id||'new';return '<div class="sdrow'+(card?' card0':'')+'" data-sdrow="'+esc(id)+'"><select data-f="reason"'+(card?' disabled':'')+'>'+OOC_RS.map(function(x){return '<option'+(x===e.reason?' selected':'')+'>'+esc(x)+'</option>';}).join('')+'</select>'+
     '<input type="time" data-f="out" value="'+esc(e.out||'')+'"'+(card?' disabled':'')+'><input type="time" data-f="back" value="'+esc(e.back||'')+'"'+(card?' disabled':'')+'>'+
     '<input type="text" data-f="cmt" maxlength="300" value="'+esc(card?'':e.cmt||'')+'" placeholder="'+(card?'From the monitoring card':'Comment')+'"'+(card?' disabled':'')+'>'+
     '<span class="acts">'+(card?'<span class="hint" style="margin:0">Change it on the monitoring card</span>':'<button class="btn sm" data-sdsave="'+esc(id)+'" data-p="'+p+'">Save</button>'+(e.id?'<button class="btn ghost sm" data-sddel="'+esc(e.id)+'">Delete</button>':'<button class="btn ghost sm" data-sdcancel="1">Cancel</button>'))+'</span>'+
     (e.id&&!card?'<span class="hint" style="grid-column:1/-1;margin:0">'+esc(e.teacher||'')+(mDiff(e.out,e.back)!=null?' · '+mDiff(e.out,e.back)+' min':(e.out&&!e.back?' · no time back':''))+(e.ovr?' · Emergency':'')+'</span>':'')+'</div>';}).join('')+
-   (SD.add===p?'':'<button class="btn ghost sm" style="margin-top:8px" data-sdadd="'+p+'">+ Add a trip</button>')+'<span class="hint" data-sdmsg="'+p+'" style="margin-left:8px"></span></div>';}
+   (SD.add===p?'':'<button class="btn ghost sm" style="margin-top:8px" data-sdadd="'+p+'">+ Add a trip</button>')+'<span class="hint" data-sdmsg="'+p+'" style="margin-left:8px;'+(SD.saved&&SD.saved.p===p?'color:var(--ok,#15803d);font-weight:bold':'')+'">'+(SD.saved&&SD.saved.p===p?esc(SD.saved.t):'')+'</span></div>';}
  $('oxBody').innerHTML=h;}
 function tMin2(t){return tMin(t);}
+function oocPing(){try{if('BroadcastChannel' in window)new BroadcastChannel('glc_ooc').postMessage(Date.now());}catch(x){}try{localStorage.setItem('glc_ooc_ping',String(Date.now()));}catch(x){}}
+function hhmm(){return new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-ostu],[data-ott],[data-sdday],[data-sdadd],[data-sdcancel],[data-sdsave],[data-sddel],[data-omail]');if(!b||!ME)return;
  if(b.dataset.ostu!==undefined){sdOpen(OOC.list[+b.dataset.ostu]);return;}
  if(b.dataset.ott!==undefined){TTFOR=OOC.list[+b.dataset.ott];$('oocTTFile').click();return;}
  if(b.dataset.omail){oocMail();return;}
  if(!SD)return;
- if(b.dataset.sdday){var nd=addDays(SD.d,+b.dataset.sdday);while(new Date(nd+'T12:00:00').getDay()%6===0)nd=addDays(nd,+b.dataset.sdday);if(nd>todayIso())return;SD.d=nd;SD.add=null;sdLoad();return;}
+ if(b.dataset.sdday){var nd=addDays(SD.d,+b.dataset.sdday);while(new Date(nd+'T12:00:00').getDay()%6===0)nd=addDays(nd,+b.dataset.sdday);if(nd>todayIso())return;SD.d=nd;SD.add=null;SD.saved=null;sdLoad();return;}
  if(b.dataset.sdadd!==undefined){SD.add=+b.dataset.sdadd;sdDraw();return;}
  if(b.dataset.sdcancel){SD.add=null;sdDraw();return;}
- if(b.dataset.sddel){if(!confirm('Delete this trip? This cannot be undone.'))return;b.disabled=true;api({action:'oocDel',k:K,id:b.dataset.sddel},function(r){if(!r.ok){alert(r.error||'Not deleted.');b.disabled=false;return;}sdLoad();oocLoad();});return;}
+ if(b.dataset.sddel){if(!confirm('Delete this trip? This cannot be undone.'))return;b.disabled=true;api({action:'oocDel',k:K,id:b.dataset.sddel},function(r){if(!r.ok){alert(r.error||'Not deleted.');b.disabled=false;return;}var row=b.closest('.sdles'),pp=row&&row.querySelector('[data-sdmsg]');SD.saved={p:pp?+pp.dataset.sdmsg:-1,t:'✓ Deleted at '+hhmm()+' · the Out of Class card updates live'};sdLoad();oocLoad();oocPing();});return;}
  if(b.dataset.sdsave){var row=b.closest('[data-sdrow]'),f=function(n){return row.querySelector('[data-f='+n+']').value.trim();},id=b.dataset.sdsave==='new'?'':b.dataset.sdsave,p=+b.dataset.p,msg=document.querySelector('[data-sdmsg="'+p+'"]');
   var old=(SD.r.entries||[]).filter(function(x){return x.id===id;})[0]||{};
   if(!f('out')){msg.textContent='Please put in the time out.';msg.style.color='var(--no)';return;}
   if(f('back')&&f('back')<f('out')){msg.textContent='Time back is before time out.';msg.style.color='var(--no)';return;}
   var en={id:id,d:SD.d,p:p,sid:old.sid||SD.id,teacher:old.teacher||(ME.name+' (GLC)'),reason:f('reason'),out:f('out'),back:f('back'),cmt:f('cmt'),ovr:!!old.ovr};
   b.disabled=true;msg.textContent='Saving…';msg.style.color='';
-  api({action:'oocSave',k:K,entry:en},function(r){b.disabled=false;if(!r.ok){msg.textContent=r.error||'Not saved.';msg.style.color='var(--no)';return;}SD.add=null;sdLoad();oocLoad();});return;}
+  api({action:'oocSave',k:K,entry:en},function(r){b.disabled=false;if(!r||!r.ok){msg.textContent='✗ Not saved: '+((r&&r.error)||'please try again.');msg.style.color='var(--no)';return;}SD.add=null;SD.saved={p:p,t:'✓ Saved at '+hhmm()+' · the Out of Class card updates live'};msg.textContent=SD.saved.t;msg.style.color='var(--ok,#15803d)';b.textContent='✓ Saved';sdLoad();oocLoad();oocPing();});return;}
 });
 document.addEventListener('change',function(e){if(e.target.id==='sdDate'&&SD){var v=e.target.value;if(!v||v>todayIso())return;SD.d=v;SD.add=null;sdLoad();}});
 /* timetable: read the iSAMS PDF here, send only the lessons (subject, teacher, room) */
@@ -1036,7 +1041,16 @@ $('oocTTFile').onchange=function(){var f=this.files[0],x=TTFOR;this.value='';if(
    oxShow('<h2 style="margin:0 30px 8px 0">✓ Timetable saved for '+esc(x.name)+'</h2><p>'+r.lessons+' lessons'+(r.ab?' for Week A and Week B (this week is Week '+esc(r.thisWeek)+')':'')+', '+(r.teachers||[]).length+' teachers.</p>'+
     '<table class="tbl" style="width:100%;font-size:13px"><tr><th style="text-align:left">Teacher</th><th style="text-align:left">School email</th></tr>'+(r.teachers||[]).map(function(t){return '<tr><td>'+esc(t.name)+'</td><td>'+(t.email?esc(t.email):'<span style="color:var(--no)">not found</span>')+'</td></tr>';}).join('')+'</table>'+
     (OOC.ttPending&&OOC.ttPending.length?'<p><button class="btn" data-ttnext="1">Back to the other timetables</button></p>':'')+(miss.length?'<p class="hint" style="color:var(--no)">No school email found for '+esc(miss.map(function(t){return t.name;}).join(', '))+'. Add them in the “Staff emails” tab of the school sheet so they get the morning email.</p>':'<p class="hint">Every teacher has a school email, so they will all be in the morning email on the days they teach '+esc(x.name)+'.</p>'));oocLoad();});};
-  if(res.ab)askWeek(send);else send('A');});};
+  roomCheck(x,res,tt,function(){if(res.ab)askWeek(send);else send('A');});});};
+/* before a timetable is saved the GLC sees every lesson with its room and can correct any room, so the card always shows the right one */
+function roomCheck(x,res,tt,go){var D=[['Mon','Monday',7],['Tue','Tuesday',7],['Wed','Wednesday',7],['Thu','Thursday',7],['Fri','Friday',4]],wks=res.ab?['A','B']:[''];
+ var h='<h2 style="margin:0 30px 6px 0">Check the rooms for '+esc(x.name)+'</h2><p class="hint" style="margin:0 0 10px">These are the lessons read from the timetable. <b>Check every room against the PDF</b> and correct any that are wrong (type the room number). Teachers see exactly these rooms on the Out of Class card.</p>';
+ wks.forEach(function(w){h+=(w?'<h3 style="margin:12px 0 6px">Week '+w+'</h3>':'')+'<div style="overflow:auto"><table class="tbl" style="width:100%;font-size:12px;border-collapse:collapse"><tr><th></th>'+D.map(function(d){return '<th>'+d[1]+'</th>';}).join('')+'</tr>';
+  for(var p=0;p<=7;p++){h+='<tr><th style="white-space:nowrap">'+(p?'P'+p:'HR')+'</th>'+D.map(function(d){var k=(w?w+'-':'')+d[0]+'-'+p,c=tt[k];if(p>d[2])return '<td style="background:#f4f6f9"></td>';if(!c)return '<td class="hint" style="text-align:center">–</td>';
+   return '<td style="vertical-align:top;min-width:110px;border-top:1px solid var(--line);padding:4px"><b>'+esc(c.s||'')+'</b><br><span class="hint" style="margin:0">'+esc(c.t||'')+'</span><br>🚪 <input data-rk="'+esc(k)+'" value="'+esc(c.r||'')+'" placeholder="Room" style="width:70px;padding:2px 4px;font-size:12px'+(c.r?'':';border-color:var(--no)')+'"></td>';}).join('')+'</tr>';}
+  h+='</table></div>';});
+ h+='<p style="margin-top:12px"><button class="btn" id="rcOk">✓ Rooms are correct: save the timetable</button> <button class="btn ghost" id="rcNo">Cancel</button></p>';
+ oxShow(h);$('rcNo').onclick=oxHide;$('rcOk').onclick=function(){document.querySelectorAll('[data-rk]').forEach(function(i){var k=i.dataset.rk;if(tt[k])tt[k].r=i.value.trim().replace(/^(room|rm)\.?\s*/i,'');});go();};}
  rd.readAsArrayBuffer(f);};
 /* today's email to the teachers: preview it, then the system sends it in the GLC's name (Times New Roman 12, yellow highlights) */
 var OMAIL={at:0,r:null};
@@ -1283,17 +1297,19 @@ function periodOf(lbl){
 function parseCell(txt){
  var lines=String(txt||'').split(/\r?\n|\s\|\s|;/).map(function(x){return x.replace(/\s+/g,' ').trim();}).filter(Boolean);
  if(lines.length===1&&/\s[-–]\s|,\s/.test(lines[0]))lines=lines[0].split(/\s[-–]\s|,\s/).map(function(x){return x.trim();}).filter(Boolean);
- var o={subj:'',teacher:'',room:''},rest=[];
+ var o={subj:'',teacher:'',room:''},rest=[],rc=[];
  lines.forEach(function(l){
   if(/^\d$/.test(l)||/^\d{1,2}[A-Z]{1,2}\s*\/\S+$/.test(l)||/^[\u2709\u{1F4F1}\u2630\s]+$/u.test(l))return;
   var rm=/^(?:room|rm)\.?\s*(.+)$/i.exec(l);
-  if(!o.room&&(rm||/^[A-Z]{0,3}[ -]?\d{2,4}[A-Z]?$/.test(l))){o.room=rm?rm[1]:l;return;}
+  if(rm||/^[A-Z]{0,3}[ -]?\d{2,4}[A-Z]?$/.test(l)){rc.push({v:rm?rm[1]:l,sc:rm?3:(/\d{3,4}/.test(l)?2:1)});return;}
   if(!o.teacher&&/^(mr|ms|mrs|miss|dr|mme|mx)\.?\s+\S/i.test(l)){o.teacher=l;return;}
-  var em=/\b(?:room|rm)\.?\s*([A-Z]?\d{2,4}[A-Z]?)\b/i.exec(l);if(!o.room&&em){o.room=em[1];l=l.replace(em[0],'').trim();}
+  var em=/\b(?:room|rm)\.?\s*([A-Z]?\d{2,4}[A-Z]?)\b/i.exec(l);if(em){rc.push({v:em[1],sc:3});l=l.replace(em[0],'').trim();}
   var tm=/\b((?:Mr|Ms|Mrs|Miss|Dr)\.?\s+[A-Z][\w'’-]+(?:\s+[A-Z][\w'’-]+)?)/.exec(l);if(!o.teacher&&tm){o.teacher=tm[1];l=l.replace(tm[0],'').replace(/[\s,–-]+$/,'').trim();}
   if(l)rest.push(l);
  });
  /* a teacher always comes with Mr/Ms/Mrs/Miss/Dr; lines without one are the subject name wrapped over several lines */
+ /* the room: a labelled room (Room 203) first, then a 3–4 digit room, and only then a 2-digit number; never the first number seen */
+ if(rc.length){rc.sort(function(a,b){return b.sc-a.sc;});o.room=rc[0].v;}
  if(rest.length){o.subj=rest.join(' ').replace(/\s+/g,' ').replace(/\s*[-–]\s*$/,'').trim();}
  return o;
 }
@@ -1347,7 +1363,8 @@ function ttFromRows(rows){
  if(!segs.length)return {n:0,info:info,err:'I could not find the day names (Monday to Friday) in this timetable.'};
  var raw={},weeks=[];
  segs.forEach(function(sg,si){
-  var wk='';for(var b=sg.row;b>=Math.max(0,sg.row-4)&&!wk;b--){var m=/week\s*([AB])\b/i.exec(rows[b].join(' '));if(m)wk=m[1].toUpperCase();}
+  var wk='',top=si?segs[si-1].row+1:0;for(var b=sg.row;b>=top&&!wk;b--){var m=/week\s*([AB])\b/i.exec(rows[b].join(' '));if(m)wk=m[1].toUpperCase();}
+  if(!wk&&segs.length===2&&!Object.keys(sg.wkm||{}).length)wk=si?'B':'A';
   weeks.push(wk);
   var end=si+1<segs.length?segs[si+1].row:rows.length,first=Math.min.apply(null,Object.keys(sg.map).map(Number)),cur=null;
   for(var r=sg.row+1;r<end;r++){
