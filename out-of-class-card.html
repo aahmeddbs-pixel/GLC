@@ -123,7 +123,7 @@ body{-webkit-user-select:none;user-select:none}input,textarea,select{-webkit-use
 .err{color:var(--no);font-weight:bold}
 @media (max-width:640px){header.top h1{font-size:21px;padding-right:0;margin-top:26px} table.ents td{display:block;border:0;padding:2px 0} table.ents tr{display:block;border-top:1px solid #eceff4;padding:6px 0} table.ents td.acts{text-align:left}}
 .pwwrap{position:relative;display:block}.pwwrap input{padding-right:44px!important;width:100%}.eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:none;cursor:pointer;padding:6px 8px;font-size:18px;line-height:1;color:#5f6b7a}
-</style>
+.vgrid{width:100%;border-collapse:collapse;margin-top:8px;font-size:13.5px}.vgrid th{text-align:left;font-size:12px;color:var(--grey);border-bottom:2px solid #dfe5ee;padding:5px 6px}.vgrid td{border-bottom:1px solid #eceff4;padding:7px 6px;vertical-align:top}.vgrid tr.vnow td{background:#fff8e6}.vgrid tr.vhas td:last-child{background:#fdeef0}.vrec{font-size:13px}.vrec.still{color:var(--no);font-weight:bold}.vday.vtoday{border-left:4px solid var(--red);padding-left:10px}.vsum{margin-top:2px}.livedot{color:#16a34a}</style>
 </head>
 <body>
 <div class="wrap">
@@ -186,7 +186,7 @@ body{-webkit-user-select:none;user-select:none}input,textarea,select{-webkit-use
 <p class="muted" style="text-align:center;margin:26px 0 10px">Swiss International Scientific School Dubai · Out of Class Monitoring</p>
 </div>
 
-<script>(function(){var V='20261209r6';window.__GLCV=V;try{fetch(location.pathname+'?fresh='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=/window\.__GLCV=V;|var V='([^']+)'/.exec(t);var n=/var V='([^']+)';window\.__GLCV/.exec(t);if(n&&n[1]!==V&&!/[?&]fresh=/.test(location.search)){var q=location.search?location.search+'&':'?';location.replace(location.pathname+q+'fresh='+Date.now()+location.hash);}}).catch(function(){});}catch(e){}})();</script>
+<script>(function(){var V='20261209r7';window.__GLCV=V;try{fetch(location.pathname+'?fresh='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=/window\.__GLCV=V;|var V='([^']+)'/.exec(t);var n=/var V='([^']+)';window\.__GLCV/.exec(t);if(n&&n[1]!==V&&!/[?&]fresh=/.test(location.search)){var q=location.search?location.search+'&':'?';location.replace(location.pathname+q+'fresh='+Date.now()+location.hash);}}).catch(function(){});}catch(e){}})();</script>
 <script>
 (function(){
 var API='https://script.google.com/macros/s/AKfycbzjtXrIUswR2UqPHj-eildRUCVEWteaXjDB4B0GhFOjoVGmQgtQQVjzrX9TohLG7dOf/exec';
@@ -259,7 +259,7 @@ function load(quiet){
   var sig={},nw=0;ENTRIES.forEach(function(e){sig[e.id]=[e.reason,e.out,e.back,e.cmt,e.p,e.d].join('|');});if(SEEN){FRESH={};Object.keys(sig).forEach(function(k){if(SEEN[k]!==sig[k]){FRESH[k]=1;nw++;}});}SEEN=sig;DAYSOFF=r.daysOff||{};TODAY=r.today;
   if(r.students){STUDENTS=r.students;STUDENTS.forEach(function(x){if(!x.les)return;Object.keys(x.les).forEach(function(k){var h=x.les[k];if(!h)return;if(+k===0){h.t='Mr Ahmed';h.r='311';}else if(/d[ae]l+[ae]\s*-?\s*don+e?/i.test(h.t||''))h.t='Mr Ahmed';if(/^\d{1,2}$/.test(String(h.r||'').trim()))h.r='';});});BYID={};BYNAME={};STUDENTS.forEach(function(s){BYID[s.id]=s.name;BYNAME[s.name.toLowerCase()]=s.id;});if(r.extra)Object.keys(r.extra).forEach(function(k){if(!BYID[k])BYID[k]=r.extra[k];});
    if(!$('roster').children.length)$('roster').innerHTML=STUDENTS.slice().sort(function(a,b){return a.name.localeCompare(b.name);}).map(function(s){return '<option value="'+esc(s.name)+'">';}).join('');}
-  if(r.student){ME_STU=r.student;BYID[r.student.id]=r.student.name;}
+  if(r.student){ME_STU=r.student;BYID[r.student.id]=r.student.name;if(ME_STU.les)Object.keys(ME_STU.les).forEach(function(k){var h=ME_STU.les[k];if(!h)return;if(+k===0){h.t='Mr Ahmed';h.r='311';}else if(/d[ae]l+[ae]\s*-?\s*don+e?/i.test(h.t||''))h.t='Mr Ahmed';if(/^\d{1,2}$/.test(String(h.r||'').trim()))h.r='';});}
   if(r.reasons)REASONS=r.reasons;
   FULLG=r.fullGrades||(r.role==='glc'?'all':[]);
   if(r.teacherLink){TLINK=r.teacherLink;$('tlink').value=TLINK;}
@@ -488,17 +488,22 @@ function formHTML(){
   '<p style="margin:10px 0 0"><button class="btn" id="fDone">Done</button> '+(e.id?'':'<button class="btn ghost" id="fCancel">Discard</button> ')+'<span id="fErr" class="fstat'+(e.id?' ok':'')+'">'+(e.id?'Saved ✓ · changes save automatically':'Saves automatically once a student is picked and Time out is tapped')+'</span></p></div>';
 }
 function renderParent(){
- var h='',days=weekDays(WEEK);
+ /* live view (parents and the student's own link): the weekly-card layout, every lesson of every school day so far, filled in as soon as a trip is recorded */
+ var h='',days=weekDays(WEEK),t=localToday(),nowM=mins(nowHM()),st=ME_STU||{},les=st.les||(STUDENTS.filter(function(x){return x.id===st.id;})[0]||{}).les;
  days.forEach(function(s){
   if(!isSchool(s))return;
+  if(s>t){h+='<div class="vday none"><h3>'+niceY(s)+'</h3><div class="muted">Not yet: this day opens on the day.</div></div>';return;}
   var list=dayEntries(s).sort(function(a,b){return a.p-b.p||(a.out||'').localeCompare(b.out||'');});
-  var tot=list.reduce(function(t,e){return t+(minsOut(e)||0);},0);
-  h+='<div class="vday'+(list.length?'':' none')+'"><h3>'+niceY(s)+'</h3>';
-  if(!list.length)h+='<div class="muted">No time out of lessons recorded.</div>';
-  else h+='<div><b>'+list.length+' time'+(list.length>1?'s':'')+' out of lessons'+(tot?', '+tot+' minutes in total':'')+'</b></div><ul>'+list.map(function(e){return '<li>'+pLabel(e.p)+' ('+pTime(s,e.p)+'): '+esc(e.reason)+', '+esc(timeTxt(e))+'</li>';}).join('')+'</ul>';
-  h+='</div>';
+  var tot=list.reduce(function(x,e){return x+(minsOut(e)||0);},0);
+  h+='<div class="vday'+(s===t?' vtoday':'')+'"><h3>'+niceY(s)+(s===t?' · today':'')+'</h3><div class="vsum">'+(list.length?'<b>'+list.length+' time'+(list.length>1?'s':'')+' out of lessons'+(tot?' · '+tot+' minutes in total':'')+'</b>':'No time out of lessons recorded.')+'</div>';
+  h+='<table class="vgrid"><tr><th>Lesson</th><th>Time</th><th>Lesson details</th><th>Out of class</th></tr>'+periods(s).map(function(p){
+   var es=list.filter(function(e){return +e.p===p;}),l=(s===t&&les)?les[p]:null,future=s===t&&nowM<mins(TIMES[p][0]),now=isNow(s,p);
+   var det=l?esc(l.s||'Lesson')+(l.t?' · '+esc(l.t):'')+(l.r?' · '+esc(roomTxt(l.r)):''):'<span class="muted">–</span>';
+   var rec=es.length?es.map(function(e){return '<div class="vrec '+rcls(e.reason)+(e.out&&!e.back?' still':'')+'">'+(RICON[e.reason]||'')+' <b>'+esc(e.reason)+'</b> · '+esc(timeTxt(e))+(e.out&&!e.back&&s===t?' · <b>still out</b>':'')+'</div>';}).join(''):
+     (future?'<span class="muted">Lesson not started yet</span>':'<span class="muted">No record added by the teacher</span>');
+   return '<tr class="'+(now?'vnow':'')+(es.length?' vhas':'')+'"><td><b>'+pLabel(p)+'</b></td><td class="muted">'+pTime(s,p)+'</td><td>'+det+'</td><td>'+rec+'</td></tr>';}).join('')+'</table></div>';
  });
- $('dayView').innerHTML='<div class="card"><h2>'+esc(ME_STU?ME_STU.name:'')+'</h2><p class="muted" style="margin-top:-6px">Week of '+shortD(WEEK)+' '+dd(WEEK).getUTCFullYear()+'</p>'+(h||'<p class="muted">No school days this week.</p>')+'</div>';
+ $('dayView').innerHTML='<div class="card"><h2>'+esc(st.name||'')+'</h2><p class="muted" style="margin-top:-6px">Week of '+shortD(WEEK)+' '+dd(WEEK).getUTCFullYear()+' · <span class="livedot">●</span> Live: updates by itself as teachers record</p>'+(h||'<p class="muted">No school days this week.</p>')+'</div>';
 }
 function renderWeekSummary(){
  if(ROLE!=='glc'){$('weekSummary').innerHTML='';return;}
