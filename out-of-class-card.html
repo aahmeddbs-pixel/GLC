@@ -83,7 +83,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--red);outline-off
 @keyframes ovp{50%{box-shadow:0 0 0 4px rgba(198,40,54,.3)}}
 .pwarn .info{background:var(--navy);color:#fff;border:0}.pwarn.blue>div{border-top-color:var(--navy)}.pwarn.blue h3{color:var(--navy)}
 .pwarn .big{font-size:22px;font-weight:bold;color:var(--no)}
-.ggrid{display:flex;flex-wrap:wrap;gap:8px}.gbtn{border:2px solid var(--navy);background:#fff;color:var(--navy);border-radius:10px;padding:8px 14px;font-weight:bold;cursor:pointer;font-size:14px}.gbtn small{display:block;font-weight:normal;font-size:12px}.gbtn.on{background:var(--navy);color:#fff}.gbtn.zero{opacity:.55}.gstu{margin-top:10px;border:1px solid #dfe5ee;border-radius:10px;overflow:hidden}.gstu>button{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;width:100%;padding:10px 12px;cursor:pointer;background:#f7f9fc;font-weight:bold;color:var(--navy)}.gstu>button span{font-weight:normal;color:var(--grey);font-size:12.5px}.gwk{padding:8px 12px}.gday{border-top:1px solid #eceff4;padding:8px 0}.gday h4{margin:0 0 4px;font-size:14px}.gday ul{margin:0;padding-left:18px;font-size:13px}.gday li{margin:2px 0}.gday .trip{color:var(--red);font-weight:bold}.studay{margin-top:10px;background:#eef3fb;border-radius:10px;padding:10px 12px}.studay ul{margin:6px 0 0;padding-left:18px;font-size:13px}.studay li{margin:3px 0}.studay li.nowli{font-weight:bold;color:var(--red)}.srow.wu{background:#fff8e6;border-radius:8px;padding:8px 8px 6px;margin:0 -8px}.srow .youtag{display:inline-block;margin-left:6px;font-size:11px;font-weight:bold;color:#fff;background:var(--navy);border-radius:9px;padding:1px 8px}.srow .lk{font-size:11.5px;color:var(--grey);margin-top:4px}.ent.fresh{animation:fresh 2.5s ease-out}@keyframes fresh{0%{box-shadow:0 0 0 3px #22c55e}100%{box-shadow:0 0 0 0 transparent}}.where{font-size:12.5px;color:var(--navy);background:#eef3fb;border-radius:7px;padding:5px 8px;margin-top:5px}.where.none{background:#f3f4f6;color:var(--grey)}
+.tpl{display:flex;flex-direction:column;gap:6px}.tprow{display:flex;gap:10px;align-items:flex-start;border:1px solid #e3e8f0;border-radius:9px;padding:8px 10px;font-size:13.5px}.tprow .dot{width:11px;height:11px;border-radius:50%;margin-top:4px;flex:none;background:#c4cbd6}.tprow.live .dot{background:#16a34a;box-shadow:0 0 0 3px #bbf7d0}.tprow.away .dot{background:#f59e0b}.tprow small{color:var(--grey)}.tpst{font-size:12px;margin-top:4px}.tpst.ok{color:#15803d}.tpst.no{color:var(--no);font-weight:bold}.tpst.lv{color:#15803d;font-weight:bold}.ggrid{display:flex;flex-wrap:wrap;gap:8px}.gbtn{border:2px solid var(--navy);background:#fff;color:var(--navy);border-radius:10px;padding:8px 14px;font-weight:bold;cursor:pointer;font-size:14px}.gbtn small{display:block;font-weight:normal;font-size:12px}.gbtn.on{background:var(--navy);color:#fff}.gbtn.zero{opacity:.55}.gstu{margin-top:10px;border:1px solid #dfe5ee;border-radius:10px;overflow:hidden}.gstu>button{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;width:100%;padding:10px 12px;cursor:pointer;background:#f7f9fc;font-weight:bold;color:var(--navy)}.gstu>button span{font-weight:normal;color:var(--grey);font-size:12.5px}.gwk{padding:8px 12px}.gday{border-top:1px solid #eceff4;padding:8px 0}.gday h4{margin:0 0 4px;font-size:14px}.gday ul{margin:0;padding-left:18px;font-size:13px}.gday li{margin:2px 0}.gday .trip{color:var(--red);font-weight:bold}.studay{margin-top:10px;background:#eef3fb;border-radius:10px;padding:10px 12px}.studay ul{margin:6px 0 0;padding-left:18px;font-size:13px}.studay li{margin:3px 0}.studay li.nowli{font-weight:bold;color:var(--red)}.srow.wu{background:#fff8e6;border-radius:8px;padding:8px 8px 6px;margin:0 -8px}.srow .youtag{display:inline-block;margin-left:6px;font-size:11px;font-weight:bold;color:#fff;background:var(--navy);border-radius:9px;padding:1px 8px}.srow .lk{font-size:11.5px;color:var(--grey);margin-top:4px}.ent.fresh{animation:fresh 2.5s ease-out}@keyframes fresh{0%{box-shadow:0 0 0 3px #22c55e}100%{box-shadow:0 0 0 0 transparent}}.where{font-size:12.5px;color:var(--navy);background:#eef3fb;border-radius:7px;padding:5px 8px;margin-top:5px}.where.none{background:#f3f4f6;color:var(--grey)}
 .secl{font-size:11px;font-weight:bold;text-transform:uppercase;letter-spacing:.04em;color:var(--grey);margin:10px 0 2px}
 .phead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .chip{font-size:12px;font-weight:bold;padding:3px 9px;border-radius:20px;background:#eef1f6;color:var(--grey)}
@@ -158,6 +158,8 @@ body{-webkit-user-select:none;user-select:none}input,textarea,select{-webkit-use
   <h3 style="margin:16px 0 6px">Students monitored, by grade</h3>
   <p class="muted" style="margin:0 0 8px">Tap a grade to see its monitored students, then tap a student to open their week: every day, every lesson, and every trip out of class.</p>
   <div id="glcGrades"></div>
+  <h3 style="margin:16px 0 6px">Teachers on the card</h3>
+  <div id="tpPanel"><p class="muted">Loading…</p></div>
  </div>
 
  <div class="card" id="pickCard">
@@ -186,7 +188,7 @@ body{-webkit-user-select:none;user-select:none}input,textarea,select{-webkit-use
 <p class="muted" style="text-align:center;margin:26px 0 10px">Swiss International Scientific School Dubai · Out of Class Monitoring</p>
 </div>
 
-<script>(function(){var V='20261209r10';window.__GLCV=V;try{fetch(location.pathname+'?fresh='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=/window\.__GLCV=V;|var V='([^']+)'/.exec(t);var n=/var V='([^']+)';window\.__GLCV/.exec(t);if(n&&n[1]!==V&&!/[?&]fresh=/.test(location.search)){var q=location.search?location.search+'&':'?';location.replace(location.pathname+q+'fresh='+Date.now()+location.hash);}}).catch(function(){});}catch(e){}})();</script>
+<script>(function(){var V='20261209r11';window.__GLCV=V;try{fetch(location.pathname+'?fresh='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=/window\.__GLCV=V;|var V='([^']+)'/.exec(t);var n=/var V='([^']+)';window\.__GLCV/.exec(t);if(n&&n[1]!==V&&!/[?&]fresh=/.test(location.search)){var q=location.search?location.search+'&':'?';location.replace(location.pathname+q+'fresh='+Date.now()+location.hash);}}).catch(function(){});}catch(e){}})();</script>
 <script>
 (function(){
 var API='https://script.google.com/macros/s/AKfycbzjtXrIUswR2UqPHj-eildRUCVEWteaXjDB4B0GhFOjoVGmQgtQQVjzrX9TohLG7dOf/exec';
@@ -279,6 +281,8 @@ function load(quiet){
   if(r.reasons)REASONS=r.reasons;
   FULLG=r.fullGrades||(r.role==='glc'?'all':[]);
   if(r.teacherLink){TLINK=r.teacherLink;$('tlink').value=TLINK;}
+  if(r.role==='glc'&&(!TP.d||TP.d!==(DAY||localToday())))setTimeout(tpLoad,50);
+  if(first)setTimeout(function(){tpPing(true);},500);
   badge((nw?'🔄 '+nw+' new update'+(nw>1?'s':'')+' · ':'')+'Live ✓ '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'}));
   render();
  }).catch(function(){badge('Offline, retrying','err');});
@@ -346,6 +350,7 @@ function render(){
  if(ROLE==='parent')renderParent();else renderDay();
  renderWeekSummary();
  renderGlcGrades();
+ renderTP();
  if(LOOK)renderStudent(LOOK);
 }
 function dayEntries(s){return ENTRIES.filter(function(e){return e.d===s;});}
@@ -414,7 +419,7 @@ function lessonCard(s,p){
  var shown={};
  all.forEach(function(x){var sst=lessonState(s,p,x.grade),mine=withMe(x,p),act=sst.open&&mine,tag=mine&&x.les&&!(ROLE==='glc'&&isFull(x.grade));shown[x.id]=1;
   var open=ents.filter(function(e){return e.sid===x.id&&e.out&&!e.back;})[0];
-  h+='<div class="srow'+(tag?' wu':'')+'"><span class="nm">'+esc(x.name)+'</span> <span class="muted">G'+esc(x.grade||'')+(x.hr?' · '+esc(x.hr):'')+'</span>'+(tag?'<span class="youtag">With you</span>':'')+whereLine(x,p);
+  h+='<div class="srow'+(tag?' wu':'')+'"><span class="nm">'+esc(x.name)+'</span> <span class="muted">G'+esc(x.grade||'')+(x.hr?' · '+esc(x.hr):'')+'</span>'+(tag?'<span class="youtag">With you</span>':'')+whereLine(x,p)+tpLine(s,p,x.les?x.les[p]:null);
   if(!act){if(open)h+='<div class="outnow '+rcls(open.reason)+(overLimit(open)?' over':'')+'"><span>'+(RICON[open.reason]||'')+' Out now: '+esc(open.reason)+' · '+esc(timeTxt(open))+'</span></div>';else if(sst.open&&!mine)h+='<div class="lk">Recorded by the teacher they are with in this lesson.</div>';h+='</div>';return;}
   if(open)h+='<div class="outnow '+rcls(open.reason)+(overLimit(open)?' over':'')+'"><span>'+(overLimit(open)?'⚠ Over 5 min · intervention · ':'')+(RICON[open.reason]||'')+' '+esc(open.reason)+' · '+esc(timeTxt(open))+(TIMED[open.reason]&&!overLimit(open)?' · back by '+backBy(open.out):'')+'</span>'+(canEdit(open)?'<button class="btn red small" data-back="'+open.id+'">Back</button>':'')+'</div>';
   else h+='<div class="rbs">'+quickReasons().map(function(r){return '<button type="button" class="rb '+rcls(r)+'" data-quick="'+esc(x.id)+'" data-p="'+p+'" data-r="'+esc(r)+'">'+(RICON[r]||'')+'<br>'+esc(r==='Office / Reception'?'Office':r==='Sent out of class'?'Sent out':r)+'</button>';}).join('')+'</div>';
@@ -535,6 +540,37 @@ function daySummaryText(id,s){
  return t+list.map(function(e){return '• '+pLabel(e.p)+' ('+pTime(s,e.p)+'): '+e.reason+', '+timeTxt(e);}).join('\n')+'\n\nTotal: '+list.length+' time'+(list.length>1?'s':'')+' out of lessons'+(tot?', '+tot+' minutes':'')+'.';
 }
 var GG=null,GS=null;
+/* ---------- teacher presence: teachers' cards check in; the GLC sees who is live, away, or has not opened the card for their lesson ---------- */
+var TP={list:null,err:'',d:''},TPLAST=Date.now(),TPSENT='',TPBUSY=false;
+function curPeriod(){var t=localToday();if(!isSchool(t))return '';var ps=periods(t);for(var i=0;i<ps.length;i++){if(isNow(t,ps[i]))return ps[i];}return '';}
+function tpState(){return document.visibilityState==='visible'&&Date.now()-TPLAST<180000?'live':'away';}
+function tpPing(force,st){if(ROLE!=='teacher'&&ROLE!=='glc')return;var n=myName();if(!n)return;st=st||tpState();var sig=st+'|'+n+'|'+GRADE+'|'+curPeriod();if(!force&&sig===TPSENT)return;TPSENT=sig;
+ var body={action:'oocTPing',k:K,n:n,g:GRADE||'',p:curPeriod(),s:st};
+ if(st==='off'){try{navigator.sendBeacon(API,new Blob([JSON.stringify(body)],{type:'text/plain;charset=utf-8'}));}catch(e){}return;}
+ post(body).catch(function(){});}
+['mousemove','mousedown','keydown','scroll','touchstart'].forEach(function(ev){document.addEventListener(ev,function(){var was=tpState();TPLAST=Date.now();if(was!=='live')tpPing(false);},{passive:true});});
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')TPLAST=Date.now();tpPing(false);});
+window.addEventListener('pagehide',function(){tpPing(true,'off');});
+setInterval(function(){tpPing(true);},60000);setInterval(function(){tpPing(false);},20000);
+function tpLoad(){if(ROLE!=='glc'||TPBUSY)return;TPBUSY=true;var d=DAY||localToday();
+ post({action:'oocTPresence',k:K,d:d}).then(function(r){TPBUSY=false;if(r&&r.ok){TP={list:r.list||[],err:'',d:r.d||d};}else TP={list:null,err:(r&&r.error)||'',d:d};renderTP();if(!FORM&&$('dayView'))renderDay();}).catch(function(){TPBUSY=false;});}
+setInterval(function(){if(!document.hidden)tpLoad();},20000);
+function tpFor(name){if(!TP.list||!name)return null;for(var i=0;i<TP.list.length;i++){if(nameMatch(TP.list[i].n,name))return TP.list[i];}return null;}
+function renderTP(){var box=$('tpPanel');if(!box)return;if(ROLE!=='glc'){box.innerHTML='';return;}
+ if(!TP.list){box.innerHTML='<p class="muted">'+(/unknown action/i.test(TP.err)?'Teacher presence turns on once <b>TeacherPresence.gs</b> has been added to the hub’s Apps Script and a new version deployed.':TP.err?esc(TP.err):'Loading…')+'</p>';return;}
+ var L=TP.list.slice().sort(function(a,b){var o={live:0,away:1,off:2};return (o[a.s]-o[b.s])||String(b.l).localeCompare(String(a.l));});
+ var h='<p class="muted" style="margin:0 0 8px">'+niceY(TP.d)+' · '+L.length+' teacher'+(L.length===1?'':'s')+' opened the card · updates every 20 seconds. 🟢 live now · 🟠 card open but away · ⚪ not on it now.</p>';
+ if(!L.length)h+='<p class="muted">No teacher has opened the card on this day yet.</p>';
+ h+='<div class="tpl">'+L.map(function(x){var ps=Object.keys(x.ps||{}).sort(function(a,b){return a-b;});
+  return '<div class="tprow '+x.s+'"><span class="dot"></span><div><b>'+esc(x.n)+'</b>'+(x.g?' <small>· Grade '+esc(x.g)+'</small>':'')+'<br><small>'+(x.s==='live'?'Live now':x.s==='away'?'Card open, away':'Not on the card now')+' · first opened '+esc(x.f||'')+' · last seen '+esc(x.l||'')+'</small>'+
+   (ps.length?'<br><small>Lessons: '+ps.map(function(p){return pLabel(+p)+' ('+esc(x.ps[p])+')';}).join(', ')+'</small>':'')+'</div></div>';}).join('')+'</div>';
+ box.innerHTML=h;}
+/* under each student in the GLC's lesson cards: did the teacher they are timetabled with open the card for this lesson? */
+function tpLine(s,p,l){if(ROLE!=='glc'||!TP.list||TP.d!==s||!l||!l.t)return '';var t=localToday();
+ if(s===t&&mins(nowHM())<mins(TIMES[p][0])-5)return '';
+ var x=tpFor(l.t),opened=x&&x.ps&&x.ps[p];
+ if(opened){var live=s===t&&isNow(s,p)&&x.s==='live';return '<div class="tpst '+(live?'lv':'ok')+'">'+(live?'🟢 '+esc(l.t)+' is live on the card now':'✓ '+esc(l.t)+' opened the card at '+esc(opened)+(s===t&&isNow(s,p)&&x.s==='away'?' · 🟠 away now':''))+'</div>';}
+ return '<div class="tpst no">✗ '+esc(l.t)+' has not opened the card'+(s===t&&isNow(s,p)?' yet in this lesson':' for this lesson')+'</div>';}
 function renderGlcGrades(){
  var box=$('glcGrades');if(!box)return;if(ROLE!=='glc'){box.innerHTML='';return;}
  var gs={};['6','7','8','9','10','11','12'].forEach(function(g){gs[g]={n:0,list:[]};});
@@ -658,7 +694,7 @@ document.addEventListener('input',function(ev){var t=ev.target;
 document.addEventListener('change',function(ev){if(FORM&&ev.target.id==='fRsn'){var sel=ev.target,was=FORM.e.reason||REASONS[0];if(sel.value==='Counsellor'&&was!=='Counsellor'){reasonCheck(($('fStu').value||'The student').trim(),'Counsellor',function(c){FORM.e.reason='Counsellor';if(c&&!$('fCmt').value)$('fCmt').value=c;autoSave();});sel.value=was;}else{FORM.e.reason=sel.value;autoSave();}}
  if(ev.target.id==='gradeSel'){GRADE=ev.target.value;try{localStorage.setItem('ooc_grade',GRADE);}catch(x){}FORM=null;render();}
  if(ev.target.id==='stuSel'){STU=ev.target.value;try{localStorage.setItem('ooc_stu',STU);}catch(x){}FORM=null;render();}});
-var NMT=null;$('myName').addEventListener('input',function(){clearTimeout(NMT);NMT=setTimeout(function(){if(!FORM)render();},600);this.style.outline='';var w=$('gradeNote').querySelector('b.err');if(w)w.remove();var v=this.value.trim();if(v)localStorage.setItem('ooc_teacher',v);});
+var NMT=null;$('myName').addEventListener('input',function(){clearTimeout(NMT);NMT=setTimeout(function(){if(!FORM)render();tpPing(true);},600);this.style.outline='';var w=$('gradeNote').querySelector('b.err');if(w)w.remove();var v=this.value.trim();if(v)localStorage.setItem('ooc_teacher',v);});
 (function(){function field(t){return t&&t.closest&&t.closest('input,textarea,select');}
  ['copy','cut'].forEach(function(n){document.addEventListener(n,function(e){if(!field(e.target)&&!field(document.activeElement))e.preventDefault();});});
  document.addEventListener('contextmenu',function(e){if(!field(e.target))e.preventDefault();});
