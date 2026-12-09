@@ -83,7 +83,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--red);outline-off
 @keyframes ovp{50%{box-shadow:0 0 0 4px rgba(198,40,54,.3)}}
 .pwarn .info{background:var(--navy);color:#fff;border:0}.pwarn.blue>div{border-top-color:var(--navy)}.pwarn.blue h3{color:var(--navy)}
 .pwarn .big{font-size:22px;font-weight:bold;color:var(--no)}
-.srow.wu{background:#fff8e6;border-radius:8px;padding:8px 8px 6px;margin:0 -8px}.srow .youtag{display:inline-block;margin-left:6px;font-size:11px;font-weight:bold;color:#fff;background:var(--navy);border-radius:9px;padding:1px 8px}.srow .lk{font-size:11.5px;color:var(--grey);margin-top:4px}.ent.fresh{animation:fresh 2.5s ease-out}@keyframes fresh{0%{box-shadow:0 0 0 3px #22c55e}100%{box-shadow:0 0 0 0 transparent}}.where{font-size:12.5px;color:var(--navy);background:#eef3fb;border-radius:7px;padding:5px 8px;margin-top:5px}.where.none{background:#f3f4f6;color:var(--grey)}
+.studay{margin-top:10px;background:#eef3fb;border-radius:10px;padding:10px 12px}.studay ul{margin:6px 0 0;padding-left:18px;font-size:13px}.studay li{margin:3px 0}.studay li.nowli{font-weight:bold;color:var(--red)}.srow.wu{background:#fff8e6;border-radius:8px;padding:8px 8px 6px;margin:0 -8px}.srow .youtag{display:inline-block;margin-left:6px;font-size:11px;font-weight:bold;color:#fff;background:var(--navy);border-radius:9px;padding:1px 8px}.srow .lk{font-size:11.5px;color:var(--grey);margin-top:4px}.ent.fresh{animation:fresh 2.5s ease-out}@keyframes fresh{0%{box-shadow:0 0 0 3px #22c55e}100%{box-shadow:0 0 0 0 transparent}}.where{font-size:12.5px;color:var(--navy);background:#eef3fb;border-radius:7px;padding:5px 8px;margin-top:5px}.where.none{background:#f3f4f6;color:var(--grey)}
 .secl{font-size:11px;font-weight:bold;text-transform:uppercase;letter-spacing:.04em;color:var(--grey);margin:10px 0 2px}
 .phead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .chip{font-size:12px;font-weight:bold;padding:3px 9px;border-radius:20px;background:#eef1f6;color:var(--grey)}
@@ -160,6 +160,7 @@ body{-webkit-user-select:none;user-select:none}input,textarea,select{-webkit-use
  <div class="card" id="pickCard">
   <div class="row">
    <div style="flex:0 1 230px"><label class="l">Grade</label><select id="gradeSel"></select></div>
+   <div style="flex:0 1 280px"><label class="l">Student you are monitoring</label><select id="stuSel"></select></div>
    <div><label class="l">Your name</label><input type="text" id="myName" maxlength="60" placeholder="Your name as on the timetable, e.g. Mr Wigmore" autocomplete="off" list="tnames"><datalist id="tnames"></datalist></div>
   </div>
   <p class="muted" id="gradeNote" style="margin:8px 0 0"></p>
@@ -195,7 +196,7 @@ var MN=['January','February','March','April','May','June','July','August','Septe
 
 var Q=new URLSearchParams(location.search),K=Q.get('k')||'',SID=Q.get('s')||'';
 var ROLE=null,STUDENTS=[],BYID={},BYNAME={},REASONS=[],ENTRIES=[],DAYSOFF={},TODAY='',WEEK=null,DAY=null,TLINK='',ME_STU=null;
-var FRESH={},SEEN=null,FORM=null,DELARM=null,LOOK=null,BUSY=false,FULLG=[],GRADE='';
+var STU=(function(){try{return localStorage.getItem('ooc_stu')||'';}catch(x){return '';}})(),FRESH={},SEEN=null,FORM=null,DELARM=null,LOOK=null,BUSY=false,FULLG=[],GRADE='';
 var DEV=(function(){try{var d=localStorage.getItem('ooc_dev');if(!d){d='d'+Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('ooc_dev',d);}return d;}catch(x){return '';}})();
 
 function $(id){return document.getElementById(id);}
@@ -362,6 +363,9 @@ function renderPick(){var ml=monList(),g={};ml.forEach(function(x){var k=String(
  if(GRADE!=='all'&&!g[GRADE])opts.unshift('<option value="'+esc(GRADE)+'" selected>Grade '+esc(GRADE)+' · none monitored today</option>');
  opts.push('<option value="all"'+(GRADE==='all'?' selected':'')+'>All grades · '+ml.length+' monitored</option>');
  $('gradeSel').innerHTML=opts.join('');
+ var sl=ml.filter(function(x){return inGrade(x.grade);});if(STU&&!sl.some(function(x){return x.id===STU;}))STU='';
+ var so='<option value="">All monitored students ('+sl.length+')</option>'+sl.map(function(x){return '<option value="'+esc(x.id)+'"'+(x.id===STU?' selected':'')+'>'+esc(x.name)+(x.hr?' · '+esc(x.hr):'')+'</option>';}).join('');if($('stuSel').dataset.h!==so){$('stuSel').innerHTML=so;$('stuSel').dataset.h=so;}$('stuSel').value=STU;
+ $('stuSel').disabled=!sl.length;
  if(document.activeElement!==$('myName')&&!$('myName').value)$('myName').value=localStorage.getItem('ooc_teacher')||'';
  var tn=tNames();if($('tnames').children.length!==tn.length)$('tnames').innerHTML=tn.map(function(t){return '<option value="'+esc(t)+'">';}).join('');
  var n=ml.filter(function(x){return inGrade(x.grade);}).length;
@@ -383,8 +387,8 @@ function entItem(e){var ok=canEdit(e),del=DELARM===e.id;
   (e.src==='card'?'<div class="acts"><span class="fromcard">From monitoring card</span></div>':ok?'<div class="acts">'+(e.out&&!e.back?'<button class="btn red small" data-back="'+e.id+'">Back now</button>':'')+'<button class="btn ghost small" data-edit="'+e.id+'">Edit</button><button class="btn ghost small" data-del="'+e.id+'">'+(del?'Tap again to delete':'Delete')+'</button></div>':'')+'</div>';}
 function lessonCard(s,p){
  var st=lessonState(s,p,GRADE),now=isNow(s,p),today=s===localToday();
- var ents=dayEntries(s).filter(function(e){return +e.p===p&&inGrade(entG(e));}).sort(function(a,b){return (a.out||'').localeCompare(b.out||'');});
- var all=today?monList().filter(function(x){return inGrade(x.grade);}):[],stu=all.filter(function(x){return withMe(x,p);}),me=!!myName();
+ var ents=dayEntries(s).filter(function(e){return +e.p===p&&inGrade(entG(e))&&(!STU||e.sid===STU);}).sort(function(a,b){return (a.out||'').localeCompare(b.out||'');});
+ var all=today?monList().filter(function(x){return inGrade(x.grade)&&(!STU||x.id===STU);}):[],stu=all.filter(function(x){return withMe(x,p);}),me=!!myName();
  if(!(ROLE==='glc'&&isFull(GRADE))){var vis={};all.forEach(function(x){vis[x.id]=1;});ents=ents.filter(function(e){return e.mine||vis[e.sid]||(today?false:true);});}
  var h='<div class="pcard'+(now?' nowles':'')+(st.cls==='open'?' isopen':(st.open?'':' closed'))+'"><div class="phead"><b>'+pLabel(p)+'<span class="ptm">'+pTime(s,p)+'</span></b>'+(st.txt?'<span class="chip '+st.cls+'">'+st.txt+'</span>':'')+'</div>';
  var shown={};
@@ -407,11 +411,13 @@ function renderDay(){
  if(!s){$('dayView').innerHTML='';return;}
  if(s>localToday()&&ROLE!=='glc'){$('dayView').innerHTML='<div class="card"><h2 style="margin:0">'+niceY(s)+'</h2><p class="muted">This day opens on the day.</p></div>';return;}
  var sch=isSchool(s);
- h+='<div class="card"><div class="phead"><h2 style="margin:0">'+niceY(s)+'</h2>';
+ var PS=STU&&STUDENTS.filter(function(x){return x.id===STU;})[0];
+ h+='<div class="card"><div class="phead"><h2 style="margin:0">'+niceY(s)+(PS?' · <span style="color:var(--red)">'+esc(PS.name)+'</span>':'')+'</h2>';
  if(ROLE==='glc'&&FULLG==='all')h+='<span>'+(sch?'<button class="btn ghost small" data-dayoff="off">Mark as no school</button>':'<button class="btn ghost small" data-dayoff="on">Make this a school day</button>')+(DAYSOFF[s]?' <button class="btn ghost small" data-dayoff="default">Use calendar</button>':'')+'</span>';
  h+='</div>';
+ if(PS&&s===localToday()&&sch)h+='<div class="studay"><b>👤 Monitoring '+esc(PS.name)+'</b> <span class="muted">G'+esc(PS.grade||'')+(PS.hr?' · '+esc(PS.hr):'')+'</span>'+(PS.les?'<ul>'+periods(s).map(function(p){var l=PS.les[p];return '<li'+(isNow(s,p)?' class="nowli"':'')+'><b>'+pLabel(p)+'</b> <span class="muted">'+pTime(s,p)+'</span> · '+(l?'📍 '+esc(l.s||'Lesson')+' · 👤 '+esc(l.t||'teacher not listed')+' · 🚪 '+esc(l.r?roomTxt(l.r):'room not listed'):'<span class="muted">No lesson on the timetable</span>')+'</li>';}).join('')+'</ul>':'<p class="muted" style="margin:4px 0 0">No timetable uploaded yet.</p>')+'</div>';
  if(!sch)h+='<p class="muted">'+esc(holidayOf(s)||'Marked as no school')+'. Teachers do not see this day.</p>';
- var out=dayEntries(s).filter(function(e){return e.out&&!e.back&&inGrade(entG(e))&&((ROLE==='glc'&&isFull(entG(e)))||e.mine);});
+ var out=dayEntries(s).filter(function(e){return e.out&&!e.back&&inGrade(entG(e))&&(!STU||e.sid===STU)&&((ROLE==='glc'&&isFull(entG(e)))||e.mine);});
  if(out.length&&s===localToday())h+='<div class="alertbox"><b>🚪 Still out of class now ('+out.length+')</b><ul>'+out.map(function(e){return '<li>'+esc(BYID[e.sid]||'?')+' · '+esc(e.reason)+' · '+pLabel(e.p)+' · '+esc(timeTxt(e))+'</li>';}).join('')+'</ul></div>';
  h+='</div>';
  if(sch||ROLE==='glc')h+='<div class="grid">'+periods(s).map(function(p){return lessonCard(s,p);}).join('')+'</div>';
@@ -603,7 +609,8 @@ document.addEventListener('input',function(ev){var t=ev.target;
  if(t.id==='fStu'){if(BYNAME[t.value.trim().toLowerCase()])autoSave();return;}
  autoSaveSoon(t.id==='fCmt'?1500:1000);});
 document.addEventListener('change',function(ev){if(FORM&&ev.target.id==='fRsn'){var sel=ev.target,was=FORM.e.reason||REASONS[0];if(sel.value==='Counsellor'&&was!=='Counsellor'){reasonCheck(($('fStu').value||'The student').trim(),'Counsellor',function(c){FORM.e.reason='Counsellor';if(c&&!$('fCmt').value)$('fCmt').value=c;autoSave();});sel.value=was;}else{FORM.e.reason=sel.value;autoSave();}}
- if(ev.target.id==='gradeSel'){GRADE=ev.target.value;try{localStorage.setItem('ooc_grade',GRADE);}catch(x){}FORM=null;render();}});
+ if(ev.target.id==='gradeSel'){GRADE=ev.target.value;try{localStorage.setItem('ooc_grade',GRADE);}catch(x){}FORM=null;render();}
+ if(ev.target.id==='stuSel'){STU=ev.target.value;try{localStorage.setItem('ooc_stu',STU);}catch(x){}FORM=null;render();}});
 var NMT=null;$('myName').addEventListener('input',function(){clearTimeout(NMT);NMT=setTimeout(function(){if(!FORM)render();},600);this.style.outline='';var w=$('gradeNote').querySelector('b.err');if(w)w.remove();var v=this.value.trim();if(v)localStorage.setItem('ooc_teacher',v);});
 (function(){function field(t){return t&&t.closest&&t.closest('input,textarea,select');}
  ['copy','cut'].forEach(function(n){document.addEventListener(n,function(e){if(!field(e.target)&&!field(document.activeElement))e.preventDefault();});});
