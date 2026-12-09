@@ -1337,27 +1337,18 @@ function periodOf(lbl){
  return null;
 }
 function parseCell(txt){
- var lines=String(txt||'').split(/\r?\n|\s\|\s|;/).map(function(x){return x.replace(/\s+/g,' ').trim();}).filter(Boolean);
- if(lines.length===1&&/\s[-–]\s|,\s/.test(lines[0])&&!/^\d{3}\s*[-–]/.test(lines[0]))lines=lines[0].split(/\s[-–]\s|,\s/).map(function(x){return x.trim();}).filter(Boolean);
- var o={subj:'',teacher:'',room:''},rest=[],rc=[];
+ var lines=String(txt||'').split(/\r?\n/).map(function(x){return x.replace(/\s+/g,' ').trim();}).filter(Boolean);
+ var o={subj:'',teacher:'',room:''},rest=[];
+ /* the cell number printed at the top-left of every box is not part of the lesson */
+ if(lines.length&&/^\d{1,4}$/.test(lines[0]))lines.shift();
+ /* the room is on the box's bottom line and always starts with 3 digits: "311", "330 - Bridge", "323 - Design Room (IT)", "002 Science Lab" */
+ for(var i=lines.length-1;i>=0;i--){var m=/^(?:room\s*:?\s*)?(\d{3})(?:\b|$)/i.exec(lines[i]);if(m){o.room=m[1];lines.splice(i,1);break;}if(/^(mr|ms|mrs|miss|dr|mme|mx)\.?\s/i.test(lines[i]))break;}
  lines.forEach(function(l){
-  /* numbers of 1 or 2 digits are never rooms (iSAMS prints a running number in each box): drop them */
-  if(/^\d{1,2}$/.test(l)||/^\d{1,2}[A-Z]{1,2}\s*\/\S+$/.test(l)||/^[✉\u{1F4F1}☰\s]+$/u.test(l))return;
-  /* a room: "311", "Room 311", "323 - Design Room (IT)", "002 Science Lab" (always 3 digits) */
-  var rm=/^(?:room|rm)\.?\s*:?\s*(\d{3})\b/i.exec(l)||/^(\d{3})$/.exec(l);
-  if(rm){rc.push({v:rm[1],sc:2});return;}
-  var rn=/^(\d{3})\s*(?:[-–]\s*)?((?:[A-Z][\w&'’()\/.-]*|\(.*?\))(?:\s+(?:[A-Z][\w&'’()\/.-]*|\(.*?\)|[a-z]+))*)?$/.exec(l);
-  if(rn&&/\b(room|lab|bridge|hall|gym|studio|library|base|suite|centre|center|court|pool|theatre|theater|class|block)\b/i.test(l)){rc.push({v:rn[1],sc:3});return;}
-  var lead=/^(\d{3})\s*[-–]\s*(.+?\b(?:room|lab|bridge|hall|gym|studio|library|base|suite|centre|center|court|pool|theatre|theater)\b(?:\s*\([^)]*\))?)\s+(.+)$/i.exec(l);
-  if(lead){rc.push({v:lead[1],sc:3});l=lead[3];}
-  if(!o.teacher&&/^(mr|ms|mrs|miss|dr|mme|mx)\.?\s+\S/i.test(l)){var t3=/\s(\d{3})$/.exec(l);if(t3){rc.push({v:t3[1],sc:2});l=l.slice(0,-t3[0].length).trim();}o.teacher=l.replace(/\s+\d{1,2}$/,'');return;}
-  var em=/\b(?:room|rm)\.?\s*:?\s*(\d{3})\b/i.exec(l);if(em){rc.push({v:em[1],sc:2});l=l.replace(em[0],'').trim();}
-  var tm=/\b((?:Mr|Ms|Mrs|Miss|Dr)\.?\s+[A-Z][\w'’-]+(?:\s+[A-Z][\w'’-]+)?)/.exec(l);if(!o.teacher&&tm){o.teacher=tm[1];l=l.replace(tm[0],'').replace(/[\s,–-]+$/,'').trim();var t4=/^(\d{3})\b/.exec(l);if(t4){rc.push({v:t4[1],sc:2});l=l.slice(t4[0].length).trim();}}
-  l=l.replace(/\s+\d{1,2}$/,'');
+  if(/^\d{1,4}$/.test(l)||/^\d{1,2}[A-Za-z]{1,3}\s*\/\S+$/.test(l)||/^[✉\u{1F4F1}☰\s]+$/u.test(l))return;   /* stray numbers and class codes (10Z/HR1, 10Ye/DES1) */
+  if(!o.teacher&&/^(mr|ms|mrs|miss|dr|mme|mx)\.?\s+\S/i.test(l)){o.teacher=l;return;}
+  var tm=/\b((?:Mr|Ms|Mrs|Miss|Dr)\.?\s+[A-Z][\w'’-]+(?:\s+[A-Z][\w'’-]+)?)/.exec(l);if(!o.teacher&&tm){o.teacher=tm[1];l=l.replace(tm[0],'').replace(/[\s,–-]+$/,'').trim();}
   if(l)rest.push(l);
  });
- /* the room is the 3-digit number in the lesson box: a named room first, otherwise the bottom 3-digit number */
- if(rc.length){var best=rc.filter(function(c){return c.sc===3;});o.room=(best.length?best[0]:rc[rc.length-1]).v;}
  if(rest.length){o.subj=rest.join(' ').replace(/\s+/g,' ').replace(/\s*[-–]\s*$/,'').trim();}
  return o;
 }
@@ -1430,8 +1421,8 @@ function ttFromRows(rows){
  if(!hrDone)Object.keys(raw).some(function(k){if(!/-0$/.test(k))return false;var t=String(raw[k]).replace(/\s+/g,' ').trim(),m1=/^(\d{1,2}[A-Za-z])/.exec(t.replace(/^(\d)\s+([A-Za-z])/,'$1$2')),m2=/(\d+)\s*$/.exec(t.split(/\n/)[0])||/(\d+)\s*$/.exec(t);
   if(m1&&m2){var hr=(m1[1].length===2&&/^1[0-2]/.test(t)?t.slice(0,3):m1[1]).toUpperCase()+m2[1];if(/^(6|7|8|9|10|11|12)[A-Z]\d+$/.test(hr)){info.cls=hr;info.grade=/^\d+/.exec(hr)[0];return true;}}return false;});
  Object.keys(raw).forEach(function(k){var c=parseCell(raw[k]);if(c.teacher||c.subj){out.tt[k]=c.teacher||'';out.subj[k]=c.subj||'';out.room[k]=c.room||'';out.n++;}});
- /* homeroom is with Mr Ahmed in room 311 (replaces Ms Delladonne), every day, both weeks */
- Object.keys(out.tt).forEach(function(k){if(/-0$/.test(k)||/d[ae]l+[ae]\s*-?\s*don+e?/i.test(out.tt[k]||'')||/^home\s*room/i.test(out.subj[k]||'')){out.tt[k]='Mr Ahmed';out.room[k]='311';}});
+ /* homeroom time is with Mr Ahmed in room 311 (replaces Ms Dalledonne); other lessons she was down for are with Mr Ahmed in their own room */
+ Object.keys(out.tt).forEach(function(k){var del=/d[ae]l+[ae]\s*-?\s*don+e?/i.test(out.tt[k]||'');if(/-0$/.test(k)){out.tt[k]='Mr Ahmed';out.room[k]='311';}else if(del)out.tt[k]='Mr Ahmed';});
  /* a lesson with no 3-digit room takes the room of the same subject and teacher elsewhere in the timetable */
  var known={};Object.keys(out.tt).forEach(function(k){if(/^\d{3}$/.test(out.room[k]||''))known[(out.subj[k]||'')+'|'+(out.tt[k]||'')]=out.room[k];});
  Object.keys(out.tt).forEach(function(k){if(!/^\d{3}$/.test(out.room[k]||'')){out.room[k]=known[(out.subj[k]||'')+'|'+(out.tt[k]||'')]||'';}});
@@ -1495,13 +1486,20 @@ function rowsFromItems(items){
  var labels=body.filter(function(i){return i.x+i.w<=left+4&&periodOf(i.s)!==null;}).sort(function(a,b){return b.y-a.y;});
  var lab=[];labels.forEach(function(l){if(!lab.length||Math.abs(lab[lab.length-1].y-l.y)>6)lab.push(l);});
  var rows=[title,[''].concat(heads.map(function(h){return h.s;}))];
- lab.forEach(function(l,li){
-  var top=li?(lab[li-1].y+l.y)/2:hy-2,bot=li+1<lab.length?(l.y+lab[li+1].y)/2:-1e9,r=[l.s];heads.forEach(function(){r.push('');});
-  body.filter(function(i){return i.x+i.w>left+4&&i.y<=Math.max(top,l.y+6)&&i.y>bot;}).sort(function(a,b){return b.y-a.y||a.x-b.x;}).forEach(function(i){
-   var c=i.x+i.w/2,bi=0,bd=1e9;cx.forEach(function(x,j){if(Math.abs(x-c)<bd){bd=Math.abs(x-c);bi=j;}});r[bi+1]+=(r[bi+1]?'\n':'')+i.s;});
-  rows.push(r);
- });
- return rows;
+ /* each lesson box runs from its period label down to the next label (the label sits at the top of the box, so the room on the box's bottom line stays in its own lesson);
+    if the labels turn out to be centred in their boxes, the old half-way split is used instead: whichever split leaves a room line at the bottom of more boxes wins */
+ function build(topMode){var out=[];
+  lab.forEach(function(l,li){
+   var top,bot,r=[l.s];heads.forEach(function(){r.push('');});
+   if(topMode){top=li?l.y+6:hy-2;bot=li+1<lab.length?lab[li+1].y+6:-1e9;}else{top=li?(lab[li-1].y+l.y)/2:hy-2;bot=li+1<lab.length?(l.y+lab[li+1].y)/2:-1e9;top=Math.max(top,l.y+6);}
+   body.filter(function(i){return i.x+i.w>left+4&&i.y<=top&&i.y>bot;}).sort(function(a,b){return b.y-a.y||a.x-b.x;}).forEach(function(i){
+    var c=i.x+i.w/2,bi=0,bd=1e9;cx.forEach(function(x,j){if(Math.abs(x-c)<bd){bd=Math.abs(x-c);bi=j;}});r[bi+1]+=(r[bi+1]?'\n':'')+i.s;});
+   out.push(r);});
+  return out;}
+ function score(rs){var good=0;rs.forEach(function(r){r.slice(1).forEach(function(t){var L=String(t||'').split('\n').map(function(x){return x.trim();}).filter(Boolean);if(L.length<2)return;
+   if(/^\d{3}(\b|$)/.test(L[L.length-1]))good++;if(/^\d{3}(\s*[-–]|\s+[A-Za-z])/.test(L[1]||'')&&L.length>2)good--;});});return good;}
+ var A=build(true),B=build(false);
+ return rows.concat(score(A)>=score(B)?A:B);
 }
 function rowsFromPdf(buf,cb){
  function go(){var lib=window.pdfjsLib;lib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
