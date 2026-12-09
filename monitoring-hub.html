@@ -285,7 +285,7 @@ tr.ooff td{color:#9aa1ad}
 </div>
 
 </div>
-<script>(function(){var V='20261209r9';window.__GLCV=V;try{fetch(location.pathname+'?fresh='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=/window\.__GLCV=V;|var V='([^']+)'/.exec(t);var n=/var V='([^']+)';window\.__GLCV/.exec(t);if(n&&n[1]!==V&&!/[?&]fresh=/.test(location.search)){var q=location.search?location.search+'&':'?';location.replace(location.pathname+q+'fresh='+Date.now()+location.hash);}}).catch(function(){});}catch(e){}})();</script>
+<script>(function(){var V='20261209r10';window.__GLCV=V;try{fetch(location.pathname+'?fresh='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=/window\.__GLCV=V;|var V='([^']+)'/.exec(t);var n=/var V='([^']+)';window\.__GLCV/.exec(t);if(n&&n[1]!==V&&!/[?&]fresh=/.test(location.search)){var q=location.search?location.search+'&':'?';location.replace(location.pathname+q+'fresh='+Date.now()+location.hash);}}).catch(function(){});}catch(e){}})();</script>
 <script>
 var API='https://script.google.com/macros/s/AKfycbzjtXrIUswR2UqPHj-eildRUCVEWteaXjDB4B0GhFOjoVGmQgtQQVjzrX9TohLG7dOf/exec';
 var CARD_PAGE=new URL('monitoring-card.html',location.href).href.split('?')[0];
@@ -1011,9 +1011,17 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
 function linkBox(title,link,note){oxShow('<h2 style="margin:0 30px 8px 0">'+title+'</h2><p class="hint" style="margin:0 0 8px">'+note+'</p><input type="text" readonly value="'+esc(link)+'" style="width:100%" id="lkTxt"><p style="margin-top:10px"><button class="btn" id="lkCopy">Copy link</button> <a class="btn ghost" href="'+esc(link)+'" target="_blank" rel="noopener">Open it</a></p>');
  $('lkTxt').select();$('lkCopy').onclick=function(){var b=this;try{navigator.clipboard.writeText(link).then(function(){b.textContent='✓ Copied';});}catch(e){$('lkTxt').select();document.execCommand('copy');b.textContent='✓ Copied';}};}
 $('oocTCopy').onclick=function(){if(!OOC.tlink){alert('The teacher link has not loaded yet. Please try again in a moment.');return;}linkBox('✏️ Teacher fill-in link',OOC.tlink,'One link for every teacher. Teachers pick the grade and the student, type their name, and record trips in the lesson happening now.');};
-document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-oview]');if(!b||!ME)return;var x=OOC.list[+b.dataset.oview];if(!x)return;b.disabled=true;
- api({action:'oocParentLink',k:K,s:x.id},function(r){b.disabled=false;if(!r||!r.ok||!r.link){alert((r&&r.error)||'Could not make the link. Open the teacher card as GLC, then use Details → Copy parent link.');return;}
-  linkBox('👁 View-only link · '+esc(x.name),r.link,'Read-only: shows '+esc(x.name)+'’s week lesson by lesson, filled in live as teachers record. Nothing can be changed from this link.');});});
+/* the student's timetable (Week A and Week B: subject, teacher, room) goes into the view-only link, so every lesson of every day shows who and what it is */
+function ttForLink(id,cb){var t=todayIso(),ds=[];for(var i=0;i<21&&ds.length<10;i++){var d=addDays(t,-i),w=new Date(d+'T12:00:00').getDay();if(w>0&&w<6)ds.push(d);}
+ var T={A:{},B:{}},R=null,left=ds.length,wkL=function(w){w=String(w||'').trim();var m=/([AB])\s*$/i.exec(w);if(m)return m[1].toUpperCase();if(/2\s*$/.test(w))return 'B';return 'A';};
+ ds.forEach(function(d){api({action:'hubOocStu',k:K,id:id,d:d},function(r){
+  if(r&&r.ok&&r.school!==false&&(r.lessons||[]).length){var L=wkL(r.week),dw=new Date(d+'T12:00:00').getDay();T[L][dw]=T[L][dw]||{};
+   (r.lessons||[]).forEach(function(l){T[L][dw][l.p]=[l.subj||'',l.teacher||'',l.room||l.r||''];});if(!R||d>R[0])R=[d,L];}
+  if(--left===0)cb(R?{T:T,R:R,ab:Object.keys(T.B).length>0}:null);});});}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-oview]');if(!b||!ME)return;var x=OOC.list[+b.dataset.oview];if(!x)return;b.disabled=true;b.textContent='Making the link…';
+ api({action:'oocParentLink',k:K,s:x.id},function(r){if(!r||!r.ok||!r.link){b.disabled=false;b.textContent='👁 View-only link';alert((r&&r.error)||'Could not make the link. Open the teacher card as GLC, then use Details → Copy parent link.');return;}
+  ttForLink(x.id,function(tt){b.disabled=false;b.textContent='👁 View-only link';if(tt)r.link+=(r.link.indexOf('?')<0?'?':'&')+'t='+encodeURIComponent(JSON.stringify(tt));
+  linkBox('👁 View-only link · '+esc(x.name),r.link,'Read-only: shows '+esc(x.name)+'’s week lesson by lesson, filled in live as teachers record. Nothing can be changed from this link. Every lesson shows its subject and teacher, for past, current and future days.');});});});
 /* ---------- Out of Class: one student's day (GLC can change every trip), timetables, today's teacher email ---------- */
 function oxShow(h){$('oxBody').innerHTML=h;$('oxBox').classList.remove('hide');}
 function oxHide(){$('oxBox').classList.add('hide');SD=null;}
