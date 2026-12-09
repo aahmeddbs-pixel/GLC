@@ -186,7 +186,7 @@ body{-webkit-user-select:none;user-select:none}input,textarea,select{-webkit-use
 <p class="muted" style="text-align:center;margin:26px 0 10px">Swiss International Scientific School Dubai · Out of Class Monitoring</p>
 </div>
 
-<script>(function(){var V='20261209r8';window.__GLCV=V;try{fetch(location.pathname+'?fresh='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=/window\.__GLCV=V;|var V='([^']+)'/.exec(t);var n=/var V='([^']+)';window\.__GLCV/.exec(t);if(n&&n[1]!==V&&!/[?&]fresh=/.test(location.search)){var q=location.search?location.search+'&':'?';location.replace(location.pathname+q+'fresh='+Date.now()+location.hash);}}).catch(function(){});}catch(e){}})();</script>
+<script>(function(){var V='20261209r9';window.__GLCV=V;try{fetch(location.pathname+'?fresh='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=/window\.__GLCV=V;|var V='([^']+)'/.exec(t);var n=/var V='([^']+)';window\.__GLCV/.exec(t);if(n&&n[1]!==V&&!/[?&]fresh=/.test(location.search)){var q=location.search?location.search+'&':'?';location.replace(location.pathname+q+'fresh='+Date.now()+location.hash);}}).catch(function(){});}catch(e){}})();</script>
 <script>
 (function(){
 var API='https://script.google.com/macros/s/AKfycbzjtXrIUswR2UqPHj-eildRUCVEWteaXjDB4B0GhFOjoVGmQgtQQVjzrX9TohLG7dOf/exec';
@@ -281,7 +281,7 @@ function start(){
  setInterval(function(){
   if(document.hidden||SAVING)return;
   /* parents and teachers always see the week the system sets: it moves on by itself */
-  if(ROLE&&ROLE!=='glc'&&!FORM){var w=autoWeek(ROLE),d=autoDay(ROLE);if(w!==WEEK||(d&&d!==DAY&&isSchool(localToday()))){WEEK=w;DAY=d||firstSchoolDay(w);fillWeeks();}}
+  if(ROLE&&ROLE!=='glc'&&!FORM){var w=autoWeek(ROLE),d=autoDay(ROLE);if(w!==WEEK||(ROLE!=='parent'&&d&&d!==DAY&&isSchool(localToday()))){WEEK=w;DAY=d||firstSchoolDay(w);fillWeeks();}}
   load(true);
  },8000);
  /* the hub in the same browser tells the card at once when the GLC saves or deletes a trip */
@@ -341,7 +341,6 @@ function renderTabs(){
   if(!sch&&ROLE!=='glc')return '<button class="off" disabled>'+DN[dow(s)]+'<small>'+esc(hol||'No school')+'</small></button>';
   return '<button data-day="'+s+'" class="'+(s===DAY?'on ':'')+(sch?'':'off ')+(s===t?'today':'')+'">'+DN[dow(s)]+'<small>'+shortD(s)+(sch?(ROLE==='parent'?'':' · '+n+' out'):' · '+esc(hol||'No school'))+'</small></button>';
  }).join('');
- if(ROLE==='parent')$('dayTabs').classList.add('hide');
 }
 function entryRow(e,canEdit){
  if(e.src==='card')canEdit=false;
@@ -488,22 +487,20 @@ function formHTML(){
   '<p style="margin:10px 0 0"><button class="btn" id="fDone">Done</button> '+(e.id?'':'<button class="btn ghost" id="fCancel">Discard</button> ')+'<span id="fErr" class="fstat'+(e.id?' ok':'')+'">'+(e.id?'Saved ✓ · changes save automatically':'Saves automatically once a student is picked and Time out is tapped')+'</span></p></div>';
 }
 function renderParent(){
- /* live view (parents and the student's own link): the weekly-card layout, every lesson of every school day so far, filled in as soon as a trip is recorded */
- var h='',days=weekDays(WEEK),t=localToday(),nowM=mins(nowHM()),st=ME_STU||{},les=st.les||(STUDENTS.filter(function(x){return x.id===st.id;})[0]||{}).les;
- days.forEach(function(s){
-  if(!isSchool(s))return;
-  if(s>t){h+='<div class="vday none"><h3>'+niceY(s)+'</h3><div class="muted">Not yet: this day opens on the day.</div></div>';return;}
-  var list=dayEntries(s).sort(function(a,b){return a.p-b.p||(a.out||'').localeCompare(b.out||'');});
-  var tot=list.reduce(function(x,e){return x+(minsOut(e)||0);},0);
-  h+='<div class="vday'+(s===t?' vtoday':'')+'"><h3>'+niceY(s)+(s===t?' · today':'')+'</h3><div class="vsum">'+(list.length?'<b>'+list.length+' time'+(list.length>1?'s':'')+' out of lessons'+(tot?' · '+tot+' minutes in total':'')+'</b>':'No time out of lessons recorded.')+'</div>';
-  h+='<table class="vgrid"><tr><th>Lesson</th><th>Time</th><th>Lesson details</th><th>Out of class</th></tr>'+periods(s).map(function(p){
-   var es=list.filter(function(e){return +e.p===p;}),l=(s===t&&les)?les[p]:null,future=s===t&&nowM<mins(TIMES[p][0]),now=isNow(s,p);
-   var det=l?esc(l.s||'Lesson')+(l.t?' · '+esc(l.t):'')+(l.r?' · '+esc(roomTxt(l.r)):''):'<span class="muted">–</span>';
-   var rec=es.length?es.map(function(e){return '<div class="vrec '+rcls(e.reason)+(e.out&&!e.back?' still':'')+'">'+(RICON[e.reason]||'')+' <b>'+esc(e.reason)+'</b> · '+esc(timeTxt(e))+(e.out&&!e.back&&s===t?' · <b>still out</b>':'')+'</div>';}).join(''):
-     (future?'<span class="muted">Lesson not started yet</span>':'<span class="muted">No record added by the teacher</span>');
-   return '<tr class="'+(now?'vnow':'')+(es.length?' vhas':'')+'"><td><b>'+pLabel(p)+'</b></td><td class="muted">'+pTime(s,p)+'</td><td>'+det+'</td><td>'+rec+'</td></tr>';}).join('')+'</table></div>';
- });
- $('dayView').innerHTML='<div class="card"><h2>'+esc(st.name||'')+'</h2><p class="muted" style="margin-top:-6px">Week of '+shortD(WEEK)+' '+dd(WEEK).getUTCFullYear()+' · <span class="livedot">●</span> Live: updates by itself as teachers record</p>'+(h||'<p class="muted">No school days this week.</p>')+'</div>';
+ /* view-only link: the same lesson cards teachers see, one card per lesson, filled in live as each teacher records */
+ var t=localToday(),st=ME_STU||{},les=st.les||(STUDENTS.filter(function(x){return x.id===st.id;})[0]||{}).les,s=DAY;
+ if(!s||!isSchool(s)||s>t)s=DAY=(isSchool(t)&&weekOf(t)===WEEK)?t:(weekDays(WEEK).filter(function(d){return isSchool(d)&&d<=t;}).pop()||firstSchoolDay(WEEK));
+ var list=dayEntries(s),tot=list.reduce(function(x,e){return x+(minsOut(e)||0);},0),nowM=mins(nowHM());
+ var h='<div class="card"><div class="phead"><h2 style="margin:0">'+esc(st.name||'')+' · '+niceY(s)+'</h2><span class="chip open">● Live</span></div>'+
+  '<p class="muted" style="margin:6px 0 0">'+(list.length?'<b>'+list.length+' time'+(list.length>1?'s':'')+' out of lessons'+(tot?' · '+tot+' minutes':'')+'</b>':'No time out of lessons recorded on this day.')+'</p></div>';
+ h+='<div class="grid">'+periods(s).map(function(p){
+  var es=list.filter(function(e){return +e.p===p;}).sort(function(a,b){return (a.out||'').localeCompare(b.out||'');}),l=(s===t&&les)?les[p]:null,now=isNow(s,p),future=s===t&&nowM<mins(TIMES[p][0]);
+  var chip=es.length?'<span class="chip glc">Recorded</span>':future?'<span class="chip">Not started yet</span>':now?'<span class="chip open">Open now</span>':'<span class="chip">Not recorded by teacher</span>';
+  return '<div class="pcard'+(now?' nowles':'')+'"><div class="phead"><b>'+pLabel(p)+'<span class="ptm">'+pTime(s,p)+'</span></b>'+chip+'</div>'+
+   '<div class="srow"><span class="nm">'+esc(st.name||'')+'</span>'+(l?whereLine({les:les},p):'')+
+   (es.length?es.map(function(e){return '<div class="outnow '+rcls(e.reason)+'"><span>'+(RICON[e.reason]||'')+' '+esc(e.reason)+' · '+esc(timeTxt(e))+(e.out&&!e.back&&s===t?' · still out':'')+'</span></div>';}).join(''):
+    '<div class="lk">'+(future?'Lesson not started yet.':'Not recorded by teacher.')+'</div>')+'</div></div>';}).join('')+'</div>';
+ $('dayView').innerHTML=h;
 }
 function renderWeekSummary(){
  if(ROLE!=='glc'){$('weekSummary').innerHTML='';return;}
