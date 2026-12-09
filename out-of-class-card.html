@@ -83,7 +83,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--red);outline-off
 @keyframes ovp{50%{box-shadow:0 0 0 4px rgba(198,40,54,.3)}}
 .pwarn .info{background:var(--navy);color:#fff;border:0}.pwarn.blue>div{border-top-color:var(--navy)}.pwarn.blue h3{color:var(--navy)}
 .pwarn .big{font-size:22px;font-weight:bold;color:var(--no)}
-.studay{margin-top:10px;background:#eef3fb;border-radius:10px;padding:10px 12px}.studay ul{margin:6px 0 0;padding-left:18px;font-size:13px}.studay li{margin:3px 0}.studay li.nowli{font-weight:bold;color:var(--red)}.srow.wu{background:#fff8e6;border-radius:8px;padding:8px 8px 6px;margin:0 -8px}.srow .youtag{display:inline-block;margin-left:6px;font-size:11px;font-weight:bold;color:#fff;background:var(--navy);border-radius:9px;padding:1px 8px}.srow .lk{font-size:11.5px;color:var(--grey);margin-top:4px}.ent.fresh{animation:fresh 2.5s ease-out}@keyframes fresh{0%{box-shadow:0 0 0 3px #22c55e}100%{box-shadow:0 0 0 0 transparent}}.where{font-size:12.5px;color:var(--navy);background:#eef3fb;border-radius:7px;padding:5px 8px;margin-top:5px}.where.none{background:#f3f4f6;color:var(--grey)}
+.ggrid{display:flex;flex-wrap:wrap;gap:8px}.gbtn{border:2px solid var(--navy);background:#fff;color:var(--navy);border-radius:10px;padding:8px 14px;font-weight:bold;cursor:pointer;font-size:14px}.gbtn small{display:block;font-weight:normal;font-size:12px}.gbtn.on{background:var(--navy);color:#fff}.gbtn.zero{opacity:.55}.gstu{margin-top:10px;border:1px solid #dfe5ee;border-radius:10px;overflow:hidden}.gstu>button{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;width:100%;padding:10px 12px;cursor:pointer;background:#f7f9fc;font-weight:bold;color:var(--navy)}.gstu>button span{font-weight:normal;color:var(--grey);font-size:12.5px}.gwk{padding:8px 12px}.gday{border-top:1px solid #eceff4;padding:8px 0}.gday h4{margin:0 0 4px;font-size:14px}.gday ul{margin:0;padding-left:18px;font-size:13px}.gday li{margin:2px 0}.gday .trip{color:var(--red);font-weight:bold}.studay{margin-top:10px;background:#eef3fb;border-radius:10px;padding:10px 12px}.studay ul{margin:6px 0 0;padding-left:18px;font-size:13px}.studay li{margin:3px 0}.studay li.nowli{font-weight:bold;color:var(--red)}.srow.wu{background:#fff8e6;border-radius:8px;padding:8px 8px 6px;margin:0 -8px}.srow .youtag{display:inline-block;margin-left:6px;font-size:11px;font-weight:bold;color:#fff;background:var(--navy);border-radius:9px;padding:1px 8px}.srow .lk{font-size:11.5px;color:var(--grey);margin-top:4px}.ent.fresh{animation:fresh 2.5s ease-out}@keyframes fresh{0%{box-shadow:0 0 0 3px #22c55e}100%{box-shadow:0 0 0 0 transparent}}.where{font-size:12.5px;color:var(--navy);background:#eef3fb;border-radius:7px;padding:5px 8px;margin-top:5px}.where.none{background:#f3f4f6;color:var(--grey)}
 .secl{font-size:11px;font-weight:bold;text-transform:uppercase;letter-spacing:.04em;color:var(--grey);margin:10px 0 2px}
 .phead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .chip{font-size:12px;font-weight:bold;padding:3px 9px;border-radius:20px;background:#eef1f6;color:var(--grey)}
@@ -155,6 +155,9 @@ body{-webkit-user-select:none;user-select:none}input,textarea,select{-webkit-use
    <div style="flex:0 0 auto"><button class="btn" id="lookupGo">Show this week</button></div>
   </div>
   <div id="stuPanel"></div>
+  <h3 style="margin:16px 0 6px">Students monitored, by grade</h3>
+  <p class="muted" style="margin:0 0 8px">Tap a grade to see its monitored students, then tap a student to open their week: every day, every lesson, and every trip out of class.</p>
+  <div id="glcGrades"></div>
  </div>
 
  <div class="card" id="pickCard">
@@ -325,6 +328,7 @@ function render(){
  renderTabs();
  if(ROLE==='parent')renderParent();else renderDay();
  renderWeekSummary();
+ renderGlcGrades();
  if(LOOK)renderStudent(LOOK);
 }
 function dayEntries(s){return ENTRIES.filter(function(e){return e.d===s;});}
@@ -359,7 +363,7 @@ function myName(){return ($('myName').value||'').trim();}
 function renderPick(){var ml=monList(),g={};ml.forEach(function(x){var k=String(x.grade||'?');g[k]=(g[k]||0)+1;});
  var gs=Object.keys(g).sort(function(a,b){return (+a||99)-(+b||99);});
  if(!GRADE){var sv='';try{sv=localStorage.getItem('ooc_grade')||'';}catch(x){}GRADE=(sv&&(g[sv]||sv==='all'))?sv:(gs.length===1?gs[0]:(gs[0]||'all'));}
- var opts=gs.map(function(x){return '<option value="'+esc(x)+'"'+(x===GRADE?' selected':'')+'>Grade '+esc(x)+' · '+g[x]+' monitored</option>';});
+ var opts=gs.map(function(x){return '<option value="'+esc(x)+'"'+(x===GRADE?' selected':'')+'>Grade '+esc(x)+' · '+g[x]+' student'+(g[x]===1?'':'s')+' monitored</option>';});
  if(GRADE!=='all'&&!g[GRADE])opts.unshift('<option value="'+esc(GRADE)+'" selected>Grade '+esc(GRADE)+' · none monitored today</option>');
  opts.push('<option value="all"'+(GRADE==='all'?' selected':'')+'>All grades · '+ml.length+' monitored</option>');
  $('gradeSel').innerHTML=opts.join('');
@@ -389,7 +393,7 @@ function lessonCard(s,p){
  var st=lessonState(s,p,GRADE),now=isNow(s,p),today=s===localToday();
  var ents=dayEntries(s).filter(function(e){return +e.p===p&&inGrade(entG(e))&&(!STU||e.sid===STU);}).sort(function(a,b){return (a.out||'').localeCompare(b.out||'');});
  var all=today?monList().filter(function(x){return inGrade(x.grade)&&(!STU||x.id===STU);}):[],stu=all.filter(function(x){return withMe(x,p);}),me=!!myName();
- if(!(ROLE==='glc'&&isFull(GRADE))){var vis={};all.forEach(function(x){vis[x.id]=1;});ents=ents.filter(function(e){return e.mine||vis[e.sid]||(today?false:true);});}
+ /* every trip recorded for this lesson is shown, including ones the GLC adds or changes in the hub */
  var h='<div class="pcard'+(now?' nowles':'')+(st.cls==='open'?' isopen':(st.open?'':' closed'))+'"><div class="phead"><b>'+pLabel(p)+'<span class="ptm">'+pTime(s,p)+'</span></b>'+(st.txt?'<span class="chip '+st.cls+'">'+st.txt+'</span>':'')+'</div>';
  var shown={};
  all.forEach(function(x){var sst=lessonState(s,p,x.grade),mine=withMe(x,p),act=sst.open&&mine,tag=mine&&x.les&&!(ROLE==='glc'&&isFull(x.grade));shown[x.id]=1;
@@ -511,6 +515,30 @@ function daySummaryText(id,s){
  if(!list.length)return t+'No time out of lessons recorded.';
  return t+list.map(function(e){return '• '+pLabel(e.p)+' ('+pTime(s,e.p)+'): '+e.reason+', '+timeTxt(e);}).join('\n')+'\n\nTotal: '+list.length+' time'+(list.length>1?'s':'')+' out of lessons'+(tot?', '+tot+' minutes':'')+'.';
 }
+var GG=null,GS=null;
+function renderGlcGrades(){
+ var box=$('glcGrades');if(!box)return;if(ROLE!=='glc'){box.innerHTML='';return;}
+ var gs={};['6','7','8','9','10','11','12'].forEach(function(g){gs[g]={n:0,list:[]};});
+ var weekIds={};ENTRIES.forEach(function(e){weekIds[e.sid]=1;});
+ STUDENTS.forEach(function(x){var g=String(x.grade||'');if(!g)return;gs[g]=gs[g]||{n:0,list:[]};if(x.mon||weekIds[x.id]){gs[g].list.push(x);if(x.mon)gs[g].n++;}});
+ var keys=Object.keys(gs).sort(function(a,b){return (+a||99)-(+b||99);});
+ var h='<div class="ggrid">'+keys.map(function(g){var c=gs[g].n;return '<button type="button" class="gbtn'+(GG===g?' on':'')+(c?'':' zero')+'" data-gg="'+esc(g)+'">Grade '+esc(g)+'<small>'+c+' student'+(c===1?'':'s')+' monitored</small></button>';}).join('')+'</div>';
+ if(GG&&gs[GG]){var L=gs[GG].list.slice().sort(function(a,b){return a.name.localeCompare(b.name);});
+  if(!L.length)h+='<p class="muted" style="margin:10px 0 0">Nobody in Grade '+esc(GG)+' is on Out of Class monitoring this week.</p>';
+  h+=L.map(function(x){var tr=ENTRIES.filter(function(e){return e.sid===x.id;}),mn=tr.reduce(function(t,e){return t+(minsOut(e)||0);},0),open=GS===x.id;
+   var r='<div class="gstu"><button type="button" data-gs="'+esc(x.id)+'">'+(open?'▾ ':'▸ ')+esc(x.name)+(x.hr?' · '+esc(x.hr):'')+'<span>'+(x.mon?'Monitored today':'Not monitored today')+' · '+tr.length+' trip'+(tr.length===1?'':'s')+' this week'+(mn?' · '+mn+' min':'')+'</span></button>';
+   if(open)r+='<div class="gwk">'+weekDays(WEEK).map(function(d){
+     if(!isSchool(d))return '<div class="gday"><h4>'+nice(d)+'</h4><span class="muted">'+esc(holidayOf(d)||'No school')+'</span></div>';
+     if(d>localToday())return '<div class="gday"><h4>'+nice(d)+'</h4><span class="muted">Not yet</span></div>';
+     return '<div class="gday"><h4>'+nice(d)+(d===localToday()?' · today':'')+'</h4><ul>'+periods(d).map(function(p){var l=d===localToday()&&x.les?x.les[p]:null,ts=tr.filter(function(e){return e.d===d&&+e.p===p;});
+      return '<li><b>'+pLabel(p)+'</b> <span class="muted">'+pTime(d,p)+'</span>'+(l?' · 📍 '+esc(l.s||'Lesson')+' · 👤 '+esc(l.t||'teacher not listed')+' · 🚪 '+esc(l.r?roomTxt(l.r):'room not listed'):'')+
+       (ts.length?ts.map(function(e){return '<div class="trip">'+(RICON[e.reason]||'')+' '+esc(e.reason)+' · '+esc(timeTxt(e))+(e.teacher?' · '+esc(e.teacher):'')+(e.cmt&&e.src!=='card'?' · '+esc(e.cmt):'')+'</div>';}).join(''):'')+'</li>';}).join('')+'</ul></div>';}).join('')+
+     '<p style="margin:8px 0 0"><button class="btn ghost small" data-look="'+esc(x.id)+'">Parent link and summary</button></p></div>';
+   return r+'</div>';}).join('');}
+ box.innerHTML=h;}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-gg],[data-gs]');if(!b)return;
+ if(b.dataset.gg){GG=GG===b.dataset.gg?null:b.dataset.gg;GS=null;renderGlcGrades();return;}
+ if(b.dataset.gs){GS=GS===b.dataset.gs?null:b.dataset.gs;renderGlcGrades();}});
 function renderStudent(id){
  var list=ENTRIES.filter(function(e){return e.sid===id;});
  var h='<div class="card" style="margin-top:12px;background:#f7f9fc"><div class="phead"><h3>'+esc(BYID[id]||'')+' · week of '+shortD(WEEK)+'</h3><span><button class="btn ghost small" data-plink="'+id+'">Copy parent link</button> <button class="btn ghost small" data-psum="'+id+'">Copy '+(DAY?DN[dow(DAY)]:'day')+'’s summary</button> <button class="btn ghost small" data-popen="'+id+'">Open parent view</button></span></div>';
