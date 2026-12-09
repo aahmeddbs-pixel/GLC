@@ -450,6 +450,7 @@ footer a{color:var(--grey);cursor:pointer;text-decoration:underline}
 <footer>Swiss International Scientific School Dubai · Secondary Progress Monitoring<span class="tonly-link"> · <a id="glcLink">GLC view</a></span></footer>
 </div>
 
+<script>(function(){var V='20261209r6';window.__GLCV=V;try{fetch(location.pathname+'?fresh='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=/window\.__GLCV=V;|var V='([^']+)'/.exec(t);var n=/var V='([^']+)';window\.__GLCV/.exec(t);if(n&&n[1]!==V&&!/[?&]fresh=/.test(location.search)){var q=location.search?location.search+'&':'?';location.replace(location.pathname+q+'fresh='+Date.now()+location.hash);}}).catch(function(){});}catch(e){}})();</script>
 <script>
 (function(){
 /* ===== CONFIG ===== */
@@ -1343,6 +1344,7 @@ function parseCell(txt){
  if(lines.length&&/^\d{1,4}$/.test(lines[0]))lines.shift();
  /* the room is on the box's bottom line and always starts with 3 digits: "311", "330 - Bridge", "323 - Design Room (IT)", "002 Science Lab" */
  for(var i=lines.length-1;i>=0;i--){var m=/^(?:room\s*:?\s*)?(\d{3})(?:\b|$)/i.exec(lines[i]);if(m){o.room=m[1];lines.splice(i,1);break;}if(/^(mr|ms|mrs|miss|dr|mme|mx)\.?\s/i.test(lines[i]))break;}
+ if(!o.room&&lines.length>1&&/^(mr|ms|mrs|miss|dr|mme|mx)\.?\s/i.test(lines[lines.length-2]||'')&&/^[A-Z][A-Z0-9]*(?:[- ][A-Z0-9]+)+$/.test(lines[lines.length-1]))o.room=lines.pop();
  lines.forEach(function(l){
   if(/^\d{1,4}$/.test(l)||/^\d{1,2}[A-Za-z]{1,3}\s*\/\S+$/.test(l)||/^[✉\u{1F4F1}☰\s]+$/u.test(l))return;   /* stray numbers and class codes (10Z/HR1, 10Ye/DES1) */
   if(!o.teacher&&/^(mr|ms|mrs|miss|dr|mme|mx)\.?\s+\S/i.test(l)){o.teacher=l;return;}
@@ -1412,7 +1414,7 @@ function ttFromRows(rows){
    if(cur===null||cur<0)continue;
    Object.keys(sg.map).forEach(function(j){var d=sg.map[j],txt=(row[j]||'').trim();if(!txt||cur>DAYS[d][2])return;
     var cw=(sg.wkm&&sg.wkm[j])||wk;if(cw)weeks.push(cw);
-    var k=(cw?cw+'-':'')+DAYS[d][0]+'-'+cur;raw[k]=(raw[k]?raw[k]+'\n':'')+txt;});
+    var k=(cw?cw+'-':'')+DAYS[d][0]+'-'+cur;if(raw[k]&&raw[k].indexOf(txt)>=0)return;raw[k]=(raw[k]?raw[k]+'\n':'')+txt;});
   }
  });
  var out={tt:{},subj:{},room:{},n:0,info:info};
@@ -1425,7 +1427,7 @@ function ttFromRows(rows){
  Object.keys(out.tt).forEach(function(k){var del=/d[ae]l+[ae]\s*-?\s*don+e?/i.test(out.tt[k]||'');if(/-0$/.test(k)){out.tt[k]='Mr Ahmed';out.room[k]='311';}else if(del)out.tt[k]='Mr Ahmed';});
  /* a lesson with no 3-digit room takes the room of the same subject and teacher elsewhere in the timetable */
  var known={};Object.keys(out.tt).forEach(function(k){if(/^\d{3}$/.test(out.room[k]||''))known[(out.subj[k]||'')+'|'+(out.tt[k]||'')]=out.room[k];});
- Object.keys(out.tt).forEach(function(k){if(!/^\d{3}$/.test(out.room[k]||'')){out.room[k]=known[(out.subj[k]||'')+'|'+(out.tt[k]||'')]||'';}});
+ Object.keys(out.tt).forEach(function(k){if(!out.room[k]||/^\d{1,2}$/.test(out.room[k])){out.room[k]=known[(out.subj[k]||'')+'|'+(out.tt[k]||'')]||'';}});
  var wl={};weeks.forEach(function(w){if(w)wl[w]=1;});out.ab=Object.keys(wl).length>=2;
  if(!out.ab)['tt','subj','room'].forEach(function(f){var o2={};Object.keys(out[f]).forEach(function(k){o2[k.replace(/^[AB]-/,'')]=out[f][k];});out[f]=o2;});
  return out;

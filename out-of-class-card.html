@@ -186,6 +186,7 @@ body{-webkit-user-select:none;user-select:none}input,textarea,select{-webkit-use
 <p class="muted" style="text-align:center;margin:26px 0 10px">Swiss International Scientific School Dubai · Out of Class Monitoring</p>
 </div>
 
+<script>(function(){var V='20261209r6';window.__GLCV=V;try{fetch(location.pathname+'?fresh='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=/window\.__GLCV=V;|var V='([^']+)'/.exec(t);var n=/var V='([^']+)';window\.__GLCV/.exec(t);if(n&&n[1]!==V&&!/[?&]fresh=/.test(location.search)){var q=location.search?location.search+'&':'?';location.replace(location.pathname+q+'fresh='+Date.now()+location.hash);}}).catch(function(){});}catch(e){}})();</script>
 <script>
 (function(){
 var API='https://script.google.com/macros/s/AKfycbzjtXrIUswR2UqPHj-eildRUCVEWteaXjDB4B0GhFOjoVGmQgtQQVjzrX9TohLG7dOf/exec';
@@ -256,7 +257,7 @@ function load(quiet){
   if(!r.ok){if(FROM_PW){sessionStorage.removeItem('ooc_glc');K='';showLogin('Password not accepted.');}else{badge('Link not valid','err');$('dayView').innerHTML='<div class="card"><p class="err">'+esc(r.error||'Could not open the card.')+'</p></div>';}return;}
   var first=!ROLE;ROLE=r.role;if(first)fillWeeks();ENTRIES=r.entries||[];
   var sig={},nw=0;ENTRIES.forEach(function(e){sig[e.id]=[e.reason,e.out,e.back,e.cmt,e.p,e.d].join('|');});if(SEEN){FRESH={};Object.keys(sig).forEach(function(k){if(SEEN[k]!==sig[k]){FRESH[k]=1;nw++;}});}SEEN=sig;DAYSOFF=r.daysOff||{};TODAY=r.today;
-  if(r.students){STUDENTS=r.students;STUDENTS.forEach(function(x){if(!x.les)return;Object.keys(x.les).forEach(function(k){var h=x.les[k];if(!h)return;if(+k===0){h.t='Mr Ahmed';h.r='311';}else if(/d[ae]l+[ae]\s*-?\s*don+e?/i.test(h.t||''))h.t='Mr Ahmed';if(!/^\d{3}$/.test(String(h.r||'').trim()))h.r='';});});BYID={};BYNAME={};STUDENTS.forEach(function(s){BYID[s.id]=s.name;BYNAME[s.name.toLowerCase()]=s.id;});if(r.extra)Object.keys(r.extra).forEach(function(k){if(!BYID[k])BYID[k]=r.extra[k];});
+  if(r.students){STUDENTS=r.students;STUDENTS.forEach(function(x){if(!x.les)return;Object.keys(x.les).forEach(function(k){var h=x.les[k];if(!h)return;if(+k===0){h.t='Mr Ahmed';h.r='311';}else if(/d[ae]l+[ae]\s*-?\s*don+e?/i.test(h.t||''))h.t='Mr Ahmed';if(/^\d{1,2}$/.test(String(h.r||'').trim()))h.r='';});});BYID={};BYNAME={};STUDENTS.forEach(function(s){BYID[s.id]=s.name;BYNAME[s.name.toLowerCase()]=s.id;});if(r.extra)Object.keys(r.extra).forEach(function(k){if(!BYID[k])BYID[k]=r.extra[k];});
    if(!$('roster').children.length)$('roster').innerHTML=STUDENTS.slice().sort(function(a,b){return a.name.localeCompare(b.name);}).map(function(s){return '<option value="'+esc(s.name)+'">';}).join('');}
   if(r.student){ME_STU=r.student;BYID[r.student.id]=r.student.name;}
   if(r.reasons)REASONS=r.reasons;
@@ -384,7 +385,7 @@ function withMe(x,p){if(ROLE==='glc'&&isFull(x.grade))return true;if(!x.les)retu
 function tNames(){var o={};STUDENTS.forEach(function(x){if(x.les)Object.keys(x.les).forEach(function(k){var t=x.les[k].t;if(t)o[t]=1;});});return Object.keys(o).sort();}
 function whereLine(x,p){if(!x.les)return '<div class="where none">No timetable uploaded yet, so this student shows in every lesson</div>';var l=x.les[p];
  if(!x.les)return '';return l?'<div class="where">📍 <b>'+esc(l.s||'Lesson')+'</b> · 👤 '+(l.t?'<b>'+esc(l.t)+'</b>':'<i>teacher not listed</i>')+' · 🚪 '+(l.r?'<b>'+esc(roomTxt(l.r))+'</b>':'<i>room not listed</i>')+'</div>':'<div class="where none">📍 No lesson on their timetable now</div>';}
-function roomTxt(r){r=String(r||'').trim();var m=/^(\d{2,4})\s*(?:-\s*)?(.*)$/.exec(r);return m?'Room '+m[1]+(m[2]?' ('+m[2]+')':''):(/^room\b/i.test(r)?r:'Room '+r);}
+function roomTxt(r){r=String(r||'').trim();var m=/^(\d{2,4})\s*(?:-\s*)?(.*)$/.exec(r);return m?'Room '+m[1]+(m[2]?' ('+m[2]+')':''):r;}
 function entItem(e){var ok=canEdit(e),del=DELARM===e.id;
  return '<div class="ent '+rcls(e.reason)+(FRESH[e.id]?' fresh':'')+'"><b>'+esc(BYID[e.sid]||'?')+'</b> '+rtag(e.reason)+(e.ovr?'<span class="ovrtag">Emergency</span>':'')+(e.mine?'<span class="mine">You</span>':'')+
   '<div class="'+(e.out&&!e.back?'still':'')+'">'+esc(timeTxt(e))+'</div><div class="who">'+esc(e.teacher||'')+(e.cmt&&e.src!=='card'?' · '+esc(e.cmt):'')+'</div>'+
