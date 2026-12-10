@@ -441,10 +441,10 @@ function patternPreview() {
 
 /* ======================================================================
  * TEST: Period 8 (15:30–16:30) for the staff demonstration on DEMO_P8.date,
- * for Karim Daira only. On every other day P8 cannot be filled in by teachers.
+ * for the demonstration student only. On every other day P8 cannot be filled in by teachers.
  * To remove it later, delete this block (trips recorded in it stay in the log).
  * ====================================================================== */
-var DEMO_P8 = { date: '2026-12-10', from: '15:30', to: '16:30', who: 'Karim Daira', s: 'Demonstration lesson (test)', t: 'Mr Ahmed', r: '311' };
+var DEMO_P8 = { date: '2026-12-10', from: '15:30', to: '16:30', who: ''   /* the student's name lives only in the school sheet's script, never on GitHub */, s: 'Demonstration lesson (test)', t: 'Mr Ahmed', r: '311' };
 if (typeof OOC_TIMES === 'object' && OOC_TIMES && !OOC_TIMES['8']) OOC_TIMES['8'] = [DEMO_P8.from, DEMO_P8.to];
 if (typeof oocOpen_ === 'function') {
   var __oocOpenP8__ = oocOpen_;
@@ -454,7 +454,7 @@ if (typeof oocDayEnd_ === 'function') {
   var __oocEndP8__ = oocDayEnd_;
   oocDayEnd_ = function (date, p) { if (+p === 8) return toMin_(DEMO_P8.to); return __oocEndP8__(date, p); };
 }
-/* add the test lesson to Karim's lessons today, on every view */
+/* add the test lesson to the demonstration student's lessons today, on every view */
 function tpDemoLes_(les) { les = les || {}; les[8] = { s: DEMO_P8.s, t: DEMO_P8.t, r: DEMO_P8.r }; return les; }
 if (typeof tpUnify_ === 'function') {
   var __tpUnifyP8__ = tpUnify_;
