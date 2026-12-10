@@ -438,3 +438,31 @@ function patternPreview() {
   Object.keys(S).forEach(function (k) { var s = S[k]; (by[s.grade || '?'] = by[s.grade || '?'] || []).push(s); });
   Object.keys(by).forEach(function (g) { var m = patBuild_(g, by[g], days, today); Logger.log('Grade ' + g + ': ' + (m ? m.subject + '\n' + m.body : 'no patterns')); });
 }
+
+/* ======================================================================
+ * TEST: Period 8 (15:30–16:30) for the staff demonstration on DEMO_P8.date,
+ * for Karim Daira only. On every other day P8 cannot be filled in by teachers.
+ * To remove it later, delete this block (trips recorded in it stay in the log).
+ * ====================================================================== */
+var DEMO_P8 = { date: '2026-12-10', from: '15:30', to: '16:30', who: 'Karim Daira', s: 'Demonstration lesson (test)', t: 'Mr Ahmed', r: '311' };
+if (typeof OOC_TIMES === 'object' && OOC_TIMES && !OOC_TIMES['8']) OOC_TIMES['8'] = [DEMO_P8.from, DEMO_P8.to];
+if (typeof oocOpen_ === 'function') {
+  var __oocOpenP8__ = oocOpen_;
+  oocOpen_ = function (date, p) { if (+p === 8 && date !== DEMO_P8.date) return false; return __oocOpenP8__(date, p); };
+}
+if (typeof oocDayEnd_ === 'function') {
+  var __oocEndP8__ = oocDayEnd_;
+  oocDayEnd_ = function (date, p) { if (+p === 8) return toMin_(DEMO_P8.to); return __oocEndP8__(date, p); };
+}
+/* add the test lesson to Karim's lessons today, on every view */
+function tpDemoLes_(les) { les = les || {}; les[8] = { s: DEMO_P8.s, t: DEMO_P8.t, r: DEMO_P8.r }; return les; }
+if (typeof tpUnify_ === 'function') {
+  var __tpUnifyP8__ = tpUnify_;
+  tpUnify_ = function (r, p) {
+    __tpUnifyP8__(r, p);
+    if (tpToday_() !== DEMO_P8.date) return;
+    var who = tpKey_(DEMO_P8.who);
+    if (r.role === 'parent') { if (r.student && tpKey_(r.student.name) === who) r.student.les = tpDemoLes_(r.student.les); return; }
+    (r.students || []).forEach(function (s) { if (tpKey_(s.name) === who) s.les = tpDemoLes_(s.les); });
+  };
+}

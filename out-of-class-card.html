@@ -188,14 +188,16 @@ body{-webkit-user-select:none;user-select:none}input,textarea,select{-webkit-use
 <p class="muted" style="text-align:center;margin:26px 0 10px">Swiss International Scientific School Dubai · Out of Class Monitoring</p>
 </div>
 
-<script>(function(){var V='20261209r11';window.__GLCV=V;try{fetch(location.pathname+'?fresh='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=/window\.__GLCV=V;|var V='([^']+)'/.exec(t);var n=/var V='([^']+)';window\.__GLCV/.exec(t);if(n&&n[1]!==V&&!/[?&]fresh=/.test(location.search)){var q=location.search?location.search+'&':'?';location.replace(location.pathname+q+'fresh='+Date.now()+location.hash);}}).catch(function(){});}catch(e){}})();</script>
+<script>(function(){var V='20261210r12';window.__GLCV=V;try{fetch(location.pathname+'?fresh='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=/window\.__GLCV=V;|var V='([^']+)'/.exec(t);var n=/var V='([^']+)';window\.__GLCV/.exec(t);if(n&&n[1]!==V&&!/[?&]fresh=/.test(location.search)){var q=location.search?location.search+'&':'?';location.replace(location.pathname+q+'fresh='+Date.now()+location.hash);}}).catch(function(){});}catch(e){}})();</script>
 <script>
 (function(){
 var API='https://script.google.com/macros/s/AKfycbzjtXrIUswR2UqPHj-eildRUCVEWteaXjDB4B0GhFOjoVGmQgtQQVjzrX9TohLG7dOf/exec';
 var START='2026-11-30', END='2027-07-02';
 /* SISD 2026–27: winter break, spring break, National Day and the expected Eid holidays. The GLC can switch any day on or off. */
 var HOLIDAYS=[['2026-12-02','2026-12-04','National Day'],['2026-12-14','2027-01-01','Winter break'],['2027-03-09','2027-03-11','Eid Al Fitr (expected)'],['2027-04-05','2027-04-09','Spring break'],['2027-05-17','2027-05-18','Eid Al Adha (expected)']];
-var TIMES={0:['07:50','08:10'],1:['08:10','09:00'],2:['09:00','09:50'],3:['10:15','11:10'],4:['11:10','12:05'],5:['12:05','13:00'],6:['13:40','14:35'],7:['14:35','15:30']};
+var TIMES={0:['07:50','08:10'],1:['08:10','09:00'],2:['09:00','09:50'],3:['10:15','11:10'],4:['11:10','12:05'],5:['12:05','13:00'],6:['13:40','14:35'],7:['14:35','15:30'],8:['15:30','16:30']};
+/* Period 8 is a one-day test lesson for the staff demonstration (only Karim Daira, only on this date) */
+var DEMO_P8='2026-12-10';
 var OPEN_BEFORE=5,OPEN_AFTER=15;
 var DN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 var MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -236,9 +238,9 @@ function nowHM(){var d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes(
 function localToday(){var d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
 function holidayOf(s){for(var i=0;i<HOLIDAYS.length;i++)if(s>=HOLIDAYS[i][0]&&s<=HOLIDAYS[i][1])return HOLIDAYS[i][2];return '';}
 function isSchool(s){var w=dow(s);if(w===0||w===6||s<START||s>END)return false;if(DAYSOFF[s]==='off')return false;if(DAYSOFF[s]==='on')return true;return !holidayOf(s);}
-function periods(s){return dow(s)===5?[0,1,2,3,4]:[0,1,2,3,4,5,6,7];}
+function periods(s){var a=dow(s)===5?[0,1,2,3,4]:[0,1,2,3,4,5,6,7];if(s===DEMO_P8)a.push(8);return a;}
 function pEnd(s,p){return (dow(s)===5&&p===4)?'12:05':TIMES[p][1];}
-function pLabel(p){return p===0?'Homeroom':'Period '+p;}
+function pLabel(p){return p===0?'Homeroom':p===8?'Period 8 (test)':'Period '+p;}
 function pTime(s,p){return TIMES[p][0]+' to '+pEnd(s,p);}
 function weeks(){var out=[],m=START,last=ROLE==='glc'?END:weekOf(localToday());while(m<=END&&m<=last){out.push(m);m=addD(m,7);}if(!out.length)out.push(START);return out;}
 function weekDays(m){return [0,1,2,3,4].map(function(i){return addD(m,i);});}
@@ -417,7 +419,7 @@ function lessonCard(s,p){
  /* every trip recorded for this lesson is shown, including ones the GLC adds or changes in the hub */
  var h='<div class="pcard'+(now?' nowles':'')+(st.cls==='open'?' isopen':(st.open?'':' closed'))+'"><div class="phead"><b>'+pLabel(p)+'<span class="ptm">'+pTime(s,p)+'</span></b>'+(st.txt?'<span class="chip '+st.cls+'">'+st.txt+'</span>':'')+'</div>';
  var shown={};
- all.forEach(function(x){var sst=lessonState(s,p,x.grade),mine=withMe(x,p),act=sst.open&&mine,tag=mine&&x.les&&!(ROLE==='glc'&&isFull(x.grade));shown[x.id]=1;
+ (p===8?all.filter(function(x){return x.les&&x.les[8];}):all).forEach(function(x){var sst=lessonState(s,p,x.grade),mine=withMe(x,p),act=sst.open&&mine,tag=mine&&x.les&&!(ROLE==='glc'&&isFull(x.grade));shown[x.id]=1;
   var open=ents.filter(function(e){return e.sid===x.id&&e.out&&!e.back;})[0];
   h+='<div class="srow'+(tag?' wu':'')+'"><span class="nm">'+esc(x.name)+'</span> <span class="muted">G'+esc(x.grade||'')+(x.hr?' · '+esc(x.hr):'')+'</span>'+(tag?'<span class="youtag">With you</span>':'')+whereLine(x,p)+tpLine(s,p,x.les?x.les[p]:null);
   if(!act){if(open)h+='<div class="outnow '+rcls(open.reason)+(overLimit(open)?' over':'')+'"><span>'+(RICON[open.reason]||'')+' Out now: '+esc(open.reason)+' · '+esc(timeTxt(open))+'</span></div>';else if(sst.open&&!mine)h+='<div class="lk">Recorded by the teacher they are with in this lesson.</div>';h+='</div>';return;}
