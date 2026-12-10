@@ -129,6 +129,9 @@ body.shared .sharednote{display:block}
 .toil input{width:20px;height:20px;accent-color:var(--red);margin:0}
 .viewbar{display:none;background:#e8eef8;color:var(--navy);border-radius:10px;padding:9px 14px;margin-bottom:10px;font-size:14px;font-weight:bold}
 body.viewer .viewbar{display:block}
+.vonly{display:none}body.viewer .vonly{display:block}
+#vcmts ul{margin:0;padding:0;list-style:none}#vcmts li{padding:9px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.45}#vcmts li:last-child{border-bottom:0}
+#vcmts .vwhen{font-weight:bold;color:var(--navy)}#vcmts .vwho{color:var(--grey);font-size:12.5px}#vcmts li.glcc{background:#fff8e6;border-left:4px solid #e0a100;padding-left:10px;border-radius:6px}
 .vres,.vline{display:none}
 body.viewer,body.viewer *{cursor:default!important}
 body.viewer #tabs,body.viewer #weeks,body.viewer .tb,body.viewer .now,body.viewer .row input,body.viewer .pcmt,body.viewer .toil,body.viewer .tdet,body.viewer .cmtreq,body.viewer .daytog,body.viewer .tonly-link{display:none!important}
@@ -398,6 +401,7 @@ footer a{color:var(--grey);cursor:pointer;text-decoration:underline}
 <div class="wknote" id="wknote"></div>
 <div class="gate" id="gate"><h2 style="color:var(--maroon);margin:0 0 8px">Progress Monitoring Card</h2><p id="gateTxt">Connecting to the school sheet…</p></div>
 <nav class="tabs" id="tabs"></nav>
+<section class="card vonly" id="vcmtCard"><h2 style="margin:0 0 4px">Comments</h2><p class="hint" style="margin:0 0 6px">Every comment added by teachers and the Grade Level Coordinator appears here as soon as it is saved, newest first.</p><div id="vcmts"></div></section>
 <div id="panels"></div>
 
 <section class="card adm noprint">
@@ -433,7 +437,7 @@ footer a{color:var(--grey);cursor:pointer;text-decoration:underline}
   <div class="fld"><label>Grade Coordinator</label><input type="text" data-r="by" placeholder="Name"></div>
   <div class="fld"><label>Date reviewed</label><input type="date" data-r="date"></div>
  </div>
- <div class="fld" style="margin-top:12px"><label>Comment</label><textarea data-r="comment" placeholder="Grade Coordinator comment"></textarea></div>
+ <div class="fld" style="margin-top:12px"><label>Comment</label><textarea data-r="comment" placeholder="Grade Coordinator comment"></textarea><p class="hint" style="margin:4px 0 0">👀 This comment shows on the live view for the student and parents, and on the teacher view. The outcome above stays private to GLCs.</p></div>
  <div class="actions">
   <button class="btn" id="printBtn">Print / Save as PDF</button>
   <button class="btn ghost" id="snapBtn">Download snapshot</button>
@@ -466,7 +470,7 @@ var PW_VER=2;
 /* SISD 2026-27 non-school days (Eid dates tentative). The GLC can open or close any day. */
 var SCHOOL_OFF=(function(){var o={},r=[['2026-10-12','2026-10-16'],['2026-12-02','2026-12-04'],['2026-12-14','2027-01-01'],['2027-01-07','2027-01-07'],['2027-03-08','2027-03-12'],['2027-04-05','2027-04-09'],['2027-05-17','2027-05-18'],['2027-06-16','2027-06-16'],['2027-07-03','2027-08-31']];
  r.forEach(function(x){var a=x[0].split('-'),b=x[1].split('-'),d=new Date(+a[0],+a[1]-1,+a[2]),e=new Date(+b[0],+b[1]-1,+b[2]);while(d<=e){o[d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)]=1;d.setDate(d.getDate()+1);}});return o;})();
-var CARD_VERSION='2026-12-07t';                   /* bump on every update so open cards refresh themselves */
+var CARD_VERSION='2026-12-10c';                   /* bump on every update so open cards refresh themselves */
 var API_URL='https://script.google.com/macros/s/AKfycbzjtXrIUswR2UqPHj-eildRUCVEWteaXjDB4B0GhFOjoVGmQgtQQVjzrX9TohLG7dOf/exec';                                   /* school sheet web-app link (optional — can also come from the card link) */
 var PRESET=/*@@PRESET@@*/null;                    /* filled in automatically on teacher cards */
 
@@ -881,7 +885,20 @@ function unfilled(w,i){
  return out;
 }
 
+/* live view: every comment for the whole monitoring period, newest first (lesson comments and the GLC's weekly comment) */
+function renderViewerComments(){
+ var box=document.getElementById('vcmts');if(!box||!isViewer())return;
+ var items=[],n=+S.dur||1,today=todayStr();
+ for(var w=1;w<=n;w++){
+  DAYS.forEach(function(d,i){var dk=dkey(w,i);if(dk>today)return;for(var p=0;p<=d[2]+1;p++){var v=S.cells['w'+w+'-'+d[0]+'-'+p];if(!v)continue;var t=(v.cmt||'').trim();if(!t)continue;
+   items.push({k:dk+'-'+('0'+p).slice(-2),h:'<span class="vwhen">'+esc(d[1]+' '+short(dayDate(w,i))+' · '+(p?'Period '+p:'Homeroom'))+'</span> <span class="vwho">'+esc([subjFor(w,d[0],p),(v.tname||teacherFor(w,d[0],p)||'')].filter(Boolean).join(' · '))+'</span><br>'+esc(t),c:''});}});
+  var rv=(S.review||{})[w];if(rv&&(rv.comment||'').trim()){var lastDay=dkey(w,DAYS.length-1);items.push({k:(rv.date||lastDay)+'-99',h:'<span class="vwhen">Grade Level Coordinator · week '+w+'</span><br>'+esc(rv.comment.trim()),c:'glcc'});}
+ }
+ items.sort(function(a,b){return a.k<b.k?1:a.k>b.k?-1:0;});
+ box.innerHTML=items.length?'<ul>'+items.map(function(x){return '<li class="'+x.c+'">'+x.h+'</li>';}).join('')+'</ul>':'<p class="hint" style="margin:0">No comments yet.</p>';
+}
 function refreshAll(){
+ try{renderViewerComments();}catch(e){}
  var w=W(),r=calc(w);
  var ov='<tr><th>Period</th>'+DAYS.map(function(d){return '<th>'+d[1]+'</th>'}).join('')+'</tr>';
  for(var p=0;p<=7;p++){
