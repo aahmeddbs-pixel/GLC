@@ -139,7 +139,7 @@ body.viewer .viewbar{display:block}
 .panel.pastd .pcard{background:#f3f4f6!important;border-color:#d7dbe2!important;box-shadow:none!important}
 .panel.pastd .pcard>*{filter:grayscale(.6);opacity:.82}
 .panel.pastd .dayh::after{content:' · past day';font-size:13px;font-weight:600;color:#8a8f98}
-.vonly{display:none}body.viewer .vonly{display:block}
+.vonly{display:none}body.viewer .vonly{display:block}body.viewer #vcmtCard[style*="none"]{display:none!important}
 #vcmts ul{margin:0;padding:0;list-style:none}#vcmts li{padding:9px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.45}#vcmts li:last-child{border-bottom:0}
 #vcmts .vwhen{font-weight:bold;color:var(--navy)}#vcmts .vwho{color:var(--grey);font-size:12.5px}#vcmts li.glcc{background:#fff8e6;border-left:4px solid #e0a100;padding-left:10px;border-radius:6px}
 .vres,.vline{display:none}
@@ -411,7 +411,7 @@ footer a{color:var(--grey);cursor:pointer;text-decoration:underline}
 <div class="wknote" id="wknote"></div>
 <div class="gate" id="gate"><h2 style="color:var(--maroon);margin:0 0 8px">Progress Monitoring Card</h2><p id="gateTxt">Connecting to the school sheet…</p></div>
 <nav class="tabs" id="tabs"></nav>
-<section class="card vonly" id="vcmtCard"><h2 style="margin:0 0 4px">Comments</h2><p class="hint" style="margin:0 0 6px">Every comment added by teachers and the Grade Level Coordinator appears here as soon as it is saved, newest first.</p><div id="vcmts"></div></section>
+<section class="card vonly" id="vcmtCard"><h2 style="margin:0 0 4px">Grade Level Coordinator comments</h2><p class="hint" style="margin:0 0 6px">Teachers’ comments are shown inside each lesson below.</p><div id="vcmts"></div></section>
 <div id="panels"></div>
 <section class="card" id="prevMon" style="display:none"></section>
 
@@ -481,7 +481,7 @@ var PW_VER=2;
 /* SISD 2026-27 non-school days (Eid dates tentative). The GLC can open or close any day. */
 var SCHOOL_OFF=(function(){var o={},r=[['2026-10-12','2026-10-16'],['2026-12-02','2026-12-04'],['2026-12-14','2027-01-01'],['2027-01-07','2027-01-07'],['2027-03-08','2027-03-12'],['2027-04-05','2027-04-09'],['2027-05-17','2027-05-18'],['2027-06-16','2027-06-16'],['2027-07-03','2027-08-31']];
  r.forEach(function(x){var a=x[0].split('-'),b=x[1].split('-'),d=new Date(+a[0],+a[1]-1,+a[2]),e=new Date(+b[0],+b[1]-1,+b[2]);while(d<=e){o[d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)]=1;d.setDate(d.getDate()+1);}});return o;})();
-var CARD_VERSION='2026-12-10f';                   /* bump on every update so open cards refresh themselves */
+var CARD_VERSION='2026-12-10g';                   /* bump on every update so open cards refresh themselves */
 var API_URL='https://script.google.com/macros/s/AKfycbzjtXrIUswR2UqPHj-eildRUCVEWteaXjDB4B0GhFOjoVGmQgtQQVjzrX9TohLG7dOf/exec';                                   /* school sheet web-app link (optional — can also come from the card link) */
 var PRESET=/*@@PRESET@@*/null;                    /* filled in automatically on teacher cards */
 
@@ -897,19 +897,49 @@ function unfilled(w,i){
 }
 
 /* live view: every comment for the whole monitoring period, newest first (lesson comments and the GLC's weekly comment) */
+/* live view: days from other monitoring weeks, in the same lesson-card layout, each comment inside its lesson */
+function renderEarlierDays(){
+ var host=document.getElementById('panels');if(!host)return;
+ host.querySelectorAll('.xpanel').forEach(function(x){x.remove();});
+ if(!isViewer())return;
+ var cur=W(),n=+S.dur||1,today=todayStr(),html='';
+ for(var w=1;w<=n;w++){if(w===cur)continue;
+  DAYS.forEach(function(d,i){
+   if(!dayVis(w,i)||dayClosed(w,i))return;var dt=dayDate(w,i),cards='';
+   for(var p=0;p<=d[2];p++){
+    var k=d[0]+'-'+p,v=S.cells['w'+w+'-'+k]||{t:[]},tn=teacherFor(w,d[0],p)||v.tname||'',sj=subjFor(w,d[0],p),rm=roomText(roomFor(w,d[0],p)),tm=(S.times[p]&&S.ends[p])?S.times[p]+'–'+S.ends[p]:'';
+    if(!tn&&!sj&&!Object.keys(v).length)continue;
+    var t=v.t||[],met=0,no=0;for(var q=0;q<NT;q++){if(t[q]===1)met++;else if(t[q]===-1)no++;}
+    var ir=irOf(w,i,p),chip=ir?['IR · Internal Reflection','']:v.absent?['Absent','no']:met+no===0?['Not marked','']:[met+'/'+NT+' met',no?'no':'ok'];
+    var body='';
+    if(ir)body+='<div class="vline"><b>IR · Internal Reflection</b> — nothing to fill in</div>';
+    else if(v.absent)body+='<div class="vline"><b style="color:var(--no)">Absent — missed this lesson</b>'+(v.absOut&&AOL[v.absOut]?'<br><span style="color:#8a4b00;font-weight:bold">Outcome: '+AOL[v.absOut]+'</span>':'')+'</div>';
+    else for(var j=0;j<NT;j++)body+='<div style="margin:5px 0"><span class="vres'+(t[j]===1?' ok':t[j]===-1?' no':'')+'" title="'+esc(TFULL[j]||'')+'">'+(t[j]===1?'✓ Met':t[j]===-1?'✗ Not met':'Not marked')+'</span></div>';
+    var ex=[];if(v.arr)ex.push('Arrived '+esc(v.arr));if(v.toilet)ex.push('🚻 Toilet'+(v.out?' '+esc(v.out)+(v.back?'–'+esc(v.back):''):''));if(v.water)ex.push('💧 Water'+(v.wout?' '+esc(v.wout)+(v.wback?'–'+esc(v.wback):''):''));if(v.clinic)ex.push('🩺 Clinic');
+    if(ex.length)body+='<div class="vline">'+ex.join(' · ')+'</div>';
+    if((v.cmt||'').trim())body+='<div class="vline"><b>Comment:</b> '+esc(v.cmt)+'</div>';
+    cards+='<div class="pcard'+(v.absent?' absent':'')+'"><div class="phead"><b>'+(p?'Period '+p:'Homeroom')+(tn?'<span class="tnm"> · '+esc(tn)+'</span>':'')+'</b><span class="chip'+(chip[1]?' '+chip[1]:'')+'">'+esc(chip[0])+'</span></div><div class="pteach">'+esc([sj,rm,tm].filter(Boolean).join(' · '))+'</div>'+body+'</div>';
+   }
+   if(!cards)return;
+   html+='<section class="panel vshow pastd xpanel" style="order:'+(-Math.round(dt.getTime()/864e5))+'"><div class="dayhead"><h2 class="dayh">'+esc(d[1]+' '+fmtDate(dt).replace(/^\w+, /,'')+(n>1?' · Week '+w+' of '+n:'')+(wkType(w)?' · Timetable week '+wkType(w):''))+'</h2></div><div class="grid">'+cards+'</div></section>';
+  });
+ }
+ if(html)host.insertAdjacentHTML('beforeend',html);
+}
 function renderViewerComments(){
  var box=document.getElementById('vcmts');if(!box||!isViewer())return;
  var items=[],n=+S.dur||1,today=todayStr();
  for(var w=1;w<=n;w++){
   DAYS.forEach(function(d,i){var dk=dkey(w,i);if(dk>today)return;for(var p=0;p<=d[2]+1;p++){var v=S.cells['w'+w+'-'+d[0]+'-'+p];if(!v)continue;var t=(v.cmt||'').trim();if(!t)continue;
-   items.push({k:dk+'-'+('0'+p).slice(-2),h:'<span class="vwhen">'+esc(d[1]+' '+short(dayDate(w,i))+' · '+(p?'Period '+p:'Homeroom'))+'</span> <span class="vwho">'+esc([subjFor(w,d[0],p),(v.tname||teacherFor(w,d[0],p)||'')].filter(Boolean).join(' · '))+'</span><br>'+esc(t),c:''});}});
+   if(true)continue;items.push({k:dk+'-'+('0'+p).slice(-2),h:'<span class="vwhen">'+esc(d[1]+' '+short(dayDate(w,i))+' · '+(p?'Period '+p:'Homeroom'))+'</span> <span class="vwho">'+esc([subjFor(w,d[0],p),(v.tname||teacherFor(w,d[0],p)||'')].filter(Boolean).join(' · '))+'</span><br>'+esc(t),c:''});}});
   var rv=(S.review||{})[w];if(rv&&(rv.comment||'').trim()){var lastDay=dkey(w,DAYS.length-1);items.push({k:(rv.date||lastDay)+'-99',h:'<span class="vwhen">Grade Level Coordinator · week '+w+'</span><br>'+esc(rv.comment.trim()),c:'glcc'});}
  }
  items.sort(function(a,b){return a.k<b.k?1:a.k>b.k?-1:0;});
- box.innerHTML=items.length?'<ul>'+items.map(function(x){return '<li class="'+x.c+'">'+x.h+'</li>';}).join('')+'</ul>':'<p class="hint" style="margin:0">No comments yet.</p>';
+ box.innerHTML=items.length?'<ul>'+items.map(function(x){return '<li class="'+x.c+'">'+x.h+'</li>';}).join('')+'</ul>':'';var vc=document.getElementById('vcmtCard');if(vc)vc.style.display=items.length?'':'none';
 }
 function refreshAll(){
  try{renderViewerComments();}catch(e){}
+ try{renderEarlierDays();}catch(e){}
  var w=W(),r=calc(w);
  var ov='<tr><th>Period</th>'+DAYS.map(function(d){return '<th>'+d[1]+'</th>'}).join('')+'</tr>';
  for(var p=0;p<=7;p++){
