@@ -291,8 +291,35 @@ function patFind_(s, today) {
   return H.sort(function (a, b) { return b.lvl - a.lvl; });
 }
 
+/* ---------- charts: PNG images from the Charts service (shown in the email and in the PDF), with plain HTML bars as a fallback ---------- */
+var PAT_COL = { Toilet: '#2563eb', Water: '#0891b2', Clinic: '#dc2626', Other: '#9ca3af', Absent: '#c2410c', Late: '#7c3aed', Trips: '#2563eb' };
+function patChart_(kind, title, head, rows, colors, name, w, h) {
+  try {
+    if (!rows.length) return null;
+    var b = Charts.newDataTable().addColumn(Charts.ColumnType.STRING, head[0]);
+    for (var c = 1; c < head.length; c++) b.addColumn(Charts.ColumnType.NUMBER, head[c]);
+    rows.forEach(function (r) { b.addRow(r); });
+    var ch = kind === 'line' ? Charts.newLineChart() : kind === 'col' ? Charts.newColumnChart() : Charts.newBarChart();
+    ch = ch.setDataTable(b.build()).setTitle(title).setDimensions(w || 640, h || Math.max(220, 60 + rows.length * 34)).setColors(colors)
+      .setLegendPosition(head.length > 2 ? Charts.Position.BOTTOM : Charts.Position.NONE);
+    if (kind !== 'line' && head.length > 2) ch = ch.setStacked();
+    return ch.build().getAs('image/png').setName(name + '.png');
+  } catch (x) { console.log('Chart ' + name + ': ' + x); return null; }
+}
+/* fallback when a chart image cannot be made: coloured bars drawn with table cells (shows in every mail app) */
+function patBarsHtml_(title, rows, color) {
+  var max = Math.max.apply(null, rows.map(function (r) { return r[1]; }).concat([1]));
+  return '<p style="margin:12px 0 4px;font-weight:bold">' + esc_(title) + '</p><table cellpadding="3" cellspacing="0" style="border-collapse:collapse;font-size:10pt">' +
+    rows.map(function (r) { var w = Math.max(4, Math.round(260 * r[1] / max)); return '<tr><td style="padding-right:8px;white-space:nowrap">' + esc_(r[0]) + '</td><td><table cellpadding="0" cellspacing="0"><tr><td width="' + w + '" height="14" bgcolor="' + color + '" style="background:' + color + '">&nbsp;</td><td style="padding-left:6px">' + r[1] + '</td></tr></table></td></tr>'; }).join('') + '</table>';
+}
+function patImg_(blob, cid, title, rowsForBars, color, H, B) {
+  if (blob) { B.inline[cid] = blob; B.pdf.push('<p style="margin:14px 0 4px"><img src="data:image/png;base64,' + Utilities.base64Encode(blob.getBytes()) + '" width="640"></p>'); return '<p style="margin:12px 0 4px"><img src="cid:' + cid + '" width="640" alt="' + esc_(title) + '" style="max-width:100%;border:1px solid #e5e7eb"></p>'; }
+  var hb = patBarsHtml_(title, rowsForBars, color); B.pdf.push(hb); return hb;
+}
+
 function patBuild_(grade, list, days, today) {
-  var rows = [], subjAll = {};
+  var rows = [], subjAll = {}, R = ['Toilet', 'Water', 'Clinic', 'Other'];
+  var rk = function (r) { return R.indexOf(r) >= 0 ? r : 'Other'; };
   list.forEach(function (s) {
     var H = patFind_(s, today); if (H.length) rows.push({ s: s, H: H });
     s.trips.forEach(function (x) { if (!x.subj) return; var o = subjAll[x.subj] = subjAll[x.subj] || { n: 0, who: {} }; o.n++; o.who[s.name] = 1; });
@@ -304,23 +331,74 @@ function patBuild_(grade, list, days, today) {
   var fri = new Date(today + 'T12:00:00Z').getUTCDay() === 5, nNew = rows.filter(function (r) { return r.H.some(function (h) { return h.nw; }); }).length;
   var span = patDayName_(days[days.length - 1]) + ' to ' + patDayName_(days[0]);
   var subject = (fri ? 'Weekly monitoring patterns' : 'Monitoring patterns') + ', Grade ' + grade + ': ' + rows.length + ' student' + (rows.length === 1 ? '' : 's') + (nNew ? ' (' + nNew + ' with something new today)' : '');
+
+  /* ---- numbers for the tiles and charts (all students on monitoring in the grade) ---- */
+  var all = { trips: [], abs: [], truant: [], late: [] };
+  list.forEach(function (s) { all.trips = all.trips.concat(s.trips); all.abs = all.abs.concat(s.abs); all.truant = all.truant.concat(s.truant); all.late = all.late.concat(s.late); });
+  var mins = all.trips.reduce(function (a, x) { return a + (+x.mins || 0); }, 0);
+  var B = { inline: {}, pdf: [] }, tag = grade.replace(/\W/g, '');
+
+  /* chart 1: out of class by subject, split by reason */
+  var bySubj = {}; all.trips.forEach(function (x) { var k = x.subj || 'Subject not known'; var o = bySubj[k] = bySubj[k] || { Toilet: 0, Water: 0, Clinic: 0, Other: 0, n: 0 }; o[rk(x.reason)]++; o.n++; });
+  var sk = Object.keys(bySubj).sort(function (a, b) { return bySubj[b].n - bySubj[a].n; }).slice(0, 10);
+  var c1 = patChart_('bar', 'Time out of class by subject', ['Subject'].concat(R), sk.map(function (k) { return [k].concat(R.map(function (r) { return bySubj[k][r]; })); }), R.map(function (r) { return PAT_COL[r]; }), 'subjects' + tag);
+  /* chart 2: day by day: trips out of class and lessons missed */
+  var dsc = days.slice().reverse(), dayRows = dsc.map(function (d) { return [patDayName_(d), all.trips.filter(function (x) { return x.d === d; }).length, all.abs.filter(function (x) { return x.d === d; }).length]; });
+  var c2 = patChart_('col', 'Day by day over the last ' + days.length + ' school days', ['Day', 'Out of class', 'Lessons missed'], dayRows, [PAT_COL.Trips, PAT_COL.Absent], 'days' + tag, 640, 260);
+  /* chart 3: which lesson of the day */
+  var slots = []; for (var p = 0; p <= 7; p++) slots.push([patLes_(p).replace('Period ', 'P'), all.trips.filter(function (x) { return +x.p === p; }).length, all.abs.filter(function (x) { return +x.p === p; }).length]);
+  var c3 = patChart_('col', 'Which lesson of the day', ['Lesson', 'Out of class', 'Lessons missed'], slots, [PAT_COL.Trips, PAT_COL.Absent], 'slots' + tag, 640, 240);
+  /* chart 4: lessons missed by subject */
+  var absS = {}; all.abs.forEach(function (x) { var k = x.subj || 'Subject not known'; absS[k] = (absS[k] || 0) + 1; });
+  var ak = Object.keys(absS).sort(function (a, b) { return absS[b] - absS[a]; }).slice(0, 10);
+  var c4 = ak.length ? patChart_('bar', 'Lessons missed by subject', ['Subject', 'Lessons missed'], ak.map(function (k) { return [k, absS[k]]; }), [PAT_COL.Absent], 'absences' + tag) : null;
+
   var F = 'font-family:Calibri,Arial,sans-serif;font-size:11pt;color:#1f2937';
-  var lvlCol = { 3: '#b91c1c', 2: '#c2410c', 1: '#1d4ed8' }, lvlTxt = { 3: 'Urgent', 2: 'Concern', 1: 'Watch' };
-  var html = '<div style="' + F + '"><p>Hi ' + esc_(SIGN) + ',</p><p>Patterns found in Grade ' + esc_(grade) + ' from the monitoring cards and the Out of Class card over the last ' + days.length + ' school days (' + esc_(span) + '): absences and truancy by subject, late arrivals, and time out of class by subject, lesson and teacher.</p>';
-  var body = 'Hi ' + SIGN + ',\n\nPatterns found in Grade ' + grade + ' over the last ' + days.length + ' school days (' + span + ').\n\n';
-  rows.forEach(function (r) {
-    html += '<div style="border-top:2px solid #8a1c2b;margin-top:14px;padding-top:6px"><p style="margin:4px 0"><b style="font-size:13pt">' + esc_(r.s.name) + '</b></p><ul style="margin:4px 0 0 18px;padding:0">' +
-      r.H.map(function (h) { return '<li style="margin:3px 0"><span style="display:inline-block;font-size:9pt;font-weight:bold;color:#fff;background:' + lvlCol[h.lvl] + ';border-radius:8px;padding:0 6px;margin-right:6px">' + lvlTxt[h.lvl] + '</span>' + (h.nw ? '<b style="color:#15803d">NEW today · </b>' : '') + esc_(h.t) + '</li>'; }).join('') + '</ul></div>';
+  var lvlCol = { 3: '#b91c1c', 2: '#c2410c', 1: '#1d4ed8' }, lvlTxt = { 3: 'URGENT', 2: 'CONCERN', 1: 'WATCH' };
+  var tile = function (n, label, col) { return '<td align="center" style="border:1px solid #e5e7eb;border-top:4px solid ' + col + ';padding:8px 10px;width:110px"><div style="font-size:20pt;font-weight:bold;color:' + col + '">' + n + '</div><div style="font-size:9pt;color:#4b5563">' + label + '</div></td><td width="8"></td>'; };
+  var tiles = '<table cellpadding="0" cellspacing="0" style="margin:10px 0"><tr>' + tile(rows.length, 'students with patterns', '#8a1c2b') + tile(all.trips.length, 'times out of class', PAT_COL.Trips) + tile(mins, 'minutes of learning lost', '#0f766e') + tile(all.abs.length, 'lessons missed', PAT_COL.Absent) + tile(all.truant.length, 'truanting', '#b91c1c') + '</tr></table>';
+  var intro = 'Patterns in Grade ' + esc_(grade) + ' from the monitoring cards and the Out of Class card over the last ' + days.length + ' school days (' + esc_(span) + '). The charts give the quick picture; each student’s details follow. The same report is attached as a PDF.';
+  var html = '<div style="' + F + '"><p>Hi ' + esc_(SIGN) + ',</p><p>' + intro + '</p>' + tiles;
+  B.pdf.push('<h1 style="color:#8a1c2b;font-size:18pt;margin:0">Monitoring patterns: Grade ' + esc_(grade) + '</h1><p>' + esc_(span) + '</p>' + tiles);
+  html += '<h2 style="color:#8a1c2b;font-size:14pt;margin:18px 0 4px">At a glance</h2>';
+  B.pdf.push('<h2 style="color:#8a1c2b">At a glance</h2>');
+  if (sk.length) html += patImg_(c1, 'subjects' + tag, 'Time out of class by subject', sk.map(function (k) { return [k, bySubj[k].n]; }), PAT_COL.Trips, html, B);
+  if (all.trips.length || all.abs.length) html += patImg_(c2, 'days' + tag, 'Day by day', dayRows.map(function (r) { return [r[0], r[1] + r[2]]; }), PAT_COL.Trips, html, B);
+  if (all.trips.length || all.abs.length) html += patImg_(c3, 'slots' + tag, 'Which lesson of the day', slots.map(function (r) { return [r[0], r[1] + r[2]]; }), PAT_COL.Trips, html, B);
+  if (ak.length) html += patImg_(c4, 'absences' + tag, 'Lessons missed by subject', ak.map(function (k) { return [k, absS[k]]; }), PAT_COL.Absent, html, B);
+
+  var body = 'Hi ' + SIGN + ',\n\nPatterns found in Grade ' + grade + ' over the last ' + days.length + ' school days (' + span + '). The charts are in the email and in the attached PDF.\n\n';
+  var sh = '<h2 style="color:#8a1c2b;font-size:14pt;margin:22px 0 4px">Student by student</h2>';
+  html += sh; B.pdf.push(sh);
+  rows.forEach(function (r, ri) {
+    var sx = '<div style="border-top:2px solid #8a1c2b;margin-top:12px;padding-top:6px"><p style="margin:4px 0"><b style="font-size:13pt">' + esc_(r.s.name) + '</b> <span style="color:#6b7280;font-size:10pt">' + r.s.trips.length + ' out of class · ' + r.s.abs.length + ' missed · ' + r.s.late.length + ' late</span></p>' +
+      '<table cellpadding="4" cellspacing="0" style="border-collapse:collapse;font-size:11pt">' + r.H.map(function (h) {
+        return '<tr><td valign="top" style="padding:4px 10px 4px 0;white-space:nowrap"><span style="background:' + lvlCol[h.lvl] + ';color:#ffffff;font-size:8.5pt;font-weight:bold;padding:2px 8px;border-radius:9px">' + lvlTxt[h.lvl] + '</span></td><td valign="top" style="padding:4px 0">' + (h.nw ? '<b style="color:#15803d">NEW today: </b>' : '') + esc_(h.t) + '</td></tr>'; }).join('') + '</table>';
+    html += sx; B.pdf.push(sx);
+    /* the student's own chart: out of class by subject */
+    var ms = {}; r.s.trips.forEach(function (x) { var k = x.subj || 'Subject not known'; var o = ms[k] = ms[k] || { Toilet: 0, Water: 0, Clinic: 0, Other: 0, n: 0 }; o[rk(x.reason)]++; o.n++; });
+    var mk = Object.keys(ms).sort(function (a, b) { return ms[b].n - ms[a].n; });
+    if (r.s.trips.length >= 3 && mk.length && ri < 8) {
+      var cs = patChart_('bar', r.s.name + ': out of class by subject', ['Subject'].concat(R), mk.map(function (k) { return [k].concat(R.map(function (q) { return ms[k][q]; })); }), R.map(function (q) { return PAT_COL[q]; }), 'stu' + tag + ri, 560);
+      html += patImg_(cs, 'stu' + tag + ri, r.s.name + ': out of class by subject', mk.map(function (k) { return [k, ms[k].n]; }), PAT_COL.Trips, html, B);
+    }
+    html += '</div>'; B.pdf.push('</div>');
     body += r.s.name + '\n' + r.H.map(function (h) { return '  [' + lvlTxt[h.lvl] + ']' + (h.nw ? ' NEW today:' : '') + ' ' + h.t; }).join('\n') + '\n\n';
   });
   if (hot.length) {
-    html += '<div style="border-top:2px solid #8a1c2b;margin-top:14px;padding-top:6px"><p style="margin:4px 0"><b style="font-size:13pt">Across the grade</b></p><ul style="margin:4px 0 0 18px;padding:0">' +
-      hot.map(function (k) { var w = Object.keys(subjAll[k].who); return '<li style="margin:3px 0">' + esc_(k) + ': ' + subjAll[k].n + ' trips out of class by ' + w.length + ' students (' + esc_(w.join(', ')) + ').</li>'; }).join('') + '</ul></div>';
+    var gx = '<h2 style="color:#8a1c2b;font-size:14pt;margin:22px 0 4px">Across the grade</h2><ul style="margin:4px 0 0 18px;padding:0">' +
+      hot.map(function (k) { var w = Object.keys(subjAll[k].who); return '<li style="margin:3px 0">' + esc_(k) + ': ' + subjAll[k].n + ' trips out of class by ' + w.length + ' students (' + esc_(w.join(', ')) + ').</li>'; }).join('') + '</ul>';
+    html += gx; B.pdf.push(gx);
     body += 'Across the grade\n' + hot.map(function (k) { return '  ' + k + ': ' + subjAll[k].n + ' trips by ' + Object.keys(subjAll[k].who).length + ' students'; }).join('\n') + '\n\n';
   }
-  html += '<p style="margin-top:16px">' + button_(HUB_PAGE, 'Open the Monitoring Hub') + '</p><p>Regards,<br>' + esc_(SIGN) + '</p></div>';
+  html += '<table cellpadding="0" cellspacing="0" style="margin:20px 0 8px"><tr><td bgcolor="#8a1c2b" style="background:#8a1c2b;border-radius:6px;padding:10px 18px"><a href="' + HUB_PAGE + '" style="color:#ffffff;text-decoration:none;font-weight:bold;font-family:Calibri,Arial,sans-serif">Open the Monitoring Hub</a></td></tr></table><p>Regards,<br>' + esc_(SIGN) + '</p></div>';
   body += HUB_PAGE + '\n\nRegards,\n' + SIGN;
-  return { subject: subject, html: html, body: body, anyNew: nNew > 0, fri: fri };
+  var pdf = null;
+  try {
+    var ph = '<html><head><meta charset="utf-8"></head><body style="font-family:Arial,sans-serif;font-size:10.5pt;color:#1f2937">' + B.pdf.join('') + '<p style="margin-top:18px;color:#6b7280;font-size:9pt">Made ' + Utilities.formatDate(new Date(), TZ, 'd MMM yyyy, HH:mm') + ' from the monitoring cards and the Out of Class card.</p></body></html>';
+    pdf = Utilities.newBlob(ph, 'text/html', 'report.html').getAs('application/pdf').setName('Monitoring patterns Grade ' + grade + ' ' + Utilities.formatDate(new Date(), TZ, 'd MMM yyyy') + '.pdf');
+  } catch (x) { console.log('Pattern PDF: ' + x); }
+  return { subject: subject, html: html, body: body, anyNew: nNew > 0, fri: fri, inline: B.inline, pdf: pdf };
 }
 
 function patternDigest_(onlyTo) {
@@ -341,8 +419,13 @@ function patternDigest_(onlyTo) {
     if (!to.length) to = [{ id: '', email: ALERT_TO }];
     if (onlyTo) to = [to[0]];                               // a test goes to you once per grade
     to.forEach(function (x) {
-      try { if (MailApp.getRemainingDailyQuota() < 1) return; try { signer_({ owner: x.id }); } catch (y) {}
-        mail_(onlyTo || x.email, (onlyTo ? '[Test] ' : '') + m.subject, m.body, m.html); sent++; } catch (err) { console.log('Pattern email not sent: ' + err); }
+      try {
+        if (MailApp.getRemainingDailyQuota() < 1) return; try { signer_({ owner: x.id }); } catch (y) {}
+        var o = { to: onlyTo || x.email, subject: (onlyTo ? '[Test] ' : '') + m.subject, body: m.body, htmlBody: m.html, name: SENDER_NAME, replyTo: REPLY_TO };
+        if (Object.keys(m.inline).length) o.inlineImages = m.inline;
+        if (m.pdf) o.attachments = [m.pdf];
+        MailApp.sendEmail(o); sent++;
+      } catch (err) { console.log('Pattern email not sent: ' + err); }
     });
   });
   return sent;
